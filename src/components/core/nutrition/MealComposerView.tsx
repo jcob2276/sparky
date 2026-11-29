@@ -80,7 +80,7 @@ function MealComposerModals({ c, macros, plannerOpen, onClosePlanner, editEntry,
               <ChefHat size={18} className="shrink-0 text-primary" aria-hidden="true" />
               <span className="flex-1">
                 <span className="block text-sm font-bold text-text-primary">Książka przepisów</span>
-                <span className="block text-xs text-text-muted">Zdjęcia, ulubione i lista zakupów</span>
+                <span className="block text-xs text-text-muted">Dzień jedzenia i dopełnienie białka</span>
               </span>
               <ChevronRight size={16} className="text-text-muted" aria-hidden="true" />
             </Pressable>

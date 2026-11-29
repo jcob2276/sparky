@@ -1,28 +1,65 @@
-import { Mic } from 'lucide-react';
+import { useState } from 'react';
+import { Pressable } from '../ui/ControlPrimitives';
+import { Mic, Plus } from 'lucide-react';
 import type { ReviewContext } from '../../lib/goal/reviewCycle.data';
+import Button from '../ui/Button';
+import { CategoryTriageSheet } from './ReviewExpensesSheet';
+import { categoryLabel } from '../../lib/finance/expenseCategoryLabel';
 
 const SECTION = 'space-y-3 pt-3 border-t border-border-custom/40 animate-fadeIn';
 
-export function ExpensesDetail({ expenses }: { expenses: NonNullable<ReviewContext['expenses']> }) {
+export function ExpensesDetail({
+  expenses,
+  onAddExpense,
+  onCategorized,
+}: {
+  expenses: NonNullable<ReviewContext['expenses']>;
+  onAddExpense?: () => void;
+  onCategorized?: (txId: string, newCategory: string) => void;
+}) {
+  const [triageCategory, setTriageCategory] = useState<string | null>(null);
   const total = Math.max(1, expenses.total);
+  const items = expenses.items ?? expenses.topExpenses;
+
   return (
     <div className={SECTION}>
       {expenses.categories.length > 0 && (
         <div className="space-y-1.5">
-          <span className="text-2xs font-bold text-text-primary">Główne kategorie wydatków:</span>
+          <div className="flex items-center justify-between">
+            <span className="text-2xs font-bold text-text-primary">Główne kategorie wydatków:</span>
+            {onAddExpense && (
+              <Button variant="ghost" size="sm" onClick={onAddExpense} icon={<Plus size={12} />} className="text-2xs">
+                Dodaj wydatek
+              </Button>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-1.5">
-            {expenses.categories.map((c) => (
-              <div key={c.category} className="rounded-lg bg-surface-2/50 p-2 text-2xs">
-                <div className="flex justify-between font-semibold text-text-primary">
-                  <span className="truncate">{c.category}</span>
-                  <span>{c.total.toLocaleString('pl-PL')} zł</span>
-                </div>
-                <div className="mt-1 flex items-center justify-between text-2xs text-text-muted">
-                  <span>{c.count} trans.</span>
-                  <span>{Math.round((c.total / total) * 100)}%</span>
-                </div>
-              </div>
-            ))}
+            {expenses.categories.map((c) => {
+              const needsReview = c.category === 'do_sprawdzenia';
+              const interactive = Boolean(onCategorized && items.length > 0);
+              return (
+                <Pressable
+                  key={c.category}
+                  type="button"
+                  disabled={!interactive}
+                  onClick={() => { if (interactive) setTriageCategory(c.category); }}
+                  className={`rounded-lg p-2 text-left text-2xs transition-colors ${
+                    needsReview
+                      ? 'border border-warning/40 bg-warning/10 hover:bg-warning/20'
+                      : 'bg-surface-2/50 hover:bg-surface-2'
+                  } disabled:cursor-default`}
+                >
+                  <div className="flex justify-between font-semibold text-text-primary">
+                    <span className="truncate">{categoryLabel(c.category)}</span>
+                    <span>{c.total.toLocaleString('pl-PL')} zł</span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between text-2xs text-text-muted">
+                    <span>{c.count} trans.{needsReview ? ' · przypisz' : ''}</span>
+                    <span>{Math.round((c.total / total) * 100)}%</span>
+                  </div>
+                </Pressable>
+              );
+            })}
           </div>
         </div>
       )}
@@ -42,6 +79,15 @@ export function ExpensesDetail({ expenses }: { expenses: NonNullable<ReviewConte
             ))}
           </div>
         </div>
+      )}
+
+      {onCategorized && (
+        <CategoryTriageSheet
+          category={triageCategory}
+          items={items}
+          onClose={() => setTriageCategory(null)}
+          onCategorized={onCategorized}
+        />
       )}
     </div>
   );

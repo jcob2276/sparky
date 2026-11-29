@@ -11,7 +11,7 @@ export interface MemoryItem {
   per100: { kcal: number; protein: number; carbs: number; fat: number };
 }
 
-export interface MemoryMeal { id: string; name: string; slot: MemorySlot; confirmedCount: number; items: MemoryItem[] }
+export interface MemoryMeal { id: string; name: string; slot: MemorySlot; confirmedCount: number; items: MemoryItem[]; sourceCaptureId?: string | null }
 export interface DayTarget { kcal: number; protein: number; fat: number | null; carbs: number | null }
 
 export interface PlannedItem { name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number }

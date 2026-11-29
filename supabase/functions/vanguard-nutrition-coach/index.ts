@@ -20,6 +20,7 @@ import { generateMealPlan } from './mealPlanning.ts';
 import {buildMealPlanTargets} from './mealTargets.ts';
 import {generateMealIllustration} from './mealIllustration.ts';
 import {resolveMealPhoto} from './mealPhoto.ts';
+import {describeSavedMeals} from './mealPrep.ts';
 import {buildPushMessage} from './nutritionMessage.ts';
 
 Deno.serve(serveJson(async (req, ctx) => {
@@ -33,6 +34,10 @@ Deno.serve(serveJson(async (req, ctx) => {
   if(typeof today !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(today) || !Number.isFinite(Date.parse(today)) || !new Date(today).toISOString().startsWith(today)) throw new HttpError(400,'Nieprawidłowa data żywienia.');
   if (body.action === 'resolve_meal_photo') return await resolveMealPhoto(body.name, body.ingredients);
   if (body.action === 'generate_meal_illustration') return await generateMealIllustration(body.name,body.ingredients);
+  if (body.action === 'describe_saved_meals') {
+    if (!apiKey) throw new HttpError(503, 'Brak klucza modelu do opisu przygotowania.');
+    return await describeSavedMeals(body.meals, apiKey);
+  }
   if(body.action && !['generate_meal_plan','refresh_targets'].includes(body.action)) throw new HttpError(400,'Nieznana operacja żywienia.');
 
   if (body.action === 'generate_meal_plan') {

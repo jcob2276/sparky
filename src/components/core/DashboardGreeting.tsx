@@ -18,7 +18,7 @@ export function DashboardGreeting() {
   const now = new Date();
   return (
     <div className="px-1 pt-1 pb-1">
-      <h2 className="font-display text-2xl font-black tracking-tight text-text-primary">
+      <h2 className="font-display text-2xl font-black tracking-tight text-text-primary md:text-4xl">
         {greetingFor(now)}
       </h2>
     </div>

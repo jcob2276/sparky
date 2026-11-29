@@ -18,7 +18,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LocationBufferPlugin.class);
         registerPlugin(ShareIntentPlugin.class);
         registerPlugin(WidgetBridgePlugin.class);
-        registerPlugin(BleProbePlugin.class);
         registerPlugin(StylusInputPlugin.class);
         registerPlugin(DeviceSignalsPlugin.class);
         super.onCreate(savedInstanceState);

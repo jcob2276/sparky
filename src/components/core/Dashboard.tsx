@@ -9,7 +9,6 @@
  * @usedBy App.tsx (trasa "/")
  */
 import { Pressable } from '../ui/ControlPrimitives';
-import Button from '../ui/Button';
 import { TIMEZONE } from '../../lib/date';
 import { Suspense, lazy, useMemo, useState, useCallback, useDeferredValue } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -133,21 +132,11 @@ function DashboardContent() {
     { id: 'historia', icon: Sparkles, label: 'Kronika' },
   ];
 
-  const weeklyReviewNudge = new Date().getDay() === 0 && !s.taskReviewDoneThisWeek && (
-    <div className="rounded-[var(--radius-grouped)] border border-primary/20 bg-primary/10 p-4 flex items-center justify-between gap-4">
-      <div className="min-w-0">
-        <h4 className="text-sm font-semibold text-primary tracking-wide">Tygodniowy Przegląd Zadań</h4>
-        <p className="text-xs text-text-secondary mt-0.5 break-words">Niedziela to czas na oczyszczenie skrzynki i audyt projektów.</p>
-      </div>
-      <Button className="min-h-11 shrink-0" onClick={() => s.setShowWeeklyReview(true)}>Rozpocznij</Button>
-    </div>
-  );
-
   const showLock = !s.todayWin;
   return (
     <DashboardContext.Provider value={s}>
       <div className="min-h-screen bg-background text-text-primary selection:bg-primary/10 font-sans transition-colors duration-[var(--motion-slow)]">
-        <div className="mx-auto flex min-h-screen w-full max-w-md lg:max-w-4xl flex-col overflow-x-hidden border-x border-border-custom bg-background shadow-sm" style={{ paddingBottom: showLock ? 'var(--dashboard-padding-locked)' : 'var(--dashboard-padding-navigation)' }}>
+        <div className="mx-auto flex min-h-screen w-full max-w-md flex-col overflow-x-hidden border-x border-border-custom bg-background shadow-sm md:max-w-none md:border-0 md:shadow-none" style={{ paddingBottom: showLock ? 'var(--dashboard-padding-locked)' : 'var(--dashboard-padding-navigation)' }}>
           <DashboardHeader
             userId={userId}
             unreadCount={s.pendingActionCount}
@@ -162,6 +151,10 @@ function DashboardContent() {
             staleNoteCount={s.staleNoteCount}
             handleLogoPressStart={s.handleLogoPressStart}
             handleLogoPressEnd={s.handleLogoPressEnd}
+            navItems={navItems}
+            onNavigate={s.navigateTo}
+            fastCaptureActive={s.showFastCapture}
+            onFastCaptureToggle={() => s.setShowFastCapture(open => !open)}
           />
 
           <main
@@ -175,7 +168,6 @@ function DashboardContent() {
               <div className="p-5 pb-8 space-y-5 overflow-y-auto h-full">
                 <RealitySlideCard />
                 <VisionHeroCard />
-                {weeklyReviewNudge}
                 <PowerList
                   onOpenShutdown={() => s.setShowShutdown(true)}
                   todayWin={s.todayWin}

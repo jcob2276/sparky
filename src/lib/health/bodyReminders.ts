@@ -22,6 +22,7 @@ export interface BodyReminderRow {
   thigh: number | null;
   biceps_l: number | null;
   calf: number | null;
+  photo_path?: string | null;
 }
 
 const WEIGHT_EVERY_DAYS = 3;
@@ -32,6 +33,19 @@ const TAPE_FIELDS = ['neck', 'chest', 'belly', 'hips', 'thigh', 'biceps_l', 'cal
 
 const dayIndex = (date: string) => Math.round(new Date(`${date}T12:00:00Z`).getTime() / 86_400_000);
 const has = (value: number | null) => value != null && Number.isFinite(value) && value > 0;
+
+function isTapeComplete(row: BodyReminderRow): boolean {
+  return TAPE_FIELDS.every((f) => has(row[f])) && Boolean(row.photo_path);
+}
+
+export function tapeProgress(row: BodyReminderRow | null | undefined): { filledCount: number; totalCount: number; hasPhoto: boolean } {
+  if (!row) return { filledCount: 0, totalCount: TAPE_FIELDS.length, hasPhoto: false };
+  return {
+    filledCount: TAPE_FIELDS.filter((f) => has(row[f])).length,
+    totalCount: TAPE_FIELDS.length,
+    hasPhoto: Boolean(row.photo_path),
+  };
+}
 
 function latestDate(rows: BodyReminderRow[], hasValue: (row: BodyReminderRow) => boolean): string | null {
   return rows.reduce<string | null>((best, row) => (hasValue(row) && (best === null || row.date > best) ? row.date : best), null);
@@ -51,7 +65,7 @@ function reminder(kind: BodyReminderKind, lastDate: string | null, today: string
 export function bodyReminders(rows: BodyReminderRow[], today: string): BodyReminder[] {
   return [
     reminder('weight', latestDate(rows, (r) => has(r.weight)), today, WEIGHT_EVERY_DAYS),
-    reminder('tape', latestDate(rows, (r) => TAPE_FIELDS.some((f) => has(r[f]))), today, TAPE_EVERY_DAYS),
+    reminder('tape', latestDate(rows, isTapeComplete), today, TAPE_EVERY_DAYS),
   ];
 }
 

@@ -27,6 +27,7 @@ Sprawdź przed przywracaniem starej ścieżki. Aktywne powierzchnie opisuje
 | `vanguard_intentions` | Dropped; ewentualny następca wymaga jawnego user-controlled zapisu/statusu i guardraila deklaracji z PRODUCT_PRINCIPLES |
 | `vanguard-briefing/backfill/debug-retrieval`, `vanguard-weekly-brief`, stary WeeklyReview | Dropped; rytuał Direction i `kpi_entries` zamiast równoległych raportów |
 | Niezamontowane OuraWidget/OuraEnhanced/SleepDebtCard, MentorChat, GraphMind/ThoughtStream, IntentionTracker/ManifestationBoard, LocationTracker/AWImporter | Dropped; historia w Git, bez przywracania martwych widgetów ani czatu webowego |
+| Oura BLE (`BleProbe`, `OuraForegroundService`, lokalny SQLite pierścienia) | Dropped; sen i biometria zostają przy synchronizacji Oura Cloud |
 
 Zmiana statusu wymaga aktualizacji tego pliku i aktywnych konsumentów. Gdy dotyczy przepływu,
 popraw architekturę; gdy Edge Functions — nagłówki i generowany rejestr; gdy deploy/cron/smoke —

@@ -23,6 +23,7 @@ function createBodyMetric(date: string, weight: number | null, waist: number | n
     hips: null,
     muscle_mass: null,
     neck: null,
+    photo_path: null,
     thigh: null,
     weight_italia: null,
   };

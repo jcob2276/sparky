@@ -25,9 +25,10 @@ import WeeklyReviewFooter from './weekly/components/WeeklyReviewFooter';
 interface Props {
   onClose: () => void;
   onFinished?: () => void;
+  aboveFullscreen?: boolean;
 }
 
-export default function WeeklyReviewModal({ onClose, onFinished }: Props) {
+export default function WeeklyReviewModal({ onClose, onFinished, aboveFullscreen = false }: Props) {
   const userId = useUserId();
   const today = getTodayWarsaw();
 
@@ -248,7 +249,7 @@ export default function WeeklyReviewModal({ onClose, onFinished }: Props) {
         padding="p-0"
         overflowY={false}
         size="lg"
-        overlayClassName="z-[var(--ds-arbitrary-60)] p-0 flex-col justify-end sm:justify-center sm:p-4"
+        overlayClassName={`${aboveFullscreen ? 'z-[calc(var(--z-fullscreen)+1)]' : 'z-[var(--ds-arbitrary-60)]'} p-0 flex-col justify-end sm:justify-center sm:p-4`}
         className="rounded-t-3xl sm:rounded-2xl bg-background border border-border-custom/60 shadow-2xl flex flex-col max-h-[var(--ds-h-85vh)] sm:max-h-[var(--ds-h-640px)] overflow-hidden"
       >
         <div className="p-4 border-b border-border-custom/20 flex items-center justify-between shrink-0">

@@ -165,6 +165,7 @@ interface NutritionCoachResponse {
   attribution?: string;
   sourceUrl?: string | null;
   license?: string | null;
+  preps?: { id: string; prepMinutes: number; steps: string[] }[];
   success: boolean; date?: string;
   state?: import('@vanguard/domain').MealPlanState | null;
   errors?: string[];

@@ -5,7 +5,7 @@ Bieżący handoff; zakończone prace zachowuje Git. Otwarta kolejka i kryteria o
 
 ## Niezamknięty odbiór
 
-Odbiór urządzenia/BLE/mikrofonu/offline, Fathom, zgodności nocy Oura, odpowiedzi
+Odbiór urządzenia/mikrofonu/offline, Fathom, zgodności nocy Oura, odpowiedzi
 Oracle i Kartoteki pozostaje w [BACKLOG](../../BACKLOG.md#rob). Lokalne testy nie
 potwierdzają wdrożenia ani działania na urządzeniu. Nie odtwarzać zakończonych
 planów na podstawie dawnych list i liczników.
@@ -49,6 +49,11 @@ na Androidzie), akcent (zostaje niebieski czy nowa tożsamość), styl grafiki.
   tle. Sprawdzić, czy „Obciążenie 0” w bohaterze to wynik, czy brak danych (pokazać „—”). Uwaga: układ Dziś jest zapisany per użytkownik (TodayLayout), więc nowe
   sekcje wymagają domyślnej migracji. Zawęzić zapytanie historii Oura na Dziś
   (dziś pobiera 365 dni, bohater potrzebuje ~14).
+- F1a Dziś: kafelek „Następne kroki”. Jedna praktyczna karta pod bohaterem: już zapisane
+  ruchy dnia w kolejności czasu (najbliższy blok kalendarza, zadanie z godziną, zaplanowany
+  trening). Wiersz jak karta wpisu: ikona w kółku, tytuł, godzina po prawej. Brak ruchu
+  to „—”, bez podpowiedzi i bez coachingu. Nowa sekcja w TodayLayout wymaga domyślnej
+  migracji, tak jak w F1.
 - F1b Kierunek i cele: kamień milowy jako karta ze zdjęciem, dniami do terminu i linią postępu;
   siatka dni bez płomienia i licznika presji; kalendarz dnia ze zdjęciem w komórce.
   Tablica wizji tylko jako deklaracje użytkownika (guardrail Transurfing).

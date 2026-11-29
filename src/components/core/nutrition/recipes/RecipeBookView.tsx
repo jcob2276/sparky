@@ -1,29 +1,29 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, Heart, ShoppingBasket } from 'lucide-react';
-import { ControlInput, Pressable } from '../../../ui/ControlPrimitives';
-import { ToggleChip } from '../../../ui/ToggleChip';
-import Spinner from '../../../ui/Spinner';
 import { useUserId } from '../../../../store/useStore';
 import { filterRecipes } from '../../../../lib/recipes/filterRecipes';
+import { isQuickFilter, QUICK_LABEL, sortLabel, type ProteinLevel } from '../../../../lib/recipes/recipeFilterOptions';
 import { loadRecipes } from '../../../../lib/recipes/loadRecipes';
 import type { Recipe, RecipeQuickFilter } from '../../../../lib/recipes/recipeTypes';
-import RecipeCard from './RecipeCard';
+import type { RecipeSort } from '../../../../lib/recipes/sortRecipes';
+import RecipeBookToolbar from './RecipeBookToolbar';
+import RecipeDaySection from './RecipeDaySection';
 import RecipeDetailSheet from './RecipeDetailSheet';
+import RecipeFilterSheet from './RecipeFilterSheet';
 import RecipeShoppingSheet from './RecipeShoppingSheet';
 import { useRecipeBasket } from './useRecipeBasket';
+import { useRecipeDayGap } from './useRecipeDayGap';
 import { useRecipeFavorites } from './useRecipeFavorites';
 import { useLogRecipe } from './useLogRecipe';
 
-const QUICK: { key: RecipeQuickFilter; label: string }[] = [
-  { key: 'airfryer', label: 'Air fryer' },
-  { key: 'protein40', label: '40 g+ białka' },
-  { key: 'protein50', label: '50 g+ białka' },
-  { key: 'fast', label: 'Do 15 min' },
-  { key: 'lowCarb', label: 'Low-carb' },
-];
-
 interface RecipeBookViewProps {
   onBack: () => void;
+}
+
+function withoutQuick(current: ReadonlySet<RecipeQuickFilter>, key: RecipeQuickFilter, on: boolean): Set<RecipeQuickFilter> {
+  const next = new Set(current);
+  if (on) next.add(key);
+  else next.delete(key);
+  return next;
 }
 
 export default function RecipeBookView({ onBack }: RecipeBookViewProps) {
@@ -32,8 +32,10 @@ export default function RecipeBookView({ onBack }: RecipeBookViewProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [quick, setQuick] = useState<ReadonlySet<RecipeQuickFilter>>(new Set());
+  const [sort, setSort] = useState<RecipeSort>('book');
   const [open, setOpen] = useState<Recipe | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const favorites = useRecipeFavorites();
   const favoriteSet = useMemo(() => new Set(favorites.ids), [favorites.ids]);
@@ -46,66 +48,77 @@ export default function RecipeBookView({ onBack }: RecipeBookViewProps) {
   }, []);
 
   const categories = useMemo(() => [...new Set((recipes ?? []).map((recipe) => recipe.category))], [recipes]);
-  const visible = useMemo(() => filterRecipes(recipes ?? [], { query, category, quick, onlyIds: onlyFavorites ? favoriteSet : null }), [recipes, query, category, quick, onlyFavorites, favoriteSet]);
-  const toggleQuick = (key: RecipeQuickFilter) => setQuick((current) => {
+  const visible = useMemo(
+    () => filterRecipes(recipes ?? [], { query, category, quick, onlyIds: onlyFavorites ? favoriteSet : null }),
+    [recipes, query, category, quick, onlyFavorites, favoriteSet],
+  );
+  const dayPool = useMemo(
+    () => filterRecipes(recipes ?? [], { query, category: null, quick, onlyIds: onlyFavorites ? favoriteSet : null }),
+    [recipes, query, quick, onlyFavorites, favoriteSet],
+  );
+  const day = useRecipeDayGap(userId);
+  const chips = useMemo(() => {
+    const active: { id: string; label: string }[] = [...quick].map((key) => ({ id: key, label: QUICK_LABEL[key] }));
+    if (onlyFavorites) active.unshift({ id: 'favorites', label: 'Ulubione' });
+    if (sort !== 'book') active.push({ id: 'sort', label: sortLabel(sort) });
+    return active;
+  }, [quick, onlyFavorites, sort]);
+  const sheetFiltersOn = quick.size > 0 || onlyFavorites || sort !== 'book';
+  const canClear = query !== '' || category !== null || sheetFiltersOn;
+
+  const clearAll = () => {
+    setQuery('');
+    setCategory(null);
+    setQuick(new Set());
+    setOnlyFavorites(false);
+    setSort('book');
+  };
+  const setProtein = (level: ProteinLevel) => setQuick((current) => {
     const next = new Set(current);
-    if (!next.delete(key)) next.add(key);
+    next.delete('protein40');
+    next.delete('protein50');
+    if (level !== 'any') next.add(level);
     return next;
   });
+  const removeChip = (id: string) => {
+    if (id === 'favorites') setOnlyFavorites(false);
+    else if (id === 'sort') setSort('book');
+    else if (isQuickFilter(id)) setQuick((current) => withoutQuick(current, id, false));
+  };
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col gap-3 px-3 pb-24">
-      <header className="flex items-center gap-2 py-2">
-        <Pressable onClick={onBack} aria-label="Wróć" className="grid h-11 w-11 place-items-center rounded-full bg-surface/80 text-text-secondary">
-          <ChevronLeft size={18} aria-hidden="true" />
-        </Pressable>
-        <h1 className="text-lg font-semibold text-text-primary">Przepisy</h1>
-        {recipes && <span className="ml-auto text-xs text-text-muted">{visible.length} z {recipes.length}</span>}
-        <Pressable
-          onClick={() => setListOpen(true)}
-          aria-label={`Lista zakupów, ${basket.ids.length} przepisów`}
-          className="relative grid h-11 w-11 place-items-center rounded-full bg-surface/80 text-text-secondary"
-        >
-          <ShoppingBasket size={18} aria-hidden="true" />
-          {basket.ids.length > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-2xs font-bold tabular-nums text-on-accent">{basket.ids.length}</span>
-          )}
-        </Pressable>
-      </header>
-
-      <ControlInput
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Szukaj dania lub składnika"
-        aria-label="Szukaj przepisu"
+      <RecipeBookToolbar
+        query={query}
+        categories={categories}
+        category={category}
+        filterCount={chips.length}
+        filtersOpen={filtersOpen}
+        chips={chips}
+        basketCount={basket.ids.length}
+        onBack={onBack}
+        onQuery={setQuery}
+        onCategory={setCategory}
+        onOpenFilters={() => setFiltersOpen(true)}
+        onOpenBasket={() => setListOpen(true)}
+        onRemoveChip={removeChip}
       />
-
-      <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label="Kategorie" data-no-swipe-nav="true">
-        <ToggleChip active={category === null} onClick={() => setCategory(null)} className="shrink-0 whitespace-nowrap">Wszystkie</ToggleChip>
-        {categories.map((name) => (
-          <ToggleChip key={name} active={category === name} onClick={() => setCategory(category === name ? null : name)} className="shrink-0 whitespace-nowrap">{name}</ToggleChip>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtry">
-        <ToggleChip active={onlyFavorites} onClick={() => setOnlyFavorites((value) => !value)}>
-          <Heart size={12} aria-hidden="true" className="mr-1 inline" />Ulubione ({favorites.ids.length})
-        </ToggleChip>
-        {QUICK.map(({ key, label }) => (
-          <ToggleChip key={key} active={quick.has(key)} variant="warning" onClick={() => toggleQuick(key)}>{label}</ToggleChip>
-        ))}
-      </div>
-
-      {!recipes ? (
-        <div className="flex justify-center py-16"><Spinner size="md" /></div>
-      ) : visible.length === 0 ? (
-        <p className="py-10 text-center text-sm text-text-muted">{onlyFavorites && favorites.ids.length === 0 ? 'Nie masz jeszcze ulubionych. Dotknij serca przy przepisie.' : 'Brak przepisów dla tych filtrów.'}</p>
-      ) : (
-        <div className="space-y-2.5">
-          {visible.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} favorite={favoriteSet.has(recipe.id)} onOpen={setOpen} onToggleFavorite={(item) => favorites.toggle(item.id)} />)}
-        </div>
-      )}
-
+      <RecipeDaySection
+        gap={day.gap}
+        loading={day.loading}
+        missingTarget={day.missingTarget}
+        failed={day.failed}
+        catalog={recipes}
+        visible={visible}
+        dayPool={dayPool}
+        sort={sort}
+        favoriteSet={favoriteSet}
+        emptyFavorites={onlyFavorites && favorites.ids.length === 0}
+        canClear={canClear}
+        onOpen={setOpen}
+        onToggleFavorite={(recipe) => favorites.toggle(recipe.id)}
+        onClear={clearAll}
+      />
       <RecipeDetailSheet
         recipe={open}
         saving={saving}
@@ -124,6 +137,21 @@ export default function RecipeBookView({ onBack }: RecipeBookViewProps) {
         onRemoveRecipe={basket.toggleRecipe}
         onClear={basket.clear}
         onClose={() => setListOpen(false)}
+      />
+      <RecipeFilterSheet
+        open={filtersOpen}
+        quick={quick}
+        onlyFavorites={onlyFavorites}
+        favoriteCount={favorites.ids.length}
+        sort={sort}
+        resultCount={visible.length}
+        onQuick={(key, on) => setQuick((current) => withoutQuick(current, key, on))}
+        onProtein={setProtein}
+        onFast={(on) => setQuick((current) => withoutQuick(current, 'fast', on))}
+        onFavorites={setOnlyFavorites}
+        onSort={setSort}
+        onClear={() => { setQuick(new Set()); setOnlyFavorites(false); setSort('book'); }}
+        onClose={() => setFiltersOpen(false)}
       />
     </div>
   );

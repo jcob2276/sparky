@@ -21,7 +21,7 @@ Zasady i dokumenty domenowe: [indeks](docs/README.md).
 5. [Zakład C — Jedzenie ze zdjęcia i tekstu](#jedzenie-capture)
 6. [Telegram inbox — równoczesne powtórzenia i timeout](#telegram-inbox)
 7. [Zakład C — Dyktowanie](#dyktowanie)
-8. [Porządkowanie — BLE, nagranie i offline na urządzeniu](#odbior-urzadzenia)
+8. [Porządkowanie — nagranie i offline na urządzeniu](#odbior-urzadzenia)
 9. [Porządkowanie — regresja wspólnego drzewa i przegląd](#regresja-drzewa)
 10. [Zakład C / Etap 2 — rzeczywiste odpowiedzi Oracle](#odbior-oracle)
 11. [Zakład C / Etap 3 — zgodność celu BF](#cel-bf)
@@ -96,7 +96,7 @@ Zasady i dokumenty domenowe: [indeks](docs/README.md).
 ### Porządkowanie — odbiór na urządzeniu
 <a id="odbior-urzadzenia"></a>
 
-- [ ] Na fizycznym urządzeniu sprawdzić ponowne połączenie BLE, przerwanie nagrania
+- [ ] Na fizycznym urządzeniu sprawdzić przerwanie nagrania
   i offline → online w APK. Osobno odebrać zapis kontekstu/notatek closera oraz
   odtwarzanie Fathom na zalogowanej PWA; zachować link zewnętrzny przy błędzie playera.
   Porównać tę samą noc Oura: datę, przedział, sumy/fazy, ruch i HR/HRV lub nazwane braki;
@@ -284,7 +284,7 @@ Nie deklarować pełnego prowadzenia na podstawie samej obecności implementacji
 | Część V / Healthspan v2 | Kalibracja, wersja metody, coverage i źródła, szczegół N/dat oraz walidacja na prawdziwym profilu Garmin/Oura. |
 | Część V / Notatki i iOS | Szeroki odbiór folderów, gestów i układów dopiero dla konkretnego odtworzonego problemu. |
 | Closer | Materiały oferty/sprzedaży → kryteria etapów w `sales_playbook_criteria`; kalibracja ocen AI na rozmowach ocenionych przez użytkownika. |
-| Android | Nowe widgety i dalsza integracja BLE wymagają potrzeby; odbiór istniejących ścieżek pozostaje w RÓB. |
+| Android | Nowe widgety wymagają potrzeby; odbiór istniejących ścieżek pozostaje w RÓB. Oura BLE jest zdjęte. |
 | Dawne inspiracje / planowanie | Rollover/pruning, estymacja czasu i pojemności, focus/time tracking, przenoszenie celów, dynamiczne nawyki, rescheduling, deadline i bufory — tylko przez istniejące zadania/kalendarz i po decyzji o zakresie. |
 | Dawne inspiracje / ergonomia | Filtry, szablony, tagi, heatmapy i referencje do istniejących ID; nowe rutyny Telegrama lub kanały email/iOS dopiero przy realnym użyciu. |
 | Bevel / szybkie akcje | Konfigurowalne akcje pod „+” otwierają istniejące formularze; zapis na koncie i odbiór skrótów/klawiatury. Punkt odniesienia: [porównanie Bevel](docs/research/bevel-benchmark.md). |

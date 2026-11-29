@@ -3185,6 +3185,12 @@ a,
 /* Hero „Dziś” — VisionHeroCard i karty celów */
 :root {
  --hero-goal-h: 10rem; --hero-goal-scrim: color-mix(in srgb, var(--scrim) 82%, transparent); }
+@media (min-width: 768px) {
+  :root {
+    --hero-goal-h: 14rem;
+    --dashboard-padding-navigation: 2rem;
+  }
+}
 .hero-goal-card { position: relative; overflow: hidden; min-width: 0; width: 100%; height: var(--hero-goal-h); }
 .hero-goal-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hero-goal-scrim { position: absolute; inset: 0; background: linear-gradient(to top, var(--hero-goal-scrim) 8%, transparent 70%); }
@@ -3949,3 +3955,97 @@ html[data-tren-accent='stealth'] .trening-theme {
 .study-panel { animation: study-panel-in 220ms ease-out; }
 @keyframes study-panel-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .study-tile, .study-panel { transition: none; animation: none; } }
+
+/* ── Figurki ćwiczeń (StickFigure) i tło animowanej miniatury ćwiczenia ── */
+.sf-root {
+  --sf-dur: 1500ms;
+  --sf-ink: #090d16;
+  --sf-back-limb: #5b6575;
+  --sf-front-limb: #eef2f6;
+  --sf-equip-dark: #334155;
+  --sf-plate-shine: #93c5fd;
+  --sf-handle: #64748b;
+  --sf-bar: #94a3b8;
+  --sf-shadow: rgb(0 0 0 / 0.35);
+  --sf-torso-from: #cbd5e1;
+  --sf-torso-to: #7c8798;
+  --sf-accent-from: #3b82f6;
+  --sf-accent-to: #1d4ed8;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sf-root[data-animate='true'] .sf-anim-press {
+  animation: sf-press var(--sf-dur) ease-in-out infinite;
+}
+
+.sf-root[data-animate='true'] .sf-anim-squat {
+  animation: sf-squat var(--sf-dur) ease-in-out infinite;
+}
+
+.sf-root[data-animate='true'] .sf-anim-lift {
+  animation: sf-lift var(--sf-dur) ease-in-out infinite;
+}
+
+.sf-root[data-animate='true'] .sf-anim-bar-down {
+  animation: sf-bar-down var(--sf-dur) ease-in-out infinite;
+}
+
+.sf-root[data-animate='true'] .sf-anim-pull,
+.sf-root[data-animate='true'] .sf-anim-pullup,
+.sf-root[data-animate='true'] .sf-anim-curl,
+.sf-root[data-animate='true'] .sf-anim-lateral {
+  animation: sf-press var(--sf-dur) ease-in-out infinite;
+}
+
+.sf-root[data-animate='true'] .sf-anim-dip,
+.sf-root[data-animate='true'] .sf-anim-pushup {
+  animation: sf-dip var(--sf-dur) ease-in-out infinite;
+}
+
+.sf-root[data-animate='true'] .sf-anim-hip {
+  animation: sf-hip var(--sf-dur) ease-in-out infinite;
+}
+
+@keyframes sf-press {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes sf-squat {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(3px); }
+}
+
+@keyframes sf-lift {
+  0%, 100% { transform: translateY(1px); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes sf-bar-down {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3.5px); }
+}
+
+@keyframes sf-dip {
+  0%, 100% { transform: translateY(-1.5px); }
+  50% { transform: translateY(2.5px); }
+}
+
+@keyframes sf-hip {
+  0%, 100% { transform: translateY(2px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-root * {
+    animation: none !important;
+  }
+}
+
+.exercise-thumb-stage {
+  border-color: #2b374a;
+  background: radial-gradient(circle at 35% 25%, #263244 0%, #151c26 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 6px rgb(0 0 0 / 0.25);
+}

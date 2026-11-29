@@ -52,8 +52,8 @@ export const DashboardHistoriaTab = memo(function DashboardHistoriaTab() {
   const periodTitle = chronicle.window.title;
 
   return (
-    <div className="min-h-full bg-background px-3.5 py-4 pb-36 sm:px-5">
-      <div className="mx-auto max-w-xl space-y-4">
+    <div className="min-h-full bg-background px-3.5 py-4 pb-36 sm:px-5 md:px-8 md:pb-10 xl:px-10">
+      <div className="mx-auto max-w-xl space-y-4 md:max-w-[var(--content-wide)]">
         
         {/* Pasek dni tygodnia */}
         <ChronicleWeekStrip userId={session.user.id} />
@@ -104,17 +104,19 @@ export const DashboardHistoriaTab = memo(function DashboardHistoriaTab() {
 
         {/* Tryb 1: Podsumowanie, Oś Czasu i Analiza AI */}
         {viewMode === 'summary' && (
-          <div className="space-y-4 animate-fadeIn">
+          <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-6">
             {period !== 'sprint' && (
-              <ChroniclePeriodPicker
-                label={periodLabel(chronicle.window)}
-                compareLabel={chronicle.window.compareLabel}
-                isCurrent={selection.offset === 0}
-                canCompareNewer={selection.compareOffset > 0}
-                onShift={selection.shiftMain}
-                onShiftCompare={selection.shiftCompare}
-                onReset={selection.reset}
-              />
+              <div className="md:col-span-2">
+                <ChroniclePeriodPicker
+                  label={periodLabel(chronicle.window)}
+                  compareLabel={chronicle.window.compareLabel}
+                  isCurrent={selection.offset === 0}
+                  canCompareNewer={selection.compareOffset > 0}
+                  onShift={selection.shiftMain}
+                  onShiftCompare={selection.shiftCompare}
+                  onReset={selection.reset}
+                />
+              </div>
             )}
 
             <ChronicleSummary

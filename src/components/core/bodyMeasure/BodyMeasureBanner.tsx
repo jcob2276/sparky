@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Ruler, Scale } from 'lucide-react';
 import { Pressable } from '../../ui/ControlPrimitives';
 import { useBodyReminders, useSaveBodyEntry } from '../../../lib/health/bodyRemindersApi';
-import { isActionable, type BodyReminder, type BodyReminderKind } from '../../../lib/health/bodyReminders';
+import { isActionable, tapeProgress, type BodyReminder, type BodyReminderKind, type BodyReminderRow } from '../../../lib/health/bodyReminders';
 import BodyMeasureSheet from './BodyMeasureSheet';
 
 const LABEL: Record<BodyReminderKind, string> = { weight: 'Waga i talia', tape: 'Obwody ciała' };
@@ -12,9 +12,11 @@ function ageText(item: BodyReminder): string {
   return item.ageDays === 0 ? 'Wpisane dziś.' : `Ostatni wpis ${item.ageDays} dni temu.`;
 }
 
-function Row({ item, onOpen }: { item: BodyReminder; onOpen: () => void }) {
+function Row({ item, todayRow, onOpen }: { item: BodyReminder; todayRow?: BodyReminderRow | null; onOpen: () => void }) {
   const overdue = item.state === 'overdue';
   const Icon = item.kind === 'weight' ? Scale : Ruler;
+  const progress = item.kind === 'tape' ? tapeProgress(todayRow) : null;
+  const hasPartial = Boolean(progress && (progress.filledCount > 0 || progress.hasPhoto));
   return (
     <div
       role={overdue ? 'alert' : undefined}
@@ -29,7 +31,11 @@ function Row({ item, onOpen }: { item: BodyReminder; onOpen: () => void }) {
         <p className={`text-sm font-semibold ${overdue ? 'text-danger' : 'text-text-primary'}`}>
           {LABEL[item.kind]}
         </p>
-        <p className="text-xs text-text-secondary">{overdue ? 'Po terminie' : 'Do wpisania dziś'} · {ageText(item)}</p>
+        <p className="text-xs text-text-secondary">
+          {hasPartial && progress
+            ? `Wpisano dziś ${progress.filledCount}/${progress.totalCount} · ${progress.hasPhoto ? 'zdjęcie ✓' : 'brak zdjęcia'}`
+            : `${overdue ? 'Po terminie' : 'Do wpisania dziś'} · ${ageText(item)}`}
+        </p>
       </div>
       <Pressable
         type="button"
@@ -45,17 +51,17 @@ function Row({ item, onOpen }: { item: BodyReminder; onOpen: () => void }) {
 
 /** Na Dziś: spokojne przypomnienie w dniu terminu, a po jego przekroczeniu oznaczenie zaległości aż do wpisu. */
 export default function BodyMeasureBanner({ userId }: { userId: string }) {
-  const { reminders, rows, loading } = useBodyReminders(userId);
+  const { reminders, rows, todayRow, loading } = useBodyReminders(userId);
   const save = useSaveBodyEntry(userId, rows);
   const [open, setOpen] = useState<BodyReminderKind | null>(null);
   const actionable = reminders.filter(isActionable);
   if (loading || actionable.length === 0) return null;
   return (
     <>
-      <div className="space-y-2">
-        {actionable.map((item) => <Row key={item.kind} item={item} onOpen={() => setOpen(item.kind)} />)}
+      <div className="grid gap-2">
+        {actionable.map((item) => <Row key={item.kind} item={item} todayRow={todayRow} onOpen={() => setOpen(item.kind)} />)}
       </div>
-      <BodyMeasureSheet kind={open} onClose={() => setOpen(null)} onSave={save} />
+      <BodyMeasureSheet kind={open} todayRow={todayRow} onClose={() => setOpen(null)} onSave={save} />
     </>
   );
 }

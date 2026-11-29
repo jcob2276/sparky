@@ -1,7 +1,7 @@
 import { getSprintInfoForDate } from '@vanguard/domain';
 import { supabase } from '../supabase';
 import type { Json } from '../database.types';
-import { addDays, sprintFirstMonday, type DueReview } from './reviewCycle';
+import { addDays, sprintFirstSunday, type DueReview } from './reviewCycle';
 import { asScores, type GoalStatuses, type LadderMonth, type LadderWeek, type ReviewLadder } from './reviewCycle.types';
 
 const trimmed = (value: string | null | undefined) => value?.trim() || undefined;
@@ -90,8 +90,8 @@ export function buildLadder(
 /** Sprint, w którym leży przeglądany okres: cele sprintu, 3 miesiące i 12 tygodni z tym, co w nich zapisano. */
 export async function fetchReviewLadder(userId: string, due: DueReview): Promise<ReviewLadder> {
   const info = getSprintInfoForDate(addDays(due.periodStart, 1));
-  const firstMonday = sprintFirstMonday(info.sprintStart);
-  const lastMonday = addDays(firstMonday, 77);
+  const firstSunday = sprintFirstSunday(info.sprintStart);
+  const lastSunday = addDays(firstSunday, 77);
 
   const [sprintRes, weeksRes, monthsRes] = await Promise.all([
     supabase
@@ -105,14 +105,14 @@ export async function fetchReviewLadder(userId: string, due: DueReview): Promise
       .from('weekly_reviews')
       .select('week_start, pillar_scores, week_goal_cialo, week_goal_duch, week_goal_konto, week_highlight, goal_status, review_completed_at')
       .eq('user_id', userId)
-      .gte('week_start', firstMonday)
-      .lte('week_start', lastMonday),
+      .gte('week_start', firstSunday)
+      .lte('week_start', lastSunday),
     supabase
       .from('monthly_reviews')
       .select('month_start, pillar_scores, goal_cialo, goal_duch, goal_konto, month_theme, correction_note, goal_status, completed_at')
       .eq('user_id', userId)
-      .gte('month_start', firstMonday)
-      .lte('month_start', addDays(firstMonday, 56)),
+      .gte('month_start', firstSunday)
+      .lte('month_start', addDays(firstSunday, 56)),
   ]);
   if (sprintRes.error) throw sprintRes.error;
   if (weeksRes.error) throw weeksRes.error;
@@ -120,7 +120,7 @@ export async function fetchReviewLadder(userId: string, due: DueReview): Promise
 
   const goal = sprintRes.data;
   return buildLadder(
-    firstMonday,
+    firstSunday,
     // Tydzień: ten przeglądany. Miesiąc i sprint: ostatni tydzień zamykanego okresu.
     due.kind === 'week' ? due.periodStart : addDays(due.periodEnd, -6),
     {

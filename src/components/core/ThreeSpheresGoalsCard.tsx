@@ -24,12 +24,12 @@ export const ThreeSpheresGoalsCard = memo(function ThreeSpheresGoalsCard() {
   };
 
   return (
-    <section className="space-y-2">
+    <section className="min-w-0 space-y-2">
       <div className="flex items-center justify-between px-1">
         <h3 className="text-sm font-medium text-text-secondary">Kierunek</h3>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid min-w-0 grid-cols-3 gap-2">
         {PILLAR_ORDER.map((pillar) => {
           const cfg = PILLAR_CONFIG[pillar];
           const goal = spheres[pillar];

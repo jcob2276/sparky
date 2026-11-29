@@ -72,8 +72,8 @@ function getCuratedFoodPhoto(name: string, ingredients: string[] = []): { photoU
   return DEFAULT_FOOD_PHOTO;
 }
 
-function cacheKey(meal: PlannedMeal): string {
-  return `${meal.name}|${meal.ingredients.map((item) => item.product.name).join(',')}`;
+function cacheKey(name: string, ingredientNames: readonly string[]): string {
+  return [name, ...ingredientNames].join('\n');
 }
 
 type MealPhoto = { photoUrl: string; attribution?: string };
@@ -98,25 +98,31 @@ function resolveMealPhoto(key: string, name: string, ingredients: string[]): Pro
   return request;
 }
 
-/** Loads a real food photo for a planned meal. Instant curated match + background Openverse enhancement. */
-export function useMealPhoto(meal: PlannedMeal) {
-  const key = cacheKey(meal);
+/** Zdjęcie dania po nazwie i składnikach: od razu dopasowanie lokalne, w tle zdjęcie z Openverse. */
+export function useDishPhoto(name: string, ingredientNames: readonly string[], enabled = true) {
+  const key = cacheKey(name, ingredientNames);
   const [resolved, setResolved] = useState<{ key: string; photo: MealPhoto } | null>(null);
 
   useEffect(() => {
-    if (cache.has(key)) return;
+    if (!enabled || cache.has(key)) return;
+    const [mealName, ...names] = key.split('\n');
     let cancelled = false;
-    void resolveMealPhoto(key, meal.name, meal.ingredients.map(({ product }) => product.name)).then((photo) => {
+    void resolveMealPhoto(key, mealName, names).then((photo) => {
       if (!cancelled && photo) setResolved({ key, photo });
     });
     return () => {
       cancelled = true;
     };
-  }, [key, meal.name, meal.ingredients]);
+  }, [enabled, key]);
 
   const photo =
     (resolved?.key === key ? resolved.photo : undefined) ??
     cache.get(key) ??
-    getCuratedFoodPhoto(meal.name, meal.ingredients.map(({ product }) => product.name));
+    getCuratedFoodPhoto(name, [...ingredientNames]);
   return { photoUrl: photo.photoUrl, attribution: photo.attribution, loading: false };
+}
+
+/** Loads a real food photo for a planned meal. Instant curated match + background Openverse enhancement. */
+export function useMealPhoto(meal: PlannedMeal) {
+  return useDishPhoto(meal.name, meal.ingredients.map(({ product }) => product.name));
 }

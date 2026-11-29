@@ -1,7 +1,7 @@
 import { getSprintInfoForDate, shiftDateStr } from '@vanguard/domain';
 
 /**
- * Rytm przeglądów: tydzień (niedziela), miesiąc = 4 tygodnie sprintu, sprint = 12 tygodni.
+ * Rytm przeglądów: tydzień (niedziela–sobota, zamykany od niedzieli), miesiąc = 4 tygodnie sprintu, sprint = 12 tygodni.
  * Funkcje są czyste: dostają dzień i zbiory już zamkniętych okresów, zwracają co jest zaległe.
  * Kolejność wykonania: sprint, potem miesiąc, potem tydzień (od najstarszego).
  */
@@ -11,9 +11,9 @@ export interface DueReview {
   kind: ReviewKind;
   /** Unikalny klucz okresu (do cache i rozróżnienia kroków). */
   key: string;
-  /** Pierwszy dzień okresu (poniedziałek dla tygodnia i miesiąca, start sprintu dla sprintu). */
+  /** Pierwszy dzień okresu (niedziela dla tygodnia, miesiąca i sprintu). */
   periodStart: string;
-  /** Ostatni dzień okresu (niedziela). */
+  /** Ostatni dzień okresu (sobota). */
   periodEnd: string;
   label: string;
   /** Okres, na który ustawiasz cele po zamknięciu (kolejny tydzień, 4 tygodnie lub sprint). */
@@ -23,9 +23,9 @@ export interface DueReview {
 
 export interface ReviewCycleState {
   today: string;
-  /** week_start (poniedziałek) tygodni z zamkniętym przeglądem. */
+  /** week_start (niedziela) tygodni z zamkniętym przeglądem. */
   weeksDone: ReadonlySet<string>;
-  /** month_start (poniedziałek pierwszego tygodnia bloku) miesięcy z zamkniętym przeglądem. */
+  /** month_start (niedziela pierwszego tygodnia bloku) miesięcy z zamkniętym przeglądem. */
   monthsDone: ReadonlySet<string>;
   /** `${personalYear}-${sprintNumber}` sprintów z zamkniętym przeglądem. */
   sprintsDone: ReadonlySet<string>;
@@ -35,13 +35,10 @@ export function addDays(date: string, days: number): string {
   return shiftDateStr(date, days);
 }
 
-function isSunday(date: string): boolean {
-  return new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
-}
-
+/** Niedziela otwierająca tydzień (nd–sb) zawierający podaną datę. */
 export function weekStartOf(date: string): string {
   const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
-  return addDays(date, -((dow + 6) % 7));
+  return addDays(date, -dow);
 }
 
 export function sprintKey(personalYear: number, sprintNumber: number): string {
@@ -85,14 +82,13 @@ function monthReview(blockStart: string, blockNumber: 1 | 2, sprintNumber: numbe
   };
 }
 
-/** Sprint liczony jest od niedzieli 1 marca; tygodnie przeglądów są od poniedziałku, więc pierwszy pełny tydzień sprintu zaczyna się w poniedziałek po jego starcie. */
-export function sprintFirstMonday(sprintStart: string): string {
-  const monday = weekStartOf(sprintStart);
-  return monday === sprintStart ? monday : addDays(monday, 7);
+/** Sprint liczony jest od niedzieli 1 marca; tygodnie przeglądów też startują w niedzielę (nd–sb). */
+export function sprintFirstSunday(sprintStart: string): string {
+  return weekStartOf(sprintStart);
 }
 
 function sprintReview(sprint: { personalYear: number; sprintNumber: number; sprintStart: string }): DueReview {
-  const periodStart = sprintFirstMonday(sprint.sprintStart);
+  const periodStart = sprintFirstSunday(sprint.sprintStart);
   const periodEnd = addDays(periodStart, 83);
   return {
     kind: 'sprint',
@@ -111,28 +107,27 @@ export function computeDueReviews(state: ReviewCycleState): DueReview[] {
   const sprint = getSprintInfoForDate(today);
   const due: DueReview[] = [];
 
-  // Sprint: poprzedni sprint kończy się w niedzielę, która jest już pierwszym dniem następnego,
-  // więc zaległy jest zawsze ten poprzedni, dopóki go nie zamkniesz.
+  // Sprint: poprzedni sprint kończy się w sobotę przed startem kolejnego,
+  // więc w niedzielę startu nowego sprintu poprzedni jest już w pełni zamknięty i zaległy.
   const prev = getSprintInfoForDate(addDays(sprint.sprintStart, -1));
   if (!sprintsDone.has(sprintKey(prev.personalYear, prev.sprintNumber))) {
     due.push(sprintReview(prev));
   }
 
-  // Miesiące: bloki 1 i 2 bieżącego sprintu (blok 3 zamyka sprint).
-  const firstMonday = sprintFirstMonday(sprint.sprintStart);
+  // Miesiące: bloki 1 i 2 bieżącego sprintu (blok 3 zamyka sprint), wymagane od niedzieli po zakończeniu bloku (sobota).
+  const firstSunday = sprintFirstSunday(sprint.sprintStart);
   for (const block of [1, 2] as const) {
-    const blockStart = addDays(firstMonday, 28 * (block - 1));
+    const blockStart = addDays(firstSunday, 28 * (block - 1));
     const blockEnd = addDays(blockStart, 27);
-    if (today >= blockEnd && !monthsDone.has(blockStart)) {
+    if (today > blockEnd && !monthsDone.has(blockStart)) {
       due.push(monthReview(blockStart, block, sprint.sprintNumber));
     }
   }
 
-  // Tygodnie: poprzedni (jeśli niezamknięty) i bieżący, gdy dzisiaj jest niedziela.
+  // Tygodnie (nd–sb): w niedzielę oceniasz zamknięte 7 dni (poprzednia niedziela – wczorajsza sobota).
   const thisWeek = weekStartOf(today);
   const lastWeek = addDays(thisWeek, -7);
   if (!weeksDone.has(lastWeek)) due.push(weekReview(lastWeek));
-  if (isSunday(today) && !weeksDone.has(thisWeek)) due.push(weekReview(thisWeek));
 
   return due;
 }

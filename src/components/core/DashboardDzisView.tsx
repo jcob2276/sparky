@@ -40,50 +40,16 @@ export interface DashboardDzisViewProps {
   onOpenWeeklyReview: () => void;
 }
 
-function WeeklyReview({ onOpen }: { onOpen: () => void }) {
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-[var(--radius-grouped)] border border-primary/20 bg-primary/10 p-4">
-      <div className="min-w-0">
-        <h4 className="text-sm font-semibold text-primary">Tygodniowy Przegląd Zadań</h4>
-        <p className="mt-0.5 text-xs text-text-secondary">Niedziela to czas na oczyszczenie skrzynki i audyt projektów.</p>
-      </div>
-      <Button className="min-h-11 shrink-0" onClick={onOpen}>Rozpocznij</Button>
-    </div>
-  );
-}
-
-type VisibleSection = { id: TodaySectionId; visible: boolean };
-
-type LayoutChunk =
-  | { type: 'full'; section: VisibleSection }
-  | { type: 'columns'; sections: VisibleSection[] };
-
-function chunkVisibleSections(visible: VisibleSection[]): LayoutChunk[] {
-  const chunks: LayoutChunk[] = [];
-  for (const section of visible) {
-    if (section.id === 'slide' || section.id === 'vision' || section.id === 'goals') {
-      chunks.push({ type: 'full', section });
-    } else {
-      const last = chunks[chunks.length - 1];
-      if (last && last.type === 'columns') {
-        last.sections.push(section);
-      } else {
-        chunks.push({ type: 'columns', sections: [section] });
-      }
-    }
-  }
-  return chunks;
-}
+/** Karta w kolumnie desktopu: szerokość kolumny, bez rozciągania wiersza do sąsiada. */
+const DESK_CARD = 'md:mb-6 md:inline-block md:w-full md:break-inside-avoid';
+const DESK_SPAN = `${DESK_CARD} md:column-span-all`;
 
 export function DashboardDzisView(props: DashboardDzisViewProps) {
   const sections: Record<TodaySectionId, ReactNode> = {
     slide: <RealitySlideCard />,
     vision: <VisionHeroCard />,
     goals: <ThreeSpheresGoalsCard />,
-    plan: <div className="space-y-5">
-      {props.weeklyReviewDue && <WeeklyReview onOpen={props.onOpenWeeklyReview} />}
-      <PowerList {...props.plan} />
-    </div>,
+    plan: <PowerList {...props.plan} />,
     recovery: <DailyStrainCard refreshSignal={props.nutritionKey + props.workoutKey} />,
     food: <FoodQuickCapture refreshSignal={props.nutritionKey} onSaved={props.onFoodSaved} />,
     agenda: <TodayRunwayCard />,
@@ -91,16 +57,15 @@ export function DashboardDzisView(props: DashboardDzisViewProps) {
   };
 
   const visible = props.layout.sections.filter(section => section.visible);
-  const chunks = chunkVisibleSections(visible);
 
-  const renderCard = (section: VisibleSection) => {
+  const renderCard = (section: { id: TodaySectionId; visible: boolean }) => {
     const meta = TODAY_SECTIONS.find(item => item.id === section.id);
     return (
       <div
         key={section.id}
         data-today-section={section.id}
         id={section.id === 'food' ? 'meal-composer' : undefined}
-        className="w-full space-y-1.5"
+        className="w-full min-w-0 space-y-1.5"
       >
         {meta && (
           <div className="flex items-center justify-between px-1">
@@ -119,56 +84,46 @@ export function DashboardDzisView(props: DashboardDzisViewProps) {
   };
 
   return (
-    <div className="min-h-full bg-background px-3.5 py-4 pb-36 sm:px-5">
-      <div className="mx-auto max-w-xl space-y-3">
-        <div className="mb-2 space-y-2">
+    <div className="min-h-full bg-background px-3.5 py-4 pb-36 sm:px-5 md:px-8 md:pb-8 xl:px-10">
+      <div className="mx-auto w-full max-w-xl md:max-w-[var(--content-wide)]">
+        <div className="mb-4 space-y-2">
           <DashboardGreeting />
           <UrgentObligationsBanner userId={props.userId} onNavigateToTerminy={props.onOpenTerminy} />
           <UpcomingObligationsStrip userId={props.userId} onNavigateToTerminy={props.onOpenTerminy} />
-          <BodyMeasureBanner userId={props.userId} />
-          {props.layoutError && (
-            <div className="space-y-2">
-              <DataStateNotice
-                tone="warning"
-                title="Nie udało się wczytać Twojego układu"
-                detail="Pokazujemy ostatnio dostępny układ lub domyślny. Ponów odczyt przed edycją, aby nie nadpisać zapisanych ustawień."
-              />
-              <Button variant="outline" onClick={props.onRetryLayout}>
-                Ponów odczyt układu
-              </Button>
-            </div>
-          )}
         </div>
 
-        {props.layoutLoading ? (
-          <Skeleton variant="card" lines={5} />
-        ) : (
-          <div className="space-y-4">
-            {visible.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-border-custom p-6 text-center text-sm text-text-muted">
-                Wszystkie sekcje są ukryte. Wybierz „Edytuj układ Dziś”, aby je przywrócić.
-              </p>
-            ) : (
-              chunks.map((chunk, idx) => {
-                if (chunk.type === 'full') {
-                  return renderCard(chunk.section);
-                }
-                const left = chunk.sections.filter((_, i) => i % 2 === 0);
-                const right = chunk.sections.filter((_, i) => i % 2 === 1);
-                return (
-                  <div key={idx} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-                    <div className="flex flex-col gap-4">{left.map(renderCard)}</div>
-                    {right.length > 0 && (
-                      <div className="flex flex-col gap-4">{right.map(renderCard)}</div>
-                    )}
-                  </div>
-                );
-              })
+        <div className="flex flex-col gap-4 md:block md:columns-2 md:gap-6">
+          <div className={`space-y-2 ${DESK_CARD}`}>
+            <BodyMeasureBanner userId={props.userId} />
+            {props.layoutError && (
+              <div className="space-y-2">
+                <DataStateNotice
+                  tone="warning"
+                  title="Nie udało się wczytać Twojego układu"
+                  detail="Pokazujemy ostatnio dostępny układ lub domyślny. Ponów odczyt przed edycją, aby nie nadpisać zapisanych ustawień."
+                />
+                <Button variant="outline" onClick={props.onRetryLayout}>
+                  Ponów odczyt układu
+                </Button>
+              </div>
             )}
           </div>
-        )}
 
-        <div className="pt-2 flex justify-center">
+          {props.layoutLoading ? (
+            <div className={DESK_SPAN}><Skeleton variant="card" lines={5} /></div>
+          ) : visible.length === 0 ? (
+            <p className={`rounded-2xl border border-dashed border-border-custom p-6 text-center text-sm text-text-muted ${DESK_SPAN}`}>
+              Wszystkie sekcje są ukryte. Wybierz „Edytuj układ Dziś”, aby je przywrócić.
+            </p>
+          ) : (
+            visible.map(section => (
+              <div key={section.id} className={section.id === 'slide' ? DESK_SPAN : DESK_CARD}>
+                {renderCard(section)}
+              </div>
+            ))
+          )}
+
+          <div className={`flex justify-center pt-2 ${DESK_SPAN}`}>
           <Button
             variant="ghost"
             size="sm"
@@ -179,6 +134,7 @@ export function DashboardDzisView(props: DashboardDzisViewProps) {
           >
             Edytuj układ Dziś
           </Button>
+          </div>
         </div>
       </div>
 

@@ -602,6 +602,7 @@ export type Database = {
           id: string
           muscle_mass: number | null
           neck: number | null
+          photo_path: string | null
           thigh: number | null
           user_id: string
           waist: number | null
@@ -624,6 +625,7 @@ export type Database = {
           id?: string
           muscle_mass?: number | null
           neck?: number | null
+          photo_path?: string | null
           thigh?: number | null
           user_id: string
           waist?: number | null
@@ -646,6 +648,7 @@ export type Database = {
           id?: string
           muscle_mass?: number | null
           neck?: number | null
+          photo_path?: string | null
           thigh?: number | null
           user_id?: string
           waist?: number | null

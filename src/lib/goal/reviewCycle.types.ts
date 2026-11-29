@@ -68,10 +68,69 @@ export interface ReviewDay {
   bedtime: string | null;
   /** Minuty od północy dla zaśnięcia, po północy liczone dalej (00:30 → 24*60+30). */
   bedtimeMinutes: number | null;
+  /** Godzina pobudki HH:MM (Warszawa). */
+  wakeTime?: string | null;
+  remHours?: number | null;
+  deepHours?: number | null;
+  lightHours?: number | null;
+  sleepScore?: number | null;
+  readinessScore?: number | null;
+  sleepEfficiency?: number | null;
+  hrvAvg?: number | null;
+  rhrAvg?: number | null;
+  steps?: number | null;
   tasksDone: number;
   tasksTotal: number;
   phoneMinutes: number | null;
+  lateNightMinutes?: number | null;
+  phoneUnlocks?: number | null;
   hasNote: boolean;
+}
+
+export interface ReviewHabitSummary {
+  count: number;
+  prevCount: number;
+  stimuli: Array<{ label: string; count: number }>;
+  timeWindows: Array<{ label: string; count: number }>;
+  entries: Array<{ date: string; time: string; stimulus: string; note: string | null }>;
+}
+
+export interface ReviewDietDay {
+  date: string;
+  calories: number | null;
+  protein: number | null;
+  quality: number | null;
+}
+
+export interface ReviewDietSummary {
+  avgCalories: number | null;
+  avgProtein: number | null;
+  avgQuality: number | null;
+  weekday: { count: number; avgCalories: number | null; avgProtein: number | null; avgQuality: number | null };
+  weekend: { count: number; avgCalories: number | null; avgProtein: number | null; avgQuality: number | null };
+  topFoundations: Array<{ name: string; count: number; totalProtein: number; totalCalories: number }>;
+  days: ReviewDietDay[];
+  entries: Array<{ date: string; name: string; amount: string | null; calories: number | null; protein: number | null }>;
+}
+
+export interface ReviewWeekSnapshot {
+  sleepAvgH: number | null;
+  hrvAvg: number | null;
+  rhrAvg: number | null;
+  readinessAvg: number | null;
+  sleepScoreAvg: number | null;
+  stepsAvg: number | null;
+  caloriesAvg: number | null;
+  proteinAvg: number | null;
+  workouts: number;
+  saunas: number;
+  phoneAvgMin: number | null;
+  lateNightAvgMin: number | null;
+  unlocksAvg: number | null;
+  habitCount: number;
+  tasksPct: number | null;
+  dayScoreAvg: number | null;
+  spendPln: number;
 }
 
 /** Cele sprintu, w którym leży przeglądany tydzień: punkt odniesienia dla zadań tygodnia. */
@@ -148,6 +207,7 @@ export interface ReviewContext {
     count: number;
     categories: ReviewExpenseCategory[];
     topExpenses: ReviewExpenseItem[];
+    items?: ReviewExpenseItem[];
   };
   /** Zapiski i notatki głosowe ze strumienia w tym okresie */
   voiceHighlights?: ReviewVoiceHighlight[];
@@ -157,6 +217,15 @@ export interface ReviewContext {
     question?: string;
     longterm_motif?: string | null;
   } | null;
+  /** Podsumowanie impulsów (habit_logs) z tego tygodnia */
+  habits?: ReviewHabitSummary;
+  /** Podsumowanie diety z tygodnia (daily_nutrition + daily_food_entries) */
+  diet?: ReviewDietSummary;
+  /** Zbiorcze metryki tego tygodnia i poprzedniego do porównania tydzień-do-tygodnia */
+  wow?: {
+    current: ReviewWeekSnapshot;
+    previous: ReviewWeekSnapshot;
+  };
 }
 
 /** Średnia ocen filaru z zamkniętych tygodni okresu, do porównania z własną oceną. */

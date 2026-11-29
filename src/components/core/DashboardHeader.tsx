@@ -5,7 +5,9 @@ import {
   Moon,
   Sun,
   LayoutDashboard,
+  Plus,
   Search,
+  type LucideIcon,
 } from 'lucide-react';
 import { BrandTitle } from '../ui/BrandTitle';
 import { useHaptics } from '../../hooks/useHaptics';
@@ -15,6 +17,12 @@ import { fetchDesktopDashboardData } from '../../lib/desktopDashboardApi';
 
 
 const ICON_BUTTON_CLASS = '!h-11 !w-11 shrink-0 !p-0 !rounded-full border border-border-custom/60 bg-surface-solid text-text-secondary hover:text-text-primary hover:border-primary/40 active:scale-90 ui-interactive flex items-center justify-center shadow-xs';
+
+interface HeaderNavItem {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+}
 
 interface DashboardHeaderProps {
   userId: string | undefined;
@@ -30,6 +38,10 @@ interface DashboardHeaderProps {
   staleNoteCount: number;
   handleLogoPressStart: () => void;
   handleLogoPressEnd: () => void;
+  navItems?: HeaderNavItem[];
+  onNavigate?: (id: string) => void;
+  fastCaptureActive?: boolean;
+  onFastCaptureToggle?: () => void;
 }
 
 export function DashboardHeader({
@@ -40,12 +52,16 @@ export function DashboardHeader({
   theme,
   toggleTheme,
   showLock,
-  view: _view,
+  view,
   onShortcutClick: _onShortcutClick,
   onSearchClick,
   staleNoteCount: _staleNoteCount,
   handleLogoPressStart,
   handleLogoPressEnd,
+  navItems,
+  onNavigate,
+  fastCaptureActive,
+  onFastCaptureToggle,
 }: DashboardHeaderProps) {
   const { medium, selection } = useHaptics();
 
@@ -61,7 +77,7 @@ export function DashboardHeader({
   };
 
   return (
-    <header className="sticky top-0 z-[var(--z-sticky)] pt-safe-top min-h-14 pb-2 pt-[calc(0.5rem+var(--safe-top))] flex items-center justify-between gap-4 ui-app-header px-4 sm:px-5">
+    <header className="sticky top-0 z-[var(--z-sticky)] pt-safe-top min-h-14 pb-2 pt-[calc(0.5rem+var(--safe-top))] flex items-center justify-between gap-4 ui-app-header px-4 sm:px-5 md:px-8 xl:px-10">
       <div className="min-w-0 shrink-0 select-none">
         <div
           role="button"
@@ -81,6 +97,40 @@ export function DashboardHeader({
           {formatDashboardDate()}
         </p>
       </div>
+
+      {navItems && onNavigate && (
+        <nav aria-label="Główna nawigacja" className="hidden md:flex items-center gap-1 rounded-full border border-border-custom/60 bg-surface-2 p-1">
+          {navItems.map(item => {
+            const active = view === item.id;
+            const Icon = item.icon;
+            return (
+              <Pressable
+                key={item.id}
+                onClick={() => { if (!active) selection(); onNavigate(item.id); }}
+                aria-current={active ? 'page' : undefined}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${
+                  active ? 'bg-surface-solid text-text-primary shadow-xs' : 'text-text-muted hover:text-text-primary'
+                }`}
+              >
+                <Icon size={16} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
+                {item.label}
+              </Pressable>
+            );
+          })}
+          {onFastCaptureToggle && (
+            <Pressable
+              onClick={() => { selection(); onFastCaptureToggle(); }}
+              aria-label="Szybkie akcje"
+              aria-expanded={fastCaptureActive}
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-full ${
+                fastCaptureActive ? 'bg-text-primary text-surface' : 'text-text-primary hover:bg-surface-solid'
+              }`}
+            >
+              <Plus size={18} strokeWidth={2.2} className={fastCaptureActive ? 'rotate-45' : ''} aria-hidden="true" />
+            </Pressable>
+          )}
+        </nav>
+      )}
 
       <div className="header-icon-row flex min-w-0 items-center gap-1.5">
 

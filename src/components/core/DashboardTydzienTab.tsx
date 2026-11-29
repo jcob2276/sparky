@@ -47,8 +47,8 @@ export const DashboardTydzienTab = memo(function DashboardTydzienTab({ weeklyCal
   const weekRange = formatWeekRange(weekStart);
 
   return (
-    <div className="min-h-full bg-background px-3.5 py-4 pb-36 sm:px-5">
-      <div className="mx-auto max-w-xl space-y-4">
+    <div className="min-h-full bg-background px-3.5 py-4 pb-36 sm:px-5 md:px-8 md:pb-10 xl:px-10">
+      <div className="mx-auto max-w-xl space-y-4 md:max-w-[var(--content-wide)]">
         
         {/* Nagłówek Tygodnia */}
         <HorizonHeader
@@ -117,26 +117,28 @@ export const DashboardTydzienTab = memo(function DashboardTydzienTab({ weeklyCal
         </div>
 
         {/* Zawartość wybranej sfery */}
-        <div className="space-y-4 pt-1">
+        <div className="flex flex-col gap-4 pt-1 md:block md:columns-2 md:gap-6">
           {subTab === 'rhythm' && (
-            <div className="space-y-4 animate-fadeIn">
-              <WeeklyComparePulse />
-              <WeeklySalesPulse />
-              <WeeklyPatternCard />
-            </div>
+            <>
+              <div className="md:mb-6 md:inline-block md:w-full md:break-inside-avoid"><WeeklyComparePulse /></div>
+              <div className="md:mb-6 md:inline-block md:w-full md:break-inside-avoid"><WeeklySalesPulse /></div>
+              <div className="md:mb-6 md:inline-block md:w-full md:break-inside-avoid"><WeeklyPatternCard /></div>
+            </>
           )}
 
           {subTab === 'body' && (
-            <div className="space-y-4 animate-fadeIn">
-              <WeeklyNutritionPulse weeklyCalories={weeklyCalories} refreshSignal={nutritionKey} />
-              <FoodIntegrityCard />
-              <WeeklyBodyPulse />
-              <WeeklyFatGoalCard />
-            </div>
+            <>
+              <div className="md:mb-6 md:inline-block md:w-full md:break-inside-avoid">
+                <WeeklyNutritionPulse weeklyCalories={weeklyCalories} refreshSignal={nutritionKey} />
+              </div>
+              <div className="md:mb-6 md:inline-block md:w-full md:break-inside-avoid"><FoodIntegrityCard /></div>
+              <div className="md:mb-6 md:inline-block md:w-full md:break-inside-avoid"><WeeklyBodyPulse /></div>
+              <div className="md:mb-6 md:inline-block md:w-full md:break-inside-avoid"><WeeklyFatGoalCard /></div>
+            </>
           )}
 
           {subTab === 'direction' && (
-            <div className="space-y-4 animate-fadeIn">
+            <div className="md:mb-6 md:block md:w-full md:break-inside-avoid md:column-span-all">
               <Suspense fallback={<ViewFallback />}>
                 <Direction onOpenActionCenter={onOpenActionCenter} />
               </Suspense>

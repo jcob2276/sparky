@@ -1,4 +1,8 @@
+import { useState } from 'react';
+import { Check } from 'lucide-react';
+import Button from '../ui/Button';
 import { ControlTextarea } from '../ui/ControlPrimitives';
+import WeeklyReviewModal from '../todo/WeeklyReviewModal';
 import { PILLARS, type PillarGoals, type PillarScores, type ReviewContext } from '../../lib/goal/reviewCycle.data';
 
 const TEXTAREA =
@@ -22,6 +26,10 @@ export default function ReviewStepContract({
   onGoal: (pillar: keyof PillarGoals, value: string) => void;
   onNote: (value: string) => void;
 }) {
+  const [taskReviewOpen, setTaskReviewOpen] = useState(false);
+  const [taskReviewDone, setTaskReviewDone] = useState(false);
+  const isWeekly = horizon === 'na następny tydzień';
+
   return (
     <section className="space-y-4" aria-label="Kontrakt na następny okres">
       <div className="space-y-1">
@@ -62,6 +70,39 @@ export default function ReviewStepContract({
           className={TEXTAREA}
         />
       </label>
+
+      {isWeekly && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3">
+          <div className="min-w-0">
+            <span className="block text-xs font-bold text-primary">Tygodniowy Przegląd Zadań</span>
+            <span className="block text-2xs text-text-secondary">
+              {taskReviewDone
+                ? 'Skrzynka oczyszczona i projekty przejrzane.'
+                : 'Oczyść skrzynkę i zrób audyt projektów przed nowym tygodniem.'}
+            </span>
+          </div>
+          {taskReviewDone ? (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/15 px-2.5 py-1 text-2xs font-bold text-success">
+              <Check size={12} /> Gotowe
+            </span>
+          ) : (
+            <Button type="button" variant="tonal" size="sm" onClick={() => setTaskReviewOpen(true)}>
+              Rozpocznij
+            </Button>
+          )}
+        </div>
+      )}
+
+      {taskReviewOpen && (
+        <WeeklyReviewModal
+          aboveFullscreen
+          onClose={() => setTaskReviewOpen(false)}
+          onFinished={() => {
+            setTaskReviewDone(true);
+            setTaskReviewOpen(false);
+          }}
+        />
+      )}
     </section>
   );
 }

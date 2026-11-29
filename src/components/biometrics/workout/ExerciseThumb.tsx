@@ -1,17 +1,50 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Dumbbell } from 'lucide-react';
 import { useExerciseVisual } from '../../../lib/health/exerciseImages';
+import { stickMotionForExercise } from '../../../lib/health/exerciseStickMap';
+import StickFigure from './stickFigure/StickFigure';
 
-/** Miniatura ćwiczenia (jak w Bevel): zdjęcie z bazy, a gdy go nie ma — ikona hantli. */
+const BOX = { sm: 'h-10 w-10', md: 'h-12 w-12', lg: 'h-16 w-16' } as const;
+
+/** Miniatura ćwiczenia: stickman gdy mamy wzorzec ruchu, inaczej zdjęcie / ikona. */
 export default function ExerciseThumb({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+  const rootRef = useRef<HTMLSpanElement | null>(null);
+  const motion = stickMotionForExercise(name);
   const visual = useExerciseVisual(name);
+  const [isInView, setIsInView] = useState(() => typeof IntersectionObserver === 'undefined');
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const showImage = visual != null && visual.imageUrl !== failedUrl;
-  const box = size === 'sm' ? 'h-10 w-10' : size === 'lg' ? 'h-16 w-16' : 'h-12 w-12';
+  const showImage = !motion && visual != null && visual.imageUrl !== failedUrl;
+  const animated = motion != null;
+  const activeVariant = size === 'lg';
+
+  useEffect(() => {
+    if (!motion) return;
+    const element = rootRef.current;
+    if (!element) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [motion]);
 
   return (
-    <span className={`${box} flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border-custom/60 bg-surface-2`} aria-hidden="true">
-      {showImage ? (
+    <span
+      ref={rootRef}
+      className={`${BOX[size]} flex shrink-0 items-center justify-center overflow-hidden rounded-xl border p-0.5 ${
+        animated
+          ? 'exercise-thumb-stage'
+          : 'border-border-custom/60 bg-surface-2'
+      }`}
+      aria-hidden="true"
+    >
+      {motion ? (
+        <StickFigure motion={motion} animate={isInView} variant={activeVariant ? 'active' : 'thumb'} />
+      ) : showImage ? (
         <img
           src={visual.imageUrl}
           alt=""

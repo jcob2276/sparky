@@ -17,7 +17,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 
 /**
- * Keeps Vanguard telemetry & Oura BLE Direct sync alive in background.
+ * Keeps location and screen-time telemetry alive in the background.
  * Owns the Fused {@link LocationCollector} (foreground service type: location) and fires
  * periodic sync ticks that also flush the offline location queue from the web layer.
  */
@@ -34,7 +34,7 @@ public class TelemetryForegroundService extends Service {
     private final Runnable syncRunnable = new Runnable() {
         @Override
         public void run() {
-            Log.i(TAG, "Triggering background sync tick (Location, App Usage & Oura BLE)...");
+            Log.i(TAG, "Triggering background sync tick (location, app usage)...");
             if (collector != null) {
                 if (!collector.start()) {
                     Log.w(TAG, "Location permission missing at tick; collector idle");
@@ -114,7 +114,7 @@ public class TelemetryForegroundService extends Service {
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Sparky")
-            .setContentText("Lokalizacja, ekran i Oura synchronizują się w tle")
+            .setContentText("Lokalizacja i czas ekranu synchronizują się w tle")
             .setSmallIcon(R.mipmap.ic_launcher)
             .setOngoing(true)
             .setContentIntent(pending)
@@ -129,7 +129,7 @@ public class TelemetryForegroundService extends Service {
             "Telemetry sync",
             NotificationManager.IMPORTANCE_LOW
         );
-        channel.setDescription("Synchronizacja czasu ekranu, biometrii Oura BLE i lokalizacji w tle");
+        channel.setDescription("Synchronizacja czasu ekranu i lokalizacji w tle");
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) {
             manager.createNotificationChannel(channel);

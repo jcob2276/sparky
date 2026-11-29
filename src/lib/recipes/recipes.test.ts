@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import recipesJson from '../../data/recipes.json';
 import { filterRecipes } from './filterRecipes';
+import { sortRecipes } from './sortRecipes';
 import { estimatePortionGrams, recipeMealType, recipeToMealItem } from './recipeToMealItem';
 import type { Recipe } from './recipeTypes';
 
@@ -44,6 +45,16 @@ describe('filterRecipes', () => {
     const result = filterRecipes(recipes, { query: '', category: null, quick: none, onlyIds: ids });
     expect(result.map((recipe) => recipe.id).sort()).toEqual([...ids].sort());
     expect(filterRecipes(recipes, { query: '', category: null, quick: none, onlyIds: new Set() })).toEqual([]);
+  });
+
+  it('keeps book order and ranks the rest', () => {
+    const sample = recipes.slice(0, 4);
+    expect(sortRecipes(sample, 'book').map((recipe) => recipe.id)).toEqual(sample.map((recipe) => recipe.id));
+    const byProtein = sortRecipes(sample, 'protein').map((recipe) => recipe.protein);
+    expect([...byProtein].sort((a, b) => b - a)).toEqual(byProtein);
+    const byTime = sortRecipes(sample, 'time');
+    const minutes = (recipe: Recipe) => recipe.prep_time + recipe.cook_time;
+    expect(minutes(byTime[0])).toBeLessThanOrEqual(minutes(byTime[byTime.length - 1]));
   });
 
   it('filters by category', () => {

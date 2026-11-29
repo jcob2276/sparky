@@ -1,59 +1,70 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { planWeekFromMemories, type DayTarget, type MemorySlot, type PlannedDay } from '@vanguard/domain';
-import Button from '../../ui/Button';
-import { getTodayWarsaw, shiftDateStr } from '../../../lib/date';
-import { formatDecimalPl } from '../../../lib/formatPl';
+import { planWeekFromMemories, type DayTarget, type PlannedDay } from '@vanguard/domain';
 import { fetchMealMemories } from '../../../lib/health/mealMemoryApi';
-
-const SLOT_LABEL: Record<MemorySlot, string> = { breakfast: 'Śniadanie', lunch: 'Obiad', dinner: 'Kolacja', snack: 'Przekąska' };
-
-function dayLabel(offset: number): string {
-  if (offset === 0) return 'Dziś';
-  if (offset === 1) return 'Jutro';
-  return new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date(`${shiftDateStr(getTodayWarsaw(), offset)}T12:00:00`));
-}
-
-function Day({ day, offset }: { day: PlannedDay; offset: number }) {
-  return (
-    <li className="space-y-2 rounded-lg border border-border-custom p-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="text-sm font-semibold capitalize text-text-primary">{dayLabel(offset)}</p>
-        <p className="text-2xs tabular-nums text-text-secondary">
-          {day.kcal} kcal · B {formatDecimalPl(day.protein)} · T {formatDecimalPl(day.fat)} · W {formatDecimalPl(day.carbs)}
-        </p>
-      </div>
-      <ul className="list-none space-y-1 p-0">
-        {day.meals.map((meal) => (
-          <li key={meal.slot} className="text-xs text-text-secondary">
-            <span className="font-semibold text-text-primary">{SLOT_LABEL[meal.slot]}:</span>{' '}
-            {meal.items.map((i) => `${i.name} ${i.grams} g`).join(', ')} <span className="tabular-nums text-text-muted">({meal.kcal} kcal)</span>
-          </li>
-        ))}
-      </ul>
-    </li>
-  );
-}
+import { fetchMealPhotoUrls } from '../../../lib/health/mealPhotoStore';
+import { fetchSavedMealPreps, type SavedMealPrepRequest } from '../../../lib/health/savedMealPrepApi';
+import MemoryWeekPlanView from './MemoryWeekPlanView';
 
 interface Props { userId: string; target: DayTarget; onAiPlan: () => void }
 
-/** Plan tygodnia z Twoich zatwierdzonych posiłków: natychmiast, bez AI i bez limitów. */
+function uniqueMeals(plan: PlannedDay[]): SavedMealPrepRequest[] {
+  const seen = new Set<string>();
+  const meals: SavedMealPrepRequest[] = [];
+  for (const day of plan) {
+    for (const meal of day.meals) {
+      if (seen.has(meal.memoryId)) continue;
+      seen.add(meal.memoryId);
+      meals.push({
+        id: meal.memoryId,
+        name: meal.name,
+        items: meal.items.map((item) => ({ name: item.name, grams: item.grams })),
+      });
+    }
+  }
+  return meals.slice(0, 12);
+}
+
+/** Plan tygodnia z zatwierdzonych posiłków. Widok jest osobno, bo ten plik tylko czyta dane. */
 export default function MemoryWeekPlan({ userId, target, onAiPlan }: Props) {
   const [seed, setSeed] = useState(0);
   const { data: memories, isLoading } = useQuery({ queryKey: ['meal-memories', userId], queryFn: () => fetchMealMemories(userId) });
   const { kcal, protein, fat, carbs } = target;
   const plan = useMemo(() => planWeekFromMemories({ kcal, protein, fat, carbs }, memories ?? [], 7, seed), [memories, kcal, protein, fat, carbs, seed]);
+  const captureIds = useMemo(() => [...new Set((memories ?? []).flatMap((meal) => meal.sourceCaptureId ? [meal.sourceCaptureId] : []))], [memories]);
+  const photoQuery = useQuery({
+    queryKey: ['meal-memory-photos', userId, captureIds],
+    queryFn: () => fetchMealPhotoUrls(userId, captureIds),
+    enabled: captureIds.length > 0,
+    staleTime: 30 * 60 * 1000,
+  });
+  const ownPhotoByMealId = useMemo(() => {
+    const urls = photoQuery.data ?? {};
+    const map: Record<string, string> = {};
+    for (const meal of memories ?? []) {
+      if (meal.sourceCaptureId && urls[meal.sourceCaptureId]) map[meal.id] = urls[meal.sourceCaptureId];
+    }
+    return map;
+  }, [memories, photoQuery.data]);
+  const meals = useMemo(() => uniqueMeals(plan), [plan]);
+  const prepKey = meals.map((meal) => `${meal.id}:${meal.items.map((item) => `${item.name}:${item.grams}`).join(',')}`).join('|');
+  const prepQuery = useQuery({
+    queryKey: ['saved-meal-prep', prepKey],
+    queryFn: () => fetchSavedMealPreps(meals),
+    enabled: meals.length > 0,
+    staleTime: 24 * 60 * 60 * 1000,
+  });
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-text-muted">Układam z posiłków, które już zatwierdziłeś, pod cel {kcal} kcal, {protein} g białka{fat != null ? `, do ${fat} g tłuszczu` : ''}.</p>
-      {isLoading && <p role="status" className="text-xs text-text-muted">Wczytuję Twoje posiłki…</p>}
-      {!isLoading && plan.length === 0 && <p className="text-sm text-text-muted">Za mało zatwierdzonych posiłków, żeby ułożyć plan. Zapisuj posiłki z pewnymi makrami, a pojawią się tutaj.</p>}
-      <ul className="list-none space-y-2 p-0">{plan.map((day, offset) => <Day key={offset} day={day} offset={offset} />)}</ul>
-      <div className="flex gap-2">
-        <Button size="sm" variant="tonal" onClick={() => setSeed((s) => s + 1)}>Przelosuj</Button>
-        <Button size="sm" variant="ghost" onClick={onAiPlan}>Nowe propozycje z AI</Button>
-      </div>
-    </div>
+    <MemoryWeekPlanView
+      target={target}
+      plan={plan}
+      loading={isLoading}
+      ownPhotoByMealId={ownPhotoByMealId}
+      prepByMealId={prepQuery.data ?? {}}
+      prepState={prepQuery.isError ? 'error' : prepQuery.isLoading ? 'loading' : meals.length > 0 ? 'ready' : 'idle'}
+      onReshuffle={() => setSeed((value) => value + 1)}
+      onAiPlan={onAiPlan}
+    />
   );
 }

@@ -34,13 +34,13 @@ export function VisionTilesRow({ items }: { items: VisionBoardItemRow[] }) {
   );
 
   return (
-    <section className="space-y-2">
+    <section className="min-w-0 space-y-2">
       <div className="flex items-center justify-between px-1">
         <h3 className="text-sm font-semibold text-text-primary">Po co to robię</h3>
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid min-w-0 grid-cols-4 gap-2">
         {tiles.slice(0, VISIBLE_TILES).map((tile) => (
-          <div key={tile.id} className="relative aspect-square overflow-hidden rounded-lg border border-border-custom/60 bg-surface-2">
+          <div key={tile.id} className="relative aspect-square min-w-0 overflow-hidden rounded-lg border border-border-custom/60 bg-surface-2">
             {tile.contain && (
               <img
                 src={tile.src}
@@ -58,7 +58,7 @@ export function VisionTilesRow({ items }: { items: VisionBoardItemRow[] }) {
               aria-hidden="true"
               loading="lazy"
               decoding="async"
-              className={`relative h-full w-full ${tile.contain ? 'object-contain' : 'object-cover'}`}
+              className={`absolute inset-0 h-full w-full ${tile.contain ? 'object-contain' : 'object-cover'}`}
               draggable={false}
             />
           </div>

@@ -38,7 +38,15 @@ export default function ReviewStepMirror({
         <ReviewAiSection userId={userId} weekStart={due.periodStart} contextReady={context !== undefined} contextRecap={context?.aiRecap} />
       )}
       <ReviewKpiTiles context={context} />
-      <ReviewFactsPanel facts={facts} gaps={gaps} context={context} />
+      <ReviewFactsPanel
+        userId={userId}
+        dueKey={due.key}
+        weekStart={due.periodStart}
+        weekEnd={due.periodEnd}
+        facts={facts}
+        gaps={gaps}
+        context={context}
+      />
     </div>
   );
 }
