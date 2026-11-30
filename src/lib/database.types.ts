@@ -1768,6 +1768,36 @@ export type Database = {
           },
         ]
       }
+      exercise_settings: {
+        Row: {
+          alternatives: string[]
+          exercise_key: string
+          exercise_name: string
+          note: string | null
+          rest_seconds: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          alternatives?: string[]
+          exercise_key: string
+          exercise_name: string
+          note?: string | null
+          rest_seconds?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          alternatives?: string[]
+          exercise_key?: string
+          exercise_name?: string
+          note?: string | null
+          rest_seconds?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       fasting_logs: {
         Row: {
           created_at: string

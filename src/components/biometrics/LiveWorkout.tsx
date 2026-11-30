@@ -25,6 +25,8 @@ import { useWorkoutActivity } from './live/useWorkoutActivity';
 import { summarize } from './live/liveWorkoutUtils';
 import { useLiveExerciseOps } from './live/useLiveExerciseOps';
 import { pluralPl } from '../../lib/formatPl';
+import ExerciseSettingsSheet from './workout/settings/ExerciseSettingsSheet';
+import { useExerciseSettingsSync } from './workout/settings/useExerciseSettings';
 import './workout/treningTheme.css';
 
 export default function LiveWorkout({
@@ -42,6 +44,8 @@ export default function LiveWorkout({
   const rest = useRestTimer();
   useWorkoutActivity(logger.timerStart, rest.activityRest);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [settingsFor, setSettingsFor] = useState<string | null>(null);
+  useExerciseSettingsSync(userId ?? undefined);
   const [finishOpen, setFinishOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [activeId, setActiveId] = useState<number | null>(null);
@@ -91,7 +95,7 @@ export default function LiveWorkout({
   const currentId = activeId != null && exercises.some((e) => e.id === activeId) ? activeId : (firstOpen ?? exercises[0])?.id ?? null;
   const summary = summarize(logger.exercises);
 
-  const { setSwapId, requestSwap, undo, setUndo, expireUndo, pickExercise, removeExercise, moveExercise } = useLiveExerciseOps(logger, exercises, setActiveId);
+  const { setSwapId, requestSwap, swapTo, undo, setUndo, expireUndo, pickExercise, removeExercise, moveExercise } = useLiveExerciseOps(logger, exercises, setActiveId);
 
   return (
     <div className="trening-theme flex min-h-screen flex-col" data-tren-accent={accent}>
@@ -128,6 +132,8 @@ export default function LiveWorkout({
             onChange={logger.updateExercise}
             onRemove={() => void removeExercise(exercise.id)}
             onSwap={() => void requestSwap(exercise.id, () => window.setTimeout(() => setPickerOpen(true), 0))}
+            onSwapTo={(name) => void swapTo(exercise.id, name)}
+            onOpenSettings={() => setSettingsFor(exercise.name)}
             onUndoable={(message, run) => setUndo({ message, run })}
             onSetDone={(seconds, setId) => {
               setActiveId(exercise.id);
@@ -173,7 +179,8 @@ export default function LiveWorkout({
         </div>
       )}
 
-      <ExercisePickerModal isOpen={pickerOpen} onClose={() => { setPickerOpen(false); setSwapId(null); }} onSelect={pickExercise} />
+      <ExerciseSettingsSheet name={settingsFor} userId={userId ?? undefined} onClose={() => setSettingsFor(null)} />
+      <ExercisePickerModal onEditExercise={setSettingsFor} isOpen={pickerOpen} onClose={() => { setPickerOpen(false); setSwapId(null); }} onSelect={pickExercise} />
       <LiveFinishSheet open={finishOpen} onOpenChange={setFinishOpen} logger={logger} duration={logger.elapsed} />
       <TrainingHubAppearanceSheet open={appearanceOpen} accent={accent} onSelect={setAccent} onClose={() => setAppearanceOpen(false)} />
     </div>

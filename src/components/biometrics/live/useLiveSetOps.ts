@@ -3,6 +3,7 @@ import { useHaptics } from '../../../hooks/useHaptics';
 import { newSet, type WorkoutExercise, type WorkoutSet } from '../workout/workoutUtils';
 import { canComplete, createToggleGuard, defaultRestSeconds, warmupRamp, type SetGhost } from './liveWorkoutUtils';
 import { readTreningPreferences } from '../../../lib/health/treningPreferences';
+import { resolveRestSeconds } from '../../../lib/health/exerciseSettings';
 
 interface Options {
   exercise: WorkoutExercise;
@@ -59,8 +60,7 @@ export function useLiveSetOps({ exercise, onChange, ghostOf, fallbackKg, onUndoa
     setRirSetId(set.type === 'warmup' || set.rir.trim() ? null : set.id);
     if (set.type !== 'warmup') {
       const preferred = readTreningPreferences().defaultRestSeconds;
-      const restDuration = preferred > 0 ? preferred : defaultRestSeconds(exercise.name);
-      onSetDone(restDuration, set.id);
+      onSetDone(resolveRestSeconds(exercise.name, preferred, defaultRestSeconds(exercise.name)), set.id);
     }
     if (sets.every((s) => s.id === set.id || s.done)) onAllDone();
   };

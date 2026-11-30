@@ -17,6 +17,8 @@ interface ExercisePickerModalProps {
   initialQuery?: string;
   onClose: () => void;
   onSelect: (name: string, tags: string[]) => void;
+  /** Gdy podane, każdy wiersz ma przycisk ustawień ćwiczenia. */
+  onEditExercise?: (name: string) => void;
 }
 
 export default function ExercisePickerModal({
@@ -24,6 +26,7 @@ export default function ExercisePickerModal({
   initialQuery = '',
   onClose,
   onSelect,
+  onEditExercise,
 }: ExercisePickerModalProps) {
   const haptics = useHaptics();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -133,7 +136,7 @@ export default function ExercisePickerModal({
             <ul className="divide-y divide-border-custom" role="listbox" aria-label="Wyniki ćwiczeń">
               {matches.map((item) => (
                 <li key={`${item.source}-${item.name}`} role="option">
-                  <ExercisePickerRow item={item} onSelect={pick} />
+                  <ExercisePickerRow item={item} onSelect={pick} onEdit={onEditExercise ? (row) => onEditExercise(resolveExercisePickName(row.name)) : undefined} />
                 </li>
               ))}
             </ul>

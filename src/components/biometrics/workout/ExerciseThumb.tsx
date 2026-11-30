@@ -4,10 +4,10 @@ import { useExerciseVisual } from '../../../lib/health/exerciseImages';
 import { stickMotionForExercise } from '../../../lib/health/exerciseStickMap';
 import StickFigure from './stickFigure/StickFigure';
 
-const BOX = { sm: 'h-10 w-10', md: 'h-14 w-14', lg: 'h-16 w-16' } as const;
+const BOX = { sm: 'h-10 w-10', md: 'h-14 w-14', lg: 'h-16 w-16', xl: 'h-24 w-24' } as const;
 
 /** Miniatura ćwiczenia: stickman gdy mamy wzorzec ruchu, inaczej zdjęcie / ikona. */
-export default function ExerciseThumb({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+export default function ExerciseThumb({ name, size = 'md' }: { name: string; size?: keyof typeof BOX }) {
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const motion = stickMotionForExercise(name);
   const visual = useExerciseVisual(name);
@@ -15,7 +15,7 @@ export default function ExerciseThumb({ name, size = 'md' }: { name: string; siz
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showImage = !motion && visual != null && visual.imageUrl !== failedUrl;
   const animated = motion != null;
-  const activeVariant = size === 'lg';
+  const activeVariant = size === 'lg' || size === 'xl';
 
   useEffect(() => {
     if (!motion) return;
@@ -54,7 +54,7 @@ export default function ExerciseThumb({ name, size = 'md' }: { name: string; siz
           className="h-full w-full object-cover"
         />
       ) : (
-        <Dumbbell size={size === 'lg' ? 24 : 18} className="text-text-muted" />
+        <Dumbbell size={size === 'lg' || size === 'xl' ? 24 : 18} className="text-text-muted" />
       )}
     </span>
   );

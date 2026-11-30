@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { confirmDialog } from '../../../lib/notify';
+import { tagsForExercise } from '../../../data/exercises';
 import { newExercise, newSet, type WorkoutExercise } from '../workout/workoutUtils';
 import type { useWorkoutLogger } from '../hooks/useWorkoutLogger';
 
@@ -32,6 +33,19 @@ export function useLiveExerciseOps(logger: Logger, exercises: WorkoutExercise[],
     if (logged > 0 && !(await confirmDialog(`Zamiana ćwiczenia usunie ${logged} zaliczonych serii. Kontynuować?`))) return;
     setSwapId(id);
     openPicker();
+  };
+
+  /** Zamiana na konkretny zamiennik (z ustawień ćwiczenia) bez otwierania listy. */
+  const swapTo = async (id: number, name: string) => {
+    const target = logger.exercises.find((e) => e.id === id);
+    if (!target) return;
+    const logged = target.sets.filter((s) => s.done).length;
+    if (logged > 0 && !(await confirmDialog(`Zamiana na „${name}” usunie ${logged} zaliczonych serii. Kontynuować?`))) return;
+    const sets = target.sets.filter((s) => !s.done).length || 1;
+    logger.setExercises((prev) => prev.map((e) => (
+      e.id === id ? { ...e, name, tags: tagsForExercise(name), sets: Array.from({ length: sets }, () => newSet()) } : e
+    )));
+    setActiveId(id);
   };
 
   const advanceFrom = (id: number) => {
@@ -71,5 +85,5 @@ export function useLiveExerciseOps(logger: Logger, exercises: WorkoutExercise[],
     });
   };
 
-  return { swapId, setSwapId, requestSwap, undo, setUndo, expireUndo, pickExercise, advanceFrom, removeExercise, moveExercise };
+  return { swapId, setSwapId, requestSwap, swapTo, undo, setUndo, expireUndo, pickExercise, advanceFrom, removeExercise, moveExercise };
 }

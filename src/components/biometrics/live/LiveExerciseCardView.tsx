@@ -12,6 +12,8 @@ import LiveRirChips from './LiveRirChips';
 import LiveSetActions from './LiveSetActions';
 import { useLiveSetOps } from './useLiveSetOps';
 import LiveExerciseHeader from './LiveExerciseHeader';
+import LivePinnedNote from './LivePinnedNote';
+import { useExerciseSettings } from '../workout/settings/useExerciseSettings';
 import { ghostForSet, isPersonalRecord, type SetGhost } from './liveWorkoutUtils';
 import LiveRestPill, { type LiveRestProps } from './LiveRestPill';
 
@@ -27,6 +29,10 @@ export interface LiveExerciseCardProps {
   onChange: (exercise: WorkoutExercise) => void;
   onRemove: () => void;
   onSwap?: () => void;
+  /** Zamiana jednym stuknięciem na zapisany zamiennik. */
+  onSwapTo?: (name: string) => void;
+  /** Otwiera ustawienia ćwiczenia (przerwa, notatka, zamienniki). */
+  onOpenSettings?: () => void;
   /** Po usunięciu serii — pasek „Cofnij”. */
   onUndoable?: (message: string, undo: () => void) => void;
   /** Po zaliczeniu serii — start przerwy. */
@@ -105,30 +111,17 @@ function LiveSetFooter({
 }
 
 export default function LiveExerciseCardView({
-  exercise,
-  visual,
-  lastSession,
-  allTimeBest1RM,
-  active,
-  canMoveUp = false,
-  canMoveDown = false,
-  onMoveUp,
-  onMoveDown,
-  onActivate,
-  onChange,
-  onRemove,
-  onSwap,
-  onUndoable,
-  onSetDone,
-  rest,
-  onSetUndone,
-  onAllDone,
+  exercise, visual, lastSession, allTimeBest1RM, active,
+  canMoveUp = false, canMoveDown = false, onMoveUp, onMoveDown, onActivate,
+  onChange, onRemove, onSwap, onSwapTo, onOpenSettings,
+  onUndoable, onSetDone, rest, onSetUndone, onAllDone,
 }: Omit<LiveExerciseCardProps, 'userId'> & {
   visual: ReturnType<typeof useExerciseVisual>;
   lastSession: ReturnType<typeof useExerciseHistory>['lastSession'];
   allTimeBest1RM: number | null;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const settings = useExerciseSettings(exercise.name);
   const [platesOpen, setPlatesOpen] = useState(false);
   const [step, setStep] = useState(2.5);
   const history = lastSession ? sortedHistorySets(lastSession) : [];
@@ -185,8 +178,12 @@ export default function LiveExerciseCardView({
         onPlates={() => setPlatesOpen((v) => !v)}
         onRemoveSet={removeLastSet}
         onSwap={onSwap}
+        alternatives={onSwapTo ? settings.alternatives : []}
+        onSwapTo={onSwapTo}
+        onOpenSettings={onOpenSettings}
         onRemove={onRemove}
       />
+      {active && settings.note.trim() && <LivePinnedNote note={settings.note} onEdit={onOpenSettings} />}
 
       {(active || rest) && (
         <div className="space-y-1 px-2 pb-3">

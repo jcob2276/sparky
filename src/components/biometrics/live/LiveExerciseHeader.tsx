@@ -20,6 +20,9 @@ interface Props {
   onPlates: () => void;
   onRemoveSet: () => void;
   onSwap?: () => void;
+  alternatives?: string[];
+  onSwapTo?: (name: string) => void;
+  onOpenSettings?: () => void;
   onRemove: () => void;
 }
 
@@ -40,6 +43,9 @@ export default function LiveExerciseHeader({
   onPlates,
   onRemoveSet,
   onSwap,
+  alternatives = [],
+  onSwapTo,
+  onOpenSettings,
   onRemove,
 }: Props) {
   return (
@@ -112,6 +118,9 @@ export default function LiveExerciseHeader({
                 onPlates={onPlates}
                 onRemoveSet={onRemoveSet}
                 onSwap={onSwap}
+                alternatives={alternatives}
+                onSwapTo={onSwapTo}
+                onOpenSettings={onOpenSettings}
                 onRemove={onRemove}
               />
             )}
