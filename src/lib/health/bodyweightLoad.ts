@@ -1,3 +1,5 @@
+import { configuredLoadKg } from './exerciseSettings';
+
 /** Jaką część masy ciała podnosi się w ćwiczeniach z własnym ciężarem (0 kg w logu = sama masa ciała). */
 const BODYWEIGHT_FACTORS: Array<{ pattern: RegExp; factor: number }> = [
   { pattern: /pompk|push-?\s*up/i, factor: 0.65 },
@@ -16,7 +18,7 @@ function bodyweightFactor(exerciseName: string): number {
  * (dipy +5 kg = masa ciała + 5). Bez znanej masy ciała zwraca samo wpisane obciążenie.
  */
 export function effectiveLoadKg(exerciseName: string, loggedKg: number, bodyWeightKg: number | null): number {
-  const logged = Math.max(0, Number(loggedKg) || 0);
+  const logged = configuredLoadKg(exerciseName, loggedKg);
   const factor = bodyweightFactor(exerciseName);
   if (!factor || !bodyWeightKg || bodyWeightKg <= 0) return logged;
   return logged + bodyWeightKg * factor;

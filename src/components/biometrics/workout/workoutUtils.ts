@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { fetchExerciseHistory } from '../../../lib/health/workoutApi';
 import { epley, type ExerciseHistoryRow } from '../../../lib/health/workout';
+import { configuredLoadKg } from '../../../lib/health/exerciseSettings';
 
 export {
   type WorkoutSet,
@@ -72,7 +73,7 @@ export function useExerciseHistory(name: string, userId: string | undefined) {
         setLastSessionDate(last[0]?.workout_sessions?.date ?? null);
 
         const best = sorted.reduce((max: number, r: ExerciseHistoryRow) => {
-          const e = epley(r.weight, r.reps);
+          const e = epley(configuredLoadKg(trimmed, Number(r.weight) || 0), r.reps);
           return e && e > max ? e : max;
         }, 0);
         setAllTimeBest1RM(best > 0 ? best : null);

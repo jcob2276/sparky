@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { Trophy, TrendingDown, TrendingUp, Dumbbell, Calendar, Flame } from 'lucide-react';
 import type { Tables } from '../../../lib/database.types';
 import type { WorkoutSessionRow } from '../hooks/useStatsData';
+import { configuredLoadKg } from '../../../lib/health/exerciseSettings';
 
 type BodyMetricRow = Tables<'body_metrics'>;
 
@@ -46,7 +47,7 @@ export const ChronicleMilestonesBar = memo(function ChronicleMilestonesBar({
     const peakTonnageKg = recentSessions.reduce((max, s) => {
       const logs = s.exercise_logs || [];
       const sessionTonnage = logs.reduce((acc, l) => {
-        const w = Number(l.weight) || 0;
+        const w = configuredLoadKg(l.exercise_name || '', Number(l.weight) || 0);
         const r = Number(l.reps) || 0;
         return acc + (w > 0 && r > 0 ? w * r : 0);
       }, 0);

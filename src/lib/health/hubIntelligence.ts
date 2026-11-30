@@ -14,6 +14,7 @@ import {
   LIFT_UI,
   type HubLiftRecord,
 } from './hubRecords';
+import { configuredLoadKg } from './exerciseSettings';
 
 export type { HubLiftRecord } from './hubRecords';
 export { buildHubRecords } from './hubRecords';
@@ -70,7 +71,7 @@ function sessionBestE1rm(row: HubRecoverySessionRow, match: (name: string) => bo
   let best: number | null = null;
   for (const log of row.exercise_logs || []) {
     if (!match(log.exercise_name || '')) continue;
-    const w = Number(log.weight) || 0;
+    const w = configuredLoadKg(log.exercise_name || '', Number(log.weight) || 0);
     const r = Number(log.reps) || 0;
     if (w <= 0 || r <= 0) continue;
     const e1rm = epley1rm(w, r) ?? (r === 1 ? w : null);
@@ -147,7 +148,7 @@ export function buildHubNeglects(
     const d = row.date.slice(0, 10);
     for (const log of row.exercise_logs || []) {
       if (!isStrengthLog(log.muscle_tags)) continue;
-      const w = Number(log.weight) || 0;
+      const w = configuredLoadKg(log.exercise_name || '', Number(log.weight) || 0);
       const r = Number(log.reps) || 0;
       if (r <= 0) continue;
       const vol = w > 0 ? w * r : r * 20;

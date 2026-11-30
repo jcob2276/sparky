@@ -1,5 +1,6 @@
 import type { WorkoutExercise } from './workout';
 import { normalizeMuscleTag } from './bodyMuscles';
+import { configuredLoadKg } from './exerciseSettings';
 
 /**
  * Live session fatigue for BodyMap: only **completed** (done) sets contribute,
@@ -18,7 +19,7 @@ export function sessionLiveFatigue(exercises: WorkoutExercise[]): Record<string,
 
     let tonnage = 0;
     for (const s of doneSets) {
-      const w = Number(s.kg) || 0;
+      const w = configuredLoadKg(ex.name, Number(s.kg) || 0);
       const r = Number(s.reps) || 0;
       tonnage += w * r;
     }

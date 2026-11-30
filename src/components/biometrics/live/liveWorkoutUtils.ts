@@ -1,4 +1,5 @@
 import { epley, type ExerciseHistoryRow, type WorkoutExercise, type WorkoutSet } from '../workout/workoutUtils';
+import { configuredLoadKg } from '../../../lib/health/exerciseSettings';
 
 const COMPOUND_HINT = /sztang|martwy|przysiad|wyciskanie|ohp|podci[aą]ganie|dipy|hip thrust|wios[lł]owanie/i;
 
@@ -53,12 +54,12 @@ function isSetLogged(set: WorkoutSet): boolean {
   return Boolean(set.done) || Boolean(set.kg.trim() && set.reps.trim());
 }
 
-function setVolume(set: WorkoutSet): number {
-  return (parseFloat(set.kg) || 0) * (parseInt(set.reps, 10) || 0);
+function setVolume(name: string, set: WorkoutSet): number {
+  return configuredLoadKg(name, parseFloat(set.kg) || 0) * (parseInt(set.reps, 10) || 0);
 }
 
-export function isPersonalRecord(set: WorkoutSet, allTimeBest1RM: number | null | undefined): boolean {
-  const estimate = epley(set.kg, set.reps);
+export function isPersonalRecord(set: WorkoutSet, allTimeBest1RM: number | null | undefined, exerciseName = ''): boolean {
+  const estimate = epley(exerciseName ? configuredLoadKg(exerciseName, parseFloat(set.kg) || 0) : set.kg, set.reps);
   return Boolean(estimate && allTimeBest1RM && estimate > allTimeBest1RM);
 }
 
@@ -77,7 +78,7 @@ export function summarize(exercises: WorkoutExercise[]): LiveSummary {
   for (const exercise of named) {
     const logged = exercise.sets.filter((s) => s.type !== 'warmup' && isSetLogged(s));
     sets += logged.length;
-    for (const set of logged) volumeKg += setVolume(set);
+    for (const set of logged) volumeKg += setVolume(exercise.name, set);
     if (logged.length) for (const tag of exercise.tags) tags.set(tag, (tags.get(tag) ?? 0) + logged.length);
   }
   const top = [...tags.entries()].sort((a, b) => b[1] - a[1]).map(([tag]) => tag);

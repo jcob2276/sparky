@@ -4,6 +4,7 @@ import { Dumbbell, Trash2, ChevronDown, ChevronUp, Flame, Zap } from 'lucide-rea
 import type { WorkoutSessionRow, EditFormState } from '../hooks/useStatsData';
 import { WorkoutSessionEditor } from './WorkoutSessionEditor';
 import { Pressable } from '../../ui/ControlPrimitives';
+import { configuredLoadKg } from '../../../lib/health/exerciseSettings';
 
 const POLISH_DAYS: Record<number, string> = {
   0: 'Niedziela',
@@ -96,7 +97,7 @@ export function WorkoutHistorySection({
 
             // Compute tonnage
             const totalTonnageKg = logs.reduce((acc, l) => {
-              const w = Number(l.weight) || 0;
+              const w = configuredLoadKg(l.exercise_name || '', Number(l.weight) || 0);
               const r = Number(l.reps) || 0;
               return acc + (w > 0 && r > 0 ? w * r : 0);
             }, 0);

@@ -1771,28 +1771,34 @@ export type Database = {
       exercise_settings: {
         Row: {
           alternatives: string[]
+          base_weight_kg: number | null
           exercise_key: string
           exercise_name: string
           note: string | null
           rest_seconds: number | null
+          split_load: boolean
           updated_at: string
           user_id: string
         }
         Insert: {
           alternatives?: string[]
+          base_weight_kg?: number | null
           exercise_key: string
           exercise_name: string
           note?: string | null
           rest_seconds?: number | null
+          split_load?: boolean
           updated_at?: string
           user_id: string
         }
         Update: {
           alternatives?: string[]
+          base_weight_kg?: number | null
           exercise_key?: string
           exercise_name?: string
           note?: string | null
           rest_seconds?: number | null
+          split_load?: boolean
           updated_at?: string
           user_id?: string
         }

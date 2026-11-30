@@ -45,6 +45,12 @@ export interface LiveExerciseCardProps {
 }
 
 const STEPS = [1, 2.5, 5];
+
+/** Nagłówek kolumny ciężaru: przypomina, jak liczy się ciężar tego ćwiczenia. */
+function loadLabel({ splitLoad, baseWeightKg }: { splitLoad: boolean; baseWeightKg: number | null }): string {
+  const base = baseWeightKg && baseWeightKg > 0 ? ` +${String(baseWeightKg).replace('.', ',')}` : '';
+  return `${splitLoad ? 'kg/str.' : 'kg'}${base}`;
+}
 const CONFIRM_MS = 4000;
 
 const BARBELL_NAME = /sztang|martwy ci[aą]g|wyciskanie p[lł]askie|wyciskanie sko[sś]ne|przysiad/i;
@@ -194,7 +200,7 @@ export default function LiveExerciseCardView({
           )}
           <div className="grid grid-cols-[2.25rem_1fr_1fr_2.75rem] gap-2 px-1.5 pb-0.5 text-2xs font-bold tracking-normal text-text-muted">
             <span />
-            <span className="text-center">kg</span>
+            <span className="text-center">{loadLabel(settings)}</span>
             <span className="text-center">{timed ? 'sek' : 'powt.'}</span>
             <span />
           </div>
@@ -206,7 +212,7 @@ export default function LiveExerciseCardView({
                 ghost={ghostOf(set, idx)}
                 isNext={idx === nextIdx}
                 weightStep={step}
-                isPr={set.type !== 'warmup' && isPersonalRecord(set, allTimeBest1RM)}
+                isPr={set.type !== 'warmup' && isPersonalRecord(set, allTimeBest1RM, exercise.name)}
                 actionsOpen={actionsSetId === set.id}
                 needsReps={needsRepsId === set.id}
                 timed={timed}

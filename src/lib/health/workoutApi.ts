@@ -5,6 +5,7 @@ import type { ExerciseHistoryRow } from './workout';
 import { historyNamesFor } from './exerciseHistoryAliases';
 import type { HubRecoverySessionRow } from './hubRecovery';
 import { isStrengthLog, normalizeSessionRpe } from './workoutDisplay';
+import { configuredLoadKg } from './exerciseSettings';
 
 export async function fetchExerciseHistory(name: string, userId: string): Promise<ExerciseHistoryRow[]> {
   const names = historyNamesFor(name.trim());
@@ -128,7 +129,7 @@ export async function fetchRecentWorkoutTemplates(userId: string): Promise<Worko
     if (uniqueExNames.length === 0) continue;
 
     const totalTonnageKg = strengthLogs.reduce((acc, l) => {
-      const w = Number(l.weight) || 0;
+      const w = configuredLoadKg(l.exercise_name, Number(l.weight) || 0);
       const r = Number(l.reps) || 0;
       return acc + (w > 0 && r > 0 ? w * r : 0);
     }, 0);
@@ -192,7 +193,8 @@ export async function fetchTodayWorkoutDetails(userId: string, date: string): Pr
     const r = Number(l.reps) || 0;
     cur.setsCount += 1;
     if (w > cur.bestKg) cur.bestKg = w;
-    const setTonnage = w > 0 && r > 0 ? w * r : 0;
+    const loadKg = configuredLoadKg(name, w);
+    const setTonnage = loadKg > 0 && r > 0 ? loadKg * r : 0;
     cur.tonnage += setTonnage;
     totalTonnage += setTonnage;
     exMap.set(name, cur);

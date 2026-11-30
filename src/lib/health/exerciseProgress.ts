@@ -9,6 +9,7 @@ import {
   computeExerciseSuggestion,
 } from './exerciseSuggestion';
 import type { WeightSuggestion } from './progression';
+import { configuredLoadKg } from './exerciseSettings';
 
 type ProgressTrackMode = 'weighted' | 'bodyweight';
 
@@ -109,10 +110,10 @@ function sessionHeadline(sets: ExerciseHistoryRow[]): string {
   return `BW × ${maxReps}`;
 }
 
-function sessionE1rm(sets: ExerciseHistoryRow[]): number | null {
+function sessionE1rm(name: string, sets: ExerciseHistoryRow[]): number | null {
   let best: number | null = null;
   for (const s of sets) {
-    const w = Number(s.weight) || 0;
+    const w = configuredLoadKg(name, Number(s.weight) || 0);
     const r = Number(s.reps) || 0;
     if (r <= 0) continue;
     const e = w > 0
@@ -209,18 +210,18 @@ export function buildExerciseProgress(
     date: s.date,
     setsLabel: formatSetsLabel(s.sets),
     headline: sessionHeadline(s.sets),
-    e1rm: sessionE1rm(s.sets),
+    e1rm: sessionE1rm(exerciseName, s.sets),
     sets: toSetDetails(s.sets),
   }));
 
   const chartPoints = ordered
-    .map((s) => ({ date: s.date, e1rm: sessionE1rm(s.sets) }))
+    .map((s) => ({ date: s.date, e1rm: sessionE1rm(exerciseName, s.sets) }))
     .filter((p): p is { date: string; e1rm: number } => p.e1rm != null)
     .reverse()
     .slice(-10);
 
   const e1rmSeries = ordered
-    .map((s) => sessionE1rm(s.sets))
+    .map((s) => sessionE1rm(exerciseName, s.sets))
     .filter((v): v is number => v != null);
   const bestE1rm = e1rmSeries.length ? Math.max(...e1rmSeries) : null;
   const latestE1rm = sessions[0]?.e1rm ?? null;

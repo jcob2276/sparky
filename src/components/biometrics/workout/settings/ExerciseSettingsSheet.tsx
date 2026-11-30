@@ -17,6 +17,7 @@ import { useExerciseHistory } from '../workoutUtils';
 import ExerciseSettingsHero from './ExerciseSettingsHero';
 import ExerciseRestStepper from './ExerciseRestStepper';
 import ExerciseAlternativesEditor from './ExerciseAlternativesEditor';
+import ExerciseLoadSettings from './ExerciseLoadSettings';
 
 interface Props {
   /** Nazwa edytowanego ćwiczenia; null = okno zamknięte. */
@@ -81,6 +82,13 @@ function SettingsForm({ name, userId, onClose }: { name: string; userId: string 
           value={draft.alternatives}
           onAdd={(alt) => setDraft((d) => ({ ...d, alternatives: withAlternative(d.alternatives, name, alt) }))}
           onRemove={(alt) => setDraft((d) => ({ ...d, alternatives: withoutAlternative(d.alternatives, alt) }))}
+        />
+      </Section>
+      <Section title="Liczenie ciężaru">
+        <ExerciseLoadSettings
+          splitLoad={draft.splitLoad}
+          baseWeightKg={draft.baseWeightKg}
+          onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
         />
       </Section>
       <div className="flex gap-2 pt-1">

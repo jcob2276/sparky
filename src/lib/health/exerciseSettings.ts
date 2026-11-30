@@ -10,6 +10,10 @@ export interface ExerciseSettings {
   restSeconds: number | null;
   note: string;
   alternatives: string[];
+  /** Wpisany ciężar to jedna strona (hantel, ramię maszyny): do tonażu i 1RM liczy się podwójnie. */
+  splitLoad: boolean;
+  /** Stała waga doliczana do wpisanej (gryf, sanki maszyny); null = brak. */
+  baseWeightKg: number | null;
 }
 
 export const MAX_ALTERNATIVES = 8;
@@ -20,7 +24,9 @@ export const EXERCISE_SETTINGS_EVENT = 'sparky-exercise-settings-changed';
 
 export const exerciseKey = (name: string) => normalize(name.trim()).replace(/\s+/g, ' ');
 
-const emptySettings = (name: string): ExerciseSettings => ({ name: name.trim(), restSeconds: null, note: '', alternatives: [] });
+const emptySettings = (name: string): ExerciseSettings => ({
+  name: name.trim(), restSeconds: null, note: '', alternatives: [], splitLoad: false, baseWeightKg: null,
+});
 
 type Mirror = Record<string, ExerciseSettings>;
 
@@ -44,7 +50,21 @@ function writeMirror(next: Mirror) {
 
 /** Ustawienia z lokalnej kopii; brak wpisu = puste ustawienia (nic nie nadpisuje zachowania domyślnego). */
 export function readExerciseSettings(name: string): ExerciseSettings {
-  return readMirror()[exerciseKey(name)] ?? emptySettings(name);
+  const stored = readMirror()[exerciseKey(name)];
+  // Starsze wpisy w kopii nie mają pól liczenia ciężaru.
+  return stored ? { ...emptySettings(name), ...stored } : emptySettings(name);
+}
+
+/**
+ * Ciężar serii do tonażu i 1RM według ustawień ćwiczenia: wpisany × 2 przy liczeniu jednej strony, plus waga bazowa.
+ * Bez ustawień zwraca wpisany ciężar, więc nie zmienia niczego, czego użytkownik nie skonfigurował.
+ */
+export function configuredLoadKg(name: string, loggedKg: number): number {
+  const logged = Math.max(0, Number(loggedKg) || 0);
+  const { splitLoad, baseWeightKg } = readExerciseSettings(name);
+  const base = baseWeightKg && baseWeightKg > 0 ? baseWeightKg : 0;
+  if (logged <= 0 && base <= 0) return 0;
+  return logged * (splitLoad ? 2 : 1) + base;
 }
 
 export function mirrorSettings(list: ExerciseSettings[]) {

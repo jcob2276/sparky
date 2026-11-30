@@ -14,6 +14,8 @@ interface Row {
   rest_seconds: number | null;
   note: string | null;
   alternatives: string[];
+  split_load: boolean;
+  base_weight_kg: number | null;
 }
 
 const fromRow = (row: Row): ExerciseSettings => ({
@@ -21,13 +23,15 @@ const fromRow = (row: Row): ExerciseSettings => ({
   restSeconds: row.rest_seconds,
   note: row.note ?? '',
   alternatives: row.alternatives ?? [],
+  splitLoad: Boolean(row.split_load),
+  baseWeightKg: row.base_weight_kg != null ? Number(row.base_weight_kg) : null,
 });
 
 /** Pobiera wszystkie ustawienia i odświeża lokalną kopię (wywoływane przy wejściu w trening i listę ćwiczeń). */
 export async function syncExerciseSettings(userId: string): Promise<ExerciseSettings[]> {
   const { data, error } = await supabase
     .from('exercise_settings')
-    .select('exercise_name, rest_seconds, note, alternatives')
+    .select('exercise_name, rest_seconds, note, alternatives, split_load, base_weight_kg')
     .eq('user_id', userId);
   if (error) throw error;
   const list = (data ?? []).map(fromRow);
@@ -43,6 +47,8 @@ async function upsertRow(userId: string, settings: ExerciseSettings) {
     rest_seconds: settings.restSeconds,
     note: settings.note.trim() || null,
     alternatives: settings.alternatives,
+    split_load: settings.splitLoad,
+    base_weight_kg: settings.baseWeightKg,
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;
