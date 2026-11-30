@@ -4,6 +4,7 @@ import { ControlInput, Pressable } from '../../../ui/ControlPrimitives';
 import { MAX_ALTERNATIVES, exerciseKey } from '../../../../lib/health/exerciseSettings';
 import ExerciseThumb from '../ExerciseThumb';
 import { useExerciseSearch } from '../useExerciseSearch';
+import { suggestAlternatives } from '../../../../lib/health/exerciseAlternativeSuggestions';
 
 interface Props {
   self: string;
@@ -20,11 +21,12 @@ export default function ExerciseAlternativesEditor({ self, value, onAdd, onRemov
   const taken = new Set([exerciseKey(self), ...value.map(exerciseKey)]);
   const suggestions = query.trim() ? matches.filter((m) => !taken.has(exerciseKey(m.name))).slice(0, 5) : [];
   const full = value.length >= MAX_ALTERNATIVES;
+  const similar = full || searching ? [] : suggestAlternatives(self, value, 3);
 
   return (
     <div className="space-y-2">
       {value.length === 0 && !searching && (
-        <p className="text-xs text-text-muted">Dodaj ćwiczenia, którymi zastąpisz to, gdy sprzęt jest zajęty.</p>
+        <p className="text-xs text-text-muted">Ćwiczenia, którymi zastąpisz to, gdy sprzęt jest zajęty.</p>
       )}
       {value.map((name) => (
         <div key={name} className="flex items-center gap-3 rounded-xl bg-surface-2 px-2 py-1.5">
@@ -35,6 +37,23 @@ export default function ExerciseAlternativesEditor({ self, value, onAdd, onRemov
           </Pressable>
         </div>
       ))}
+      {similar.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-2xs font-semibold text-text-muted">Podobne — stuknij, żeby dodać</p>
+          <div className="flex flex-wrap gap-1.5">
+            {similar.map((alt) => (
+              <Pressable
+                key={alt}
+                onClick={() => onAdd(alt)}
+                aria-label={`Dodaj zamiennik ${alt}`}
+                className="flex min-h-9 items-center gap-1 rounded-full border border-border-custom px-3 text-xs font-semibold text-text-primary active:scale-95"
+              >
+                <Plus size={13} className="text-primary" aria-hidden="true" /> {alt}
+              </Pressable>
+            ))}
+          </div>
+        </div>
+      )}
       {searching ? (
         <div className="space-y-1">
           <ControlInput

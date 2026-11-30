@@ -1,10 +1,10 @@
 import { Bookmark, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { formatDecimalPl } from '../../../lib/formatPl';
 import { Pressable } from '../../ui/ControlPrimitives';
 import type { MealDraftItem } from '../../../lib/health/nutritionTracker';
 import {
   DRAFT_UNIT_OPTIONS,
+  PORTION_UNIT_LABELS,
   applyPortionState,
   buildPortionChips,
   inferPortionState,
@@ -16,11 +16,16 @@ import {
 import { confidenceLabel } from '../../../lib/health/foodLogging';
 import MealDraftPortionControls from './MealDraftPortionControls';
 import MealDraftChips from './MealDraftChips';
+import MealDraftRowSummary from './MealDraftRowSummary';
+
+const roundG = (v: number) => Math.round(v);
 
 export default function MealComposerDraftRow({
   item,
   rememberedGrams,
   remember,
+  expanded = true,
+  onToggleExpand,
   onRememberChange,
   onChange,
   onRemove,
@@ -28,6 +33,8 @@ export default function MealComposerDraftRow({
   item: MealDraftItem;
   rememberedGrams?: number | null;
   remember: boolean;
+  expanded?: boolean;
+  onToggleExpand?: () => void;
   onRememberChange: (value: boolean) => void;
   onChange: (item: MealDraftItem) => void;
   onRemove: () => void;
@@ -38,7 +45,6 @@ export default function MealComposerDraftRow({
   );
   const badge = confidenceLabel(item);
   const chips = useMemo(() => buildPortionChips(item, rememberedGrams, portion), [item, rememberedGrams, portion]);
-
 
   const applyPortion = (next: PortionState) => {
     setPortion(next);
@@ -84,7 +90,7 @@ export default function MealComposerDraftRow({
 
   const handleStep = (direction: -1 | 1) => {
     const current = parseFloat(rawInput.replace(',', '.')) || 0;
-    const step = portion.unit === 'g' ? (current >= 100 ? 50 : 25) : 1;
+    const step = portion.unit === 'g' ? (current >= 100 ? 10 : 5) : 1;
     const next = Math.max(0, portion.unit === 'g' ? Math.round(current + direction * step) : Math.round((current + direction * step) * 10) / 10);
     setRawInput(String(next));
     if (portion.unit === 'g') onGramsDirect(next);
@@ -113,54 +119,62 @@ export default function MealComposerDraftRow({
     return DRAFT_UNIT_OPTIONS.filter((u) => !primaryUnits.includes(u));
   }, [primaryUnits]);
 
+  const isEstimate = item.parseMeta?.macroSource === 'llm_estimate';
+  const unitLabel = portion.unit === 'g' ? 'g' : PORTION_UNIT_LABELS[portion.unit];
+  const portionSummary = portion.unit === 'g'
+    ? `${isEstimate ? '~' : ''}${roundG(item.grams)} g`
+    : `${rawInput || '0'} ${unitLabel} · ${isEstimate ? '~' : ''}${roundG(item.grams)} g`;
+
   return (
-    <div className="rounded-lg border border-border-custom/70 bg-surface/80 p-3 space-y-2.5 animate-fade-in">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-text-primary">{item.name}</p>
-          <p className="mt-0.5 text-2xs text-text-muted">
-            {formatDecimalPl(item.calories)} kcal · <span className="meal-macro meal-macro-label" data-macro="protein">{formatDecimalPl(item.protein)} B</span> · <span className="meal-macro meal-macro-label" data-macro="carbs">{item.carbs == null ? '—' : formatDecimalPl(item.carbs)} W</span> · <span className="meal-macro meal-macro-label" data-macro="fat">{item.fat == null ? '—' : formatDecimalPl(item.fat)} T</span>
-          </p>
-          {item.assumptions?.length ? (
-            <p className="mt-0.5 text-2xs leading-snug text-warning/90">{item.assumptions.join(' · ')}</p>
-          ) : null}
-        </div>
-        {badge ? (
-          <span
-            className={`shrink-0 rounded px-1.5 py-0.5 text-2xs font-bold ${
-              badge === 'sprawdź' ? 'bg-warning/15 text-warning' : 'bg-success/15 text-success'
-            }`}
-          >
-            {badge}
-          </span>
-        ) : null}
+    <div className="rounded-xl border border-border-custom/70 bg-surface/80 p-3 space-y-2.5 animate-fade-in">
+      <div className="flex items-start justify-between gap-2">
+        <MealDraftRowSummary
+          item={item}
+          badge={badge}
+          portionSummary={portionSummary}
+          expanded={expanded}
+          onToggleExpand={onToggleExpand}
+        />
+
         <Pressable
           variant="ghost"
-          onClick={() => onRememberChange(!remember)}
-          className={`shrink-0 p-1 ${remember ? 'text-primary' : 'text-text-muted hover:text-primary'}`}
-          title={remember ? 'Zapamiętam tę porcję' : 'Nie zapamiętuj porcji'}
-          aria-label={remember ? 'Nie zapamiętuj porcji' : 'Zapamiętaj porcję'}
+          onClick={onRemove}
+          aria-label={`Usuń ${item.name}`}
+          className="flex min-h-9 min-w-9 shrink-0 items-center justify-center p-1 text-text-muted hover:text-danger"
         >
-          <Bookmark size={14} className={remember ? 'fill-current' : ''} />
-        </Pressable>
-        <Pressable variant="ghost" onClick={onRemove} aria-label={`Usuń ${item.name}`} className="shrink-0 min-h-11 min-w-11 p-1 flex items-center justify-center text-text-muted hover:text-danger">
           <Trash2 size={14} />
         </Pressable>
       </div>
 
-      <MealDraftChips chips={chips} portion={portion} onSelectChip={applyPortion} />
+      {expanded && (
+        <div className="space-y-2.5 border-t border-border-custom/40 pt-2.5">
+          <MealDraftChips chips={chips.slice(0, 4)} portion={portion} onSelectChip={applyPortion} />
 
-      <MealDraftPortionControls
-        portion={portion}
-        rawInput={rawInput}
-        itemName={item.name}
-        primaryUnits={primaryUnits}
-        otherUnits={otherUnits}
-        onStep={handleStep}
-        onInputChange={handleInputChange}
-        onClear={handleClear}
-        onUnitChange={onUnitChange}
-      />
+          <MealDraftPortionControls
+            portion={portion}
+            rawInput={rawInput}
+            itemName={item.name}
+            primaryUnits={primaryUnits}
+            otherUnits={otherUnits}
+            onStep={handleStep}
+            onInputChange={handleInputChange}
+            onClear={handleClear}
+            onUnitChange={onUnitChange}
+          />
+
+          <Pressable
+            type="button"
+            onClick={() => onRememberChange(!remember)}
+            aria-pressed={remember}
+            className={`inline-flex items-center gap-1.5 text-2xs font-medium transition-colors ${
+              remember ? 'text-primary' : 'text-text-muted hover:text-text-primary'
+            }`}
+          >
+            <Bookmark size={12} className={remember ? 'fill-current' : ''} />
+            {remember ? 'Zapamiętam tę porcję' : 'Zapamiętaj tę porcję'}
+          </Pressable>
+        </div>
+      )}
     </div>
   );
 }
