@@ -47,7 +47,7 @@ export default function ShutdownWorkCard({ userId, date }: Props) {
           {recorded.avgScore != null ? ` · ocena ${String(recorded.avgScore).replace('.', ',')}/10` : ''}
         </p>
       )}
-      <SalesNumbersFields idPrefix="shutdown" draft={day.draft} onChange={day.patchDraft} disabled={day.saving} />
+      <SalesNumbersFields idPrefix="shutdown" draft={day.draft} onChange={day.patchDraft} disabled={day.saving} showNote={false} />
       <Button size="sm" variant="tonal" onClick={() => void save()} disabled={!day.complete} loading={day.saving} className="w-full">
         Zapisz liczby dnia
       </Button>

@@ -8,6 +8,8 @@ interface SalesNumbersFieldsProps {
   draft: DayNumbersDraft;
   onChange: (patch: Partial<DayNumbersDraft>) => void;
   disabled?: boolean;
+  /** Pole „Jedno zdanie o tych liczbach”; w domknięciu dnia zastępuje je refleksja dnia. */
+  showNote?: boolean;
 }
 
 type CountKey = 'conversations' | 'appointments' | 'salesCalls' | 'salesClosed';
@@ -29,7 +31,7 @@ const SALES_FIELDS: CountField[] = [
 ];
 
 /** Cztery liczby dnia (rozmowy odebrane → umówieni, rozmowy sprzedażowe → sprzedaże) i jedno zdanie opinii. Puste pole to „jeszcze nie wpisane”, 0 jest poprawną wartością. */
-export default function SalesNumbersFields({ idPrefix, draft, onChange, disabled = false }: SalesNumbersFieldsProps) {
+export default function SalesNumbersFields({ idPrefix, draft, onChange, disabled = false, showNote = true }: SalesNumbersFieldsProps) {
   const locked = disabled || draft.off;
   const renderRow = (fields: CountField[]) => (
     <div className="grid grid-cols-2 gap-2">
@@ -70,7 +72,7 @@ export default function SalesNumbersFields({ idPrefix, draft, onChange, disabled
         Dziś bez sprzedaży (same zera)
       </label>
 
-      <div className="space-y-1">
+      {showNote && <div className="space-y-1">
         <label htmlFor={`${idPrefix}-note`} className="text-xs font-bold text-text-secondary block">
           Jedno zdanie o tych liczbach
         </label>
@@ -83,7 +85,7 @@ export default function SalesNumbersFields({ idPrefix, draft, onChange, disabled
           rows={2}
           className="w-full bg-surface-2 border border-border-custom/60 rounded-lg px-3 py-2 text-sm font-semibold text-text-primary resize-none"
         />
-      </div>
+      </div>}
     </div>
   );
 }
