@@ -10,6 +10,8 @@ import Skeleton from '../ui/Skeleton';
 import { useShutdownData } from './shutdown/useShutdownData';
 import DailyScorePicker from '../shared/DailyScorePicker';
 import TelegramDaySummaryCard from './shutdown/TelegramDaySummaryCard';
+import ShutdownWorkCard from './shutdown/ShutdownWorkCard';
+import { useUserId } from '../../store/useStore';
 
 interface Props {
   onClose: () => void;
@@ -23,6 +25,7 @@ export default function DailyShutdownModal({
   onPlanTomorrow,
 }: Props) {
   const data = useShutdownData();
+  const userId = useUserId();
 
   const handleSave = async () => {
     const saved = await data.handleSaveShutdown();
@@ -91,6 +94,8 @@ export default function DailyShutdownModal({
               </label>
             ))}
           </section>
+
+          {userId && <ShutdownWorkCard userId={userId} date={data.today} />}
 
           <TelegramDaySummaryCard
             date={data.today}
