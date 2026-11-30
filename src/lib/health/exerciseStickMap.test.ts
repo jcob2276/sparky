@@ -18,8 +18,13 @@ describe('exerciseStickMap', () => {
   it('covers strength log exercises (core + accessories)', () => {
     const trainable = EXERCISES.filter((e) => !e.tags.includes('wellness') && !e.tags.includes('plyo'));
     const missing = trainable.filter((e) => stickMotionForExercise(e.name) == null).map((e) => normalize(e.name));
-    // Celowo bez: russian twist, dead bug, pallof — słabo czytelne jako thumb.
-    expect(missing.sort()).toEqual(['dead bug', 'pallof press', 'russian twist']);
+    // Celowo bez figurki: ćwiczenia, których żaden wzorzec ruchu nie oddaje (zostaje zdjęcie lub ikona).
+    // Zła figurka (np. wznosy bokiem dla rozpiętek) myli bardziej niż jej brak.
+    expect(missing.sort()).toEqual([
+      'ab wheel rollout', 'cable crunch', 'dead bug', 'leg curl', 'leg raise na drazku', 'odwrotne rozpietki',
+      'overh. triceps ext. (linka)', 'pallof press', 'plank', 'prostowanie lokci (wyciag)', 'pushdown na lince',
+      'rozpietki', 'russian twist', 'stanie na rekach', 'wspiecia na lydki',
+    ]);
   });
 });
 

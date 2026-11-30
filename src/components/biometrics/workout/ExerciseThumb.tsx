@@ -4,7 +4,7 @@ import { useExerciseVisual } from '../../../lib/health/exerciseImages';
 import { stickMotionForExercise } from '../../../lib/health/exerciseStickMap';
 import StickFigure from './stickFigure/StickFigure';
 
-const BOX = { sm: 'h-10 w-10', md: 'h-12 w-12', lg: 'h-16 w-16' } as const;
+const BOX = { sm: 'h-10 w-10', md: 'h-14 w-14', lg: 'h-16 w-16' } as const;
 
 /** Miniatura ćwiczenia: stickman gdy mamy wzorzec ruchu, inaczej zdjęcie / ikona. */
 export default function ExerciseThumb({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
@@ -35,7 +35,7 @@ export default function ExerciseThumb({ name, size = 'md' }: { name: string; siz
   return (
     <span
       ref={rootRef}
-      className={`${BOX[size]} flex shrink-0 items-center justify-center overflow-hidden rounded-xl border p-0.5 ${
+      className={`${BOX[size]} flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border p-0.5 ${
         animated
           ? 'exercise-thumb-stage'
           : 'border-border-custom/60 bg-surface-2'

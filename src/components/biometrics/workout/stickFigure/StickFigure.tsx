@@ -33,18 +33,19 @@ export default function StickFigure({ motion, animate = true, variant = 'thumb',
       data-motion={motion}
       data-variant={variant}
       data-animate={animate ? 'true' : 'false'}
-      viewBox="0 0 64 64"
+      // Miniatura: ciaśniejszy kadr, żeby figurka wypełniała kafelek jak ikona.
+      viewBox={variant === 'thumb' ? '5 5 54 54' : '0 0 64 64'}
       style={style}
       role="img"
       aria-label={label ?? undefined}
       aria-hidden={label ? undefined : true}
     >
       <defs>
-        <linearGradient id={`sf-torso-${id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={`sf-torso-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="64" y2="64">
           <stop offset="0%" stopColor="var(--sf-torso-from)" />
           <stop offset="100%" stopColor="var(--sf-torso-to)" />
         </linearGradient>
-        <linearGradient id={`sf-accent-${id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={`sf-accent-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="64" y2="64">
           <stop offset="0%" stopColor="var(--sf-accent-from)" />
           <stop offset="100%" stopColor="var(--sf-accent-to)" />
         </linearGradient>

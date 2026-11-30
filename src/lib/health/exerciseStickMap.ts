@@ -43,18 +43,6 @@ const BY_NAME: Record<string, StickMotion> = {
   pompki: 'pushup',
   'hip thrust': 'hipthrust',
   dipy: 'dip',
-  rozpietki: 'lateral',
-  'odwrotne rozpietki': 'lateral',
-  'pushdown na lince': 'curl',
-  'overh. triceps ext. (linka)': 'ohp',
-  'prostowanie lokci (wyciag)': 'curl',
-  'leg curl': 'hipthrust',
-  'wspiecia na lydki': 'squat',
-  'stanie na rekach': 'ohp',
-  'ab wheel rollout': 'pushup',
-  'leg raise na drazku': 'pullup',
-  'cable crunch': 'deadlift',
-  plank: 'pushup',
 };
 
 /** Zwraca wzorzec animacji albo null (wtedy zostaje zdjęcie / ikona). */
