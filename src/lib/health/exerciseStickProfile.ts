@@ -21,7 +21,7 @@ const DEFAULT_PROFILE: StickProfile = {
   cssVars: {},
 };
 
-const PROFILES: Record<StickMotion, StickProfile> = {
+const PROFILES: Partial<Record<StickMotion, StickProfile>> = {
   deadlift: {
     durationMs: 1800,
     layout: 'upright',

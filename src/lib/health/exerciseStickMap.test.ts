@@ -18,13 +18,26 @@ describe('exerciseStickMap', () => {
   it('covers strength log exercises (core + accessories)', () => {
     const trainable = EXERCISES.filter((e) => !e.tags.includes('wellness') && !e.tags.includes('plyo'));
     const missing = trainable.filter((e) => stickMotionForExercise(e.name) == null).map((e) => normalize(e.name));
-    // Celowo bez figurki: ćwiczenia, których żaden wzorzec ruchu nie oddaje (zostaje zdjęcie lub ikona).
-    // Zła figurka (np. wznosy bokiem dla rozpiętek) myli bardziej niż jej brak.
-    expect(missing.sort()).toEqual([
-      'ab wheel rollout', 'cable crunch', 'dead bug', 'leg curl', 'leg raise na drazku', 'odwrotne rozpietki',
-      'overh. triceps ext. (linka)', 'pallof press', 'plank', 'prostowanie lokci (wyciag)', 'pushdown na lince',
-      'rozpietki', 'russian twist', 'stanie na rekach', 'wspiecia na lydki',
-    ]);
+    expect(missing).toEqual([]);
+  });
+
+  it('maps English catalog names by keyword, specific before generic', () => {
+    expect(stickMotionForExercise('Dumbbell Flyes')).toBe('fly');
+    expect(stickMotionForExercise('Reverse Flyes')).toBe('reverseFly');
+    expect(stickMotionForExercise('Lying Leg Curls')).toBe('legCurl');
+    expect(stickMotionForExercise('Hammer Curls')).toBe('curl');
+    expect(stickMotionForExercise('Romanian Deadlift')).toBe('deadlift');
+    expect(stickMotionForExercise('Barbell Walking Lunge')).toBe('lunge');
+    expect(stickMotionForExercise('Wide-Grip Lat Pulldown')).toBe('latPulldown');
+    expect(stickMotionForExercise('Triceps Pushdown')).toBe('pushdown');
+    expect(stickMotionForExercise('Standing Calf Raises')).toBe('calf');
+  });
+
+  it('leaves movements without a fitting figure alone', () => {
+    expect(stickMotionForExercise('Upright Barbell Row')).toBeNull();
+    expect(stickMotionForExercise('Barbell Shrug')).toBeNull();
+    expect(stickMotionForExercise('Power Clean')).toBeNull();
+    expect(stickMotionForExercise('Seated Dumbbell Palms-Up Wrist Curl')).toBeNull();
+    expect(stickMotionForExercise('Standing Dumbbell Press')).toBe('ohp');
   });
 });
-

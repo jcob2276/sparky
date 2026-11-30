@@ -7,6 +7,8 @@ import type { StickMotion } from '../../../../lib/health/exerciseStickMap';
 import { stickProfile } from '../../../../lib/health/exerciseStickProfile';
 import StickFigureBarbellPose from './StickFigureBarbellPose';
 import StickFigureBodyPose from './StickFigureBodyPose';
+import StickFigureAccessoryPose from './StickFigureAccessoryPose';
+import StickFigureLegCorePose from './StickFigureLegCorePose';
 
 interface Props {
   motion: StickMotion;
@@ -17,8 +19,16 @@ interface Props {
 
 const BARBELL_MOTIONS: ReadonlySet<StickMotion> = new Set<StickMotion>(['deadlift', 'squat', 'bench', 'ohp', 'row']);
 
+const ACCESSORY_MOTIONS: ReadonlySet<StickMotion> = new Set<StickMotion>(['dbBench', 'fly', 'pushdown', 'overheadExt', 'reverseFly', 'latPulldown', 'pallof']);
+const LEG_CORE_MOTIONS: ReadonlySet<StickMotion> = new Set<StickMotion>([
+  'legCurl', 'legExt', 'calf', 'lunge', 'plank', 'crunch', 'abWheel', 'legRaise', 'handstand', 'deadBug', 'russianTwist',
+]);
+
 function PoseContent(props: { motion: StickMotion; torsoFill: string; accent: string }) {
-  return BARBELL_MOTIONS.has(props.motion) ? <StickFigureBarbellPose {...props} /> : <StickFigureBodyPose {...props} />;
+  if (BARBELL_MOTIONS.has(props.motion)) return <StickFigureBarbellPose {...props} />;
+  if (ACCESSORY_MOTIONS.has(props.motion)) return <StickFigureAccessoryPose {...props} />;
+  if (LEG_CORE_MOTIONS.has(props.motion)) return <StickFigureLegCorePose {...props} />;
+  return <StickFigureBodyPose {...props} />;
 }
 
 /** Wycentrowany manekin 3D w rzucie 3/4 z czarnym obrysem i niebieskimi ciężarami. */
