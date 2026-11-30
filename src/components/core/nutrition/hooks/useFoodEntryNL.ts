@@ -54,7 +54,7 @@ export function useFoodEntryNL({
         return;
       }
       if (!needsReview(items)) {
-        await saveParsedFoodItems(userId, items, { date: getTodayWarsaw(), mealType });
+        if (!await saveParsedFoodItems(userId, items, { date: getTodayWarsaw(), mealType })) return;
         flashSaved();
         onSaved?.();
         setNlText('');
@@ -80,7 +80,7 @@ export function useFoodEntryNL({
     setNlSaving(true);
     setError(null);
     try {
-      await saveParsedFoodItems(userId, toSave, { date: getTodayWarsaw(), mealType });
+      if (!await saveParsedFoodItems(userId, toSave, { date: getTodayWarsaw(), mealType })) return;
       flashSaved();
       onSaved?.();
       setNlText('');

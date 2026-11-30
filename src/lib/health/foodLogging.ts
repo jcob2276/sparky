@@ -8,6 +8,7 @@ import { pendingCaptureId, settleCaptures } from './pendingCaptureIds'
 import type { MicronutrientSources } from '@vanguard/domain'
 import type { MacroSource } from './foodTrust'
 import { recordEstimateFeedback } from './estimateFeedbackApi'
+import { confirmIfRecentDuplicate } from './recentDuplicate'
 
 export const MEAL_TYPES = [
   { id: 'breakfast', label: 'Śniadanie' },
@@ -109,7 +110,9 @@ export async function saveParsedFoodItems(
   userId: string,
   items: ParsedFoodItem[],
   opts: { date: string; mealType: string; mealGroupId?: string },
-): Promise<void> {
+): Promise<boolean> {
+  // Ten sam produkt zapisany przed chwilą (np. podwójne stuknięcie): pytamy, zanim powstanie duplikat.
+  if (!await confirmIfRecentDuplicate(userId, opts.date, items.map((item) => item.name))) return false
   // Bez jawnego mealGroupId ID trzymamy do sukcesu: ten sam tekst/posiłek ponowiony po błędzie nie dubluje zapisu.
   const captureKey = opts.mealGroupId ? null : ['text', userId, opts.date, opts.mealType,
     items.map((item) => `${item.name}:${item.grams}`).join(',')].join('|')
@@ -122,6 +125,7 @@ export async function saveParsedFoodItems(
     captureId: opts.mealGroupId ?? pendingCaptureId(captureKey as string),
   })
   if (captureKey) settleCaptures([captureKey])
+  return true
 }
 
 export async function saveFoodCorrection(

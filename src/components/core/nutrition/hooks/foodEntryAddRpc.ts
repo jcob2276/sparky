@@ -1,6 +1,7 @@
 import { getTodayWarsaw } from '../../../../lib/date';
 import { rpcWithOfflineFallback } from '../../../../lib/offlineQueue';
 import { notify } from '../../../../lib/notify';
+import { confirmIfRecentDuplicate } from '../../../../lib/health/recentDuplicate';
 
 const OFFLINE_QUEUED_MESSAGE =
   'Brak sieci — posiłek zapisany lokalnie, zsynchronizuje się automatycznie';
@@ -57,11 +58,16 @@ export async function addFoodEntryRpc(
   grams: number,
   entry: Record<string, unknown>
 ): Promise<boolean> {
+  const date = getTodayWarsaw();
+  const name = typeof entry.name === 'string' ? entry.name : '';
+  if (name && !await confirmIfRecentDuplicate(userId, date, [name])) {
+    throw new Error('Nie dodano drugi raz — ten produkt jest już zapisany.');
+  }
   const { queued } = await rpcWithOfflineFallback(
     'add_food_entry',
     {
       p_user_id: userId,
-      p_date: getTodayWarsaw(),
+      p_date: date,
       p_grams: grams,
       p_entry: entry,
     },
