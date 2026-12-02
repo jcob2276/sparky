@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Badge from '../ui/Badge';
 import { useHaptics } from '../../hooks/useHaptics';
+import { useDashboardNavGesture } from './hooks/useDashboardNavGesture';
 
 interface NavItem {
   id: string;
@@ -16,7 +17,6 @@ interface DashboardNavBarProps {
   navigateTo: (dest: string) => void;
   urgentTodoCount: number;
   navItems: NavItem[];
-  tabOrder: string[];
   fastCaptureActive?: boolean;
   onFastCaptureToggle?: () => void;
   hidden?: boolean;
@@ -27,44 +27,44 @@ export function DashboardNavBar({
   navigateTo,
   urgentTodoCount,
   navItems,
-  tabOrder: _tabOrder,
   fastCaptureActive,
   onFastCaptureToggle,
   hidden = false,
 }: DashboardNavBarProps) {
   const haptics = useHaptics();
 
-  // Pill geometry — computed once per render, zero DOM reads.
-  // All items use flex-1 so each slot = 100% / totalItems.
-  // translateX(pillIndex * 100%) slides the pill between slots — GPU compositor only.
   const totalItems = navItems.length + (onFastCaptureToggle ? 1 : 0);
   const activeNavIndex = navItems.findIndex((item) => item.id === view);
   const isFastCaptureActive = Boolean(fastCaptureActive && onFastCaptureToggle);
   const pillIndex = isFastCaptureActive ? navItems.length : Math.max(0, activeNavIndex);
   const pillVisible = activeNavIndex >= 0 || isFastCaptureActive;
-  const pillIsFastCapture = isFastCaptureActive;
+
+  function selectTab(id: string) {
+    if (view !== id || isFastCaptureActive) haptics.selection();
+    navigateTo(id);
+  }
+
+  const glassGesture = useDashboardNavGesture(hidden || isFastCaptureActive, view, selectTab);
 
   const navContent = (
     <nav
       aria-label="Główna nawigacja"
       data-material="floating"
+      inert={hidden}
+      {...glassGesture}
       className={`ui-floating-nav fixed inset-x-0 z-[var(--z-modal)] mx-auto flex w-[94%] max-w-[380px] items-center justify-between p-1.5 transition-opacity duration-[var(--motion-fast)] ease-[var(--ease-out)] md:hidden ${
         hidden ? 'pointer-events-none opacity-0' : 'pointer-events-auto opacity-100'
       }`}
       style={{ bottom: 'max(14px, env(safe-area-inset-bottom))' }}
     >
-      {/* Sliding pill — single element, positioned by transform only.
-          No getBoundingClientRect, no FLIP, no Framer Layout Animation.
-          translate runs on GPU compositor thread at all times. */}
       <span
         aria-hidden="true"
-        className={`ui-nav-pill pointer-events-none absolute inset-y-1.5 left-0 rounded-full ${
-          pillIsFastCapture ? 'ui-nav-pill--capture' : ''
+        className={`ui-nav-pill pointer-events-none absolute inset-y-1.5 left-1.5 rounded-full ${
+          isFastCaptureActive ? 'ui-nav-pill--capture' : ''
         } ${pillVisible ? 'opacity-100' : 'opacity-0'}`}
         style={{
-          width: `${100 / totalItems}%`,
-          transform: `translateX(${pillIndex * 100}%)`,
-          willChange: 'transform',
+          width: `calc((100% - 0.75rem) / ${totalItems})`,
+          transform: `translate3d(var(--glass-x, ${pillIndex * 100}%), 0, 0) scale(var(--glass-stretch, 1), var(--glass-lift, 1))`,
         }}
       />
 
@@ -75,10 +75,9 @@ export function DashboardNavBar({
             key={item.id}
             variant="ghost"
             aria-current={isActive ? 'page' : undefined}
-            onClick={() => {
-              if (!isActive) haptics.selection();
-              navigateTo(item.id);
-            }}
+            data-nav-tab={item.id}
+            haptic="none"
+            onClick={() => selectTab(item.id)}
             className={`relative z-10 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 px-0 min-w-0 h-auto transition-[transform,color] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-95 hover:bg-transparent ${
               isActive ? 'text-text-primary' : 'text-text-muted hover:text-text-primary'
             }`}
@@ -107,6 +106,7 @@ export function DashboardNavBar({
           variant="ghost"
           aria-expanded={fastCaptureActive}
           aria-label="Szybkie akcje"
+          haptic="none"
           onClick={() => {
             haptics.selection();
             onFastCaptureToggle();

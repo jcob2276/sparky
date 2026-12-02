@@ -48,8 +48,6 @@ import { DashboardDzisTab } from './DashboardDzisTab';
 const DashboardTydzienTab = lazy(() => import('./DashboardTydzienTab').then((m) => ({ default: m.DashboardTydzienTab })));
 const DashboardHistoriaTab = lazy(() => import('./DashboardHistoriaTab').then((m) => ({ default: m.DashboardHistoriaTab })));
 
-const TAB_ORDER = ['dzis', 'tydzien', 'historia'];
-
 function ViewFallback() {
   return (
     <Skeleton variant="block" className="min-h-[var(--ds-h-220px)]" />
@@ -237,7 +235,6 @@ function DashboardContent() {
           navigateTo={s.navigateTo}
           urgentTodoCount={s.urgentTodoCount}
           navItems={navItems}
-          tabOrder={TAB_ORDER}
           fastCaptureActive={s.showFastCapture}
           onFastCaptureToggle={() => s.setShowFastCapture(v => !v)}
           hidden={showLock}

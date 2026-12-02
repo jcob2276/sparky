@@ -3521,7 +3521,7 @@ progress,
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 .ui-nav-pill {
-  transition: transform var(--motion-enter) var(--ease-spring-soft), opacity var(--motion-fast) var(--ease-out);
+
   background: linear-gradient(180deg,
     color-mix(in srgb, white 34%, transparent),
     color-mix(in srgb, white 12%, transparent));
@@ -3532,6 +3532,82 @@ progress,
 }
 .ui-nav-pill--capture { background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 36%, transparent), color-mix(in srgb, var(--primary) 14%, transparent)); }
 .ui-nav-item-icon { transition: transform var(--motion-medium) var(--ease-overshoot), color var(--motion-fast) var(--ease-out), opacity var(--motion-fast) var(--ease-out); }
+
+.ui-floating-nav {
+  --glass-x: initial;
+  --glass-stretch: 1;
+  --glass-lift: 1;
+  --glass-leading: 50%;
+  --glass-sheen: 42%;
+}
+
+.ui-floating-nav [data-nav-tab] {
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
+}
+
+.ui-floating-nav .ui-nav-pill {
+  transition:
+    transform var(--motion-enter) var(--ease-spring-soft),
+    opacity var(--motion-fast) var(--ease-out),
+    border-radius var(--motion-enter) var(--ease-out);
+}
+
+.ui-floating-nav[data-glass-held] {
+  --glass-lift: 1.21;
+}
+
+.ui-floating-nav[data-glass-held] .ui-nav-pill {
+  opacity: 1;
+  border-radius: var(--glass-leading, 50%) calc(100% - var(--glass-leading, 50%))
+    calc(100% - var(--glass-leading, 50%)) var(--glass-leading, 50%) / 50%;
+  background:
+    radial-gradient(ellipse at var(--glass-sheen, 42%) 0%, rgb(255 255 255 / 54%), transparent 57%),
+    linear-gradient(160deg, rgb(255 255 255 / 27%), rgb(255 255 255 / 5%) 49%),
+    color-mix(in srgb, var(--surface-solid) 20%, transparent);
+  box-shadow:
+    inset 0 1px 2px rgb(255 255 255 / 75%),
+    inset 0 -2px 6px color-mix(in srgb, var(--primary) 23%, transparent),
+    0 6px 15px rgb(0 0 0 / 20%);
+}
+
+.ui-floating-nav[data-glass-held] [data-nav-tab]:active {
+  scale: 1;
+}
+
+.ui-floating-nav[data-glass-dragging] .ui-nav-pill {
+  transition: transform 85ms var(--ease-out), border-radius 110ms var(--ease-out);
+}
+
+.ui-floating-nav [data-glass-preview] .ui-nav-item-icon {
+  color: var(--primary);
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-floating-nav .ui-nav-pill {
+    transition: none;
+  }
+
+  .ui-floating-nav[data-glass-held] .ui-nav-pill {
+    --glass-x: initial;
+    --glass-lift: 1;
+    --glass-stretch: 1;
+    border-radius: 9999px;
+    transition: none;
+  }
+
+  .ui-floating-nav [data-glass-preview] .ui-nav-item-icon {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .ui-floating-nav[data-glass-held] .ui-nav-pill {
+    background: var(--surface-solid);
+  }
+}
 
 /* Sticky header: frosted, hairline only (no stacked shadow). */
 .ui-app-header {
