@@ -17,6 +17,7 @@ import { confidenceLabel } from '../../../lib/health/foodLogging';
 import MealDraftPortionControls from './MealDraftPortionControls';
 import MealDraftChips from './MealDraftChips';
 import MealDraftRowSummary from './MealDraftRowSummary';
+import { pieceWeightHint } from '../../../lib/health/pieceWeights';
 
 const roundG = (v: number) => Math.round(v);
 
@@ -119,6 +120,7 @@ export default function MealComposerDraftRow({
     return DRAFT_UNIT_OPTIONS.filter((u) => !primaryUnits.includes(u));
   }, [primaryUnits]);
 
+  const pieceHint = pieceWeightHint(item.name, item.grams);
   const isEstimate = item.parseMeta?.macroSource === 'llm_estimate';
   const unitLabel = portion.unit === 'g' ? 'g' : PORTION_UNIT_LABELS[portion.unit];
   const portionSummary = portion.unit === 'g'
@@ -134,6 +136,8 @@ export default function MealComposerDraftRow({
           portionSummary={portionSummary}
           expanded={expanded}
           onToggleExpand={onToggleExpand}
+          pieceHint={pieceHint}
+          onUsePiece={pieceHint ? () => applyPortion({ unit: 'piece', quantity: 1, gramsPerUnit: pieceHint.grams }) : undefined}
         />
 
         <Pressable

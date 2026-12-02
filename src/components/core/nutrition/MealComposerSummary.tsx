@@ -2,6 +2,7 @@ import { formatDecimalPl } from '../../../lib/formatPl';
 import type { WeekBalance } from '../../../lib/health/weekBalance';
 import type { DayNutrientCoverage } from '../../../lib/health/nutrientCoverage';
 import type { DayEnergyRange } from '../../../lib/health/nutritionAudit';
+import { dayGapLine, fiberTargetFor, proteinPerKg } from '../../../lib/health/dayGapLine';
 import NutrientCoverageStrip from './NutrientCoverageStrip';
 import WeekBalanceStrip from './WeekBalanceStrip';
 
@@ -80,6 +81,7 @@ export function ComposerProgress({
   week,
   nutrients,
   energy,
+  weightKg,
 }: {
   totals: Totals;
   qualityPending: boolean;
@@ -87,10 +89,16 @@ export function ComposerProgress({
   week?: WeekBalance | null;
   nutrients?: DayNutrientCoverage;
   energy?: DayEnergyRange | null;
+  /** Ostatnia waga; pozwala pokazać białko na kilogram. */
+  weightKg?: number | null;
 }) {
   const targetKcal = totals.targetKcal;
   const eaten = Math.round(totals.calories);
   const showQuality = qualityPending || totals.avgFoodQuality != null;
+  const gap = nutrients
+    ? dayGapLine({ hasEntries, proteinG: totals.protein, proteinTarget: totals.targetProtein, fiber: nutrients.fiber, fiberTarget: fiberTargetFor(targetKcal) })
+    : null;
+  const perKg = proteinPerKg(totals.protein, weightKg ?? null);
 
   return (
     <div className="space-y-3">
@@ -115,6 +123,12 @@ export function ComposerProgress({
       </div>
     )}
     {energy && <EnergyRangeLine energy={energy} />}
+    {gap && (
+      <p className="text-xs font-semibold text-text-secondary">
+        {gap}
+        {perKg != null && <span className="font-medium text-text-muted"> · białko {String(perKg).replace('.', ',')} g/kg</span>}
+      </p>
+    )}
     {nutrients && <NutrientCoverageStrip coverage={nutrients} />}
     {week && <WeekBalanceStrip week={week} />}
     </div>

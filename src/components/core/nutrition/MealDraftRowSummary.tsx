@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, Info } from 'lucide-react';
 import { Pressable } from '../../ui/ControlPrimitives';
 import type { MealDraftItem } from '../../../lib/health/nutritionTracker';
+import type { PieceHint } from '../../../lib/health/pieceWeights';
 
 const roundG = (v: number) => Math.round(v);
 
@@ -11,10 +12,13 @@ interface Props {
   portionSummary: string;
   expanded: boolean;
   onToggleExpand?: () => void;
+  /** Podpowiedź, gdy masa wygląda na wagę ze skórką albo za dużą sztukę. */
+  pieceHint?: PieceHint | null;
+  onUsePiece?: () => void;
 }
 
 /** Zwinięty widok pozycji szkicu: nazwa, porcja (stuknięcie rozwija edycję), kcal i makra, założenia na żądanie. */
-export default function MealDraftRowSummary({ item, badge, portionSummary, expanded, onToggleExpand }: Props) {
+export default function MealDraftRowSummary({ item, badge, portionSummary, expanded, onToggleExpand, pieceHint, onUsePiece }: Props) {
   const [infoOpen, setInfoOpen] = useState(false);
   return (
     <div className="min-w-0 flex-1">
@@ -63,6 +67,15 @@ export default function MealDraftRowSummary({ item, badge, portionSummary, expan
         </div>
       </div>
 
+      {pieceHint && onUsePiece && (
+        <Pressable
+          type="button"
+          onClick={onUsePiece}
+          className="mt-1.5 flex min-h-9 w-full items-center rounded-lg bg-primary/10 px-2.5 text-left text-2xs font-semibold leading-snug text-primary"
+        >
+          Zwykle 1 {pieceHint.label} to ok. {pieceHint.grams} g{pieceHint.note ? ` (${pieceHint.note})` : ''}. Ustaw 1 szt
+        </Pressable>
+      )}
       {infoOpen && item.assumptions?.length ? (
         <p className="mt-1.5 rounded-lg bg-warning/10 px-2.5 py-1.5 text-2xs leading-snug text-warning">{item.assumptions.join(' · ')}</p>
       ) : null}

@@ -19,6 +19,11 @@ import MealSupplementsWidget from './MealSupplementsWidget';
 import MealMacroBar from './MealMacroBar';
 import { ComposerHeader, ComposerInput, ComposerProgress, ComposerSearch } from './MealComposerChrome';
 import type { RecentEntry } from './hooks/foodEntryUtils';
+import { useLatestWeightKg } from './hooks/useLatestWeightKg';
+import { useWeekPlants } from './hooks/useWeekPlants';
+import PlantsWeekStrip from './PlantsWeekStrip';
+import LateMealSleepCard from './LateMealSleepCard';
+import { useLateMealSleep } from './hooks/useLateMealSleep';
 import type { useMealComposer } from './hooks/useMealComposer';
 import type { DayNutrientCoverage } from '../../../lib/health/nutrientCoverage';
 import type { DayEnergyRange } from '../../../lib/health/nutritionAudit';
@@ -141,6 +146,9 @@ function MealComposerModals({ c, macros, plannerOpen, onClosePlanner, editEntry,
 }
 
 export default function MealComposerView({ c, photoUrls, nutrients, energy, macros, week, onSaved }: Props) {
+  const weightKg = useLatestWeightKg(c.userId);
+  const weekPlants = useWeekPlants(c.userId, c.today);
+  const lateMeal = useLateMealSleep(c.userId);
   const [editEntry, setEditEntry] = useState<RecentEntry | null>(null);
   const [copyDayOpen, setCopyDayOpen] = useState(false);
   const [plannerOpen, setPlannerOpen] = useState(false);
@@ -166,6 +174,7 @@ export default function MealComposerView({ c, photoUrls, nutrients, energy, macr
           mealTypes={c.MEAL_TYPES}
         />
         <ComposerProgress
+          weightKg={weightKg}
           totals={c.totals}
           qualityPending={c.qualityPending}
           week={week}
@@ -173,6 +182,8 @@ export default function MealComposerView({ c, photoUrls, nutrients, energy, macr
           energy={energy}
           hasEntries={hasCalories}
         />
+        {weekPlants && <PlantsWeekStrip plants={weekPlants} />}
+        {lateMeal && <LateMealSleepCard result={lateMeal} />}
         {c.userId && c.logDate === c.today && (
           <Button variant="ghost" size="sm" onClick={() => setPlannerOpen(true)} icon={<ChefHat size={16} />}>
             Zaplanuj posiłki

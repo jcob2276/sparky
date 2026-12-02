@@ -22,6 +22,9 @@ const state = vi.hoisted(() => ({
 vi.mock('./hooks/useMealComposer', () => ({ useMealComposer: () => state.composer }));
 vi.mock('./hooks/useMealPhotoUrls', () => ({ useMealPhotoUrls: () => ({}) }));
 vi.mock('./hooks/useWeekBalance', () => ({ useWeekBalance: () => null }));
+vi.mock('./hooks/useLatestWeightKg', () => ({ useLatestWeightKg: () => null }));
+vi.mock('./hooks/useWeekPlants', () => ({ useWeekPlants: () => null }));
+vi.mock('./hooks/useLateMealSleep', () => ({ useLateMealSleep: () => null }));
 vi.mock('./hooks/useDayReview', () => ({ useDayReview: () => undefined }));
 vi.mock('../../../store/useStore', () => ({ useSession: () => ({ user: { id: 'user' } }) }));
 

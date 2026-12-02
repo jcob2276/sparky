@@ -22,4 +22,19 @@ export async function upsertBodyMetrics(payload: TablesInsert<'body_metrics'>): 
     .from('body_metrics')
     .upsert(payload, { onConflict: 'user_id,date' });
   if (error) throw error;
-}
+}
+
+/** Ostatnia zapisana waga (kg) albo null; do liczenia np. białka na kilogram. */
+export async function fetchLatestWeightKg(userId: string): Promise<number | null> {
+  const { data, error } = await supabase
+    .from('body_metrics')
+    .select('weight')
+    .eq('user_id', userId)
+    .not('weight', 'is', null)
+    .order('date', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  const weight = Number(data?.weight);
+  return Number.isFinite(weight) && weight > 0 ? weight : null;
+}
