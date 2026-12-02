@@ -96,8 +96,8 @@ function DashboardContent() {
   }, [s]);
 
   const fastCaptureItems = useMemo(() => [
-    { id: 'training', label: 'Centrum Treningowe', emoji: '🏋️', icon: Dumbbell, color: 'var(--color-warning)', action: () => s.navigate('/trening'), hint: 'Trening i aktywność' },
-    { id: 'meal', label: 'Zarejestruj posiłek', emoji: '🥗', icon: Utensils, color: 'var(--color-success)', action: () => s.setShowQuickFoodEntry(true), hint: 'Szybki wpis jedzenia' },
+    { id: 'training', label: 'Centrum aktywności', emoji: '🏋️', icon: Dumbbell, color: 'var(--color-warning)', action: () => s.navigate('/trening'), hint: 'Trening i aktywność' },
+    { id: 'meal', label: 'Posiłek', emoji: '🥗', icon: Utensils, color: 'var(--color-success)', action: () => s.setShowQuickFoodEntry(true), hint: 'Szybki wpis jedzenia' },
     { id: 'shutdown', label: 'Domknij dzień', emoji: '🌙', icon: Moon, color: 'var(--color-primary)', action: () => s.setShowShutdown(true), hint: 'Rytuał wieczorny' },
   ], [s]);
 

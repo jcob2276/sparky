@@ -92,6 +92,24 @@ function AppIcon({ tile, badge, onRun, onWarm }: { tile: Tile; badge?: number; o
   );
 }
 
+function LogTile({ tile, suggestion, onRun }: { tile: Tile; suggestion?: string; onRun: () => void }) {
+  const Icon = tile.icon;
+  return (
+    <Pressable
+      variant="ghost"
+      onClick={onRun}
+      aria-label={tile.label}
+      className="flex h-full w-full min-w-0 items-center justify-start gap-2 rounded-2xl border border-[var(--border)] bg-surface-2 px-2.5 py-3 text-left"
+    >
+      <Icon size={20} aria-hidden="true" className="shrink-0" style={{ color: tile.color }} />
+      <span className="min-w-0 whitespace-normal">
+        <span className="block text-xs font-semibold text-text-primary">{tile.label}</span>
+        {suggestion && <span className="block text-2xs text-text-muted">{suggestion}</span>}
+      </span>
+    </Pressable>
+  );
+}
+
 export const DashboardFastCaptureMenu = memo(function DashboardFastCaptureMenu({ show, onClose, items, tools, userId, badges }: Props) {
   const logTiles = useMemo<Tile[]>(
     () => items.map((item) => ({ id: item.id, label: item.label, icon: item.icon ?? Plus, action: item.action, color: item.color, hint: item.hint })),
@@ -103,8 +121,8 @@ export const DashboardFastCaptureMenu = memo(function DashboardFastCaptureMenu({
   );
   const hour = show ? new Date().getHours() : 12;
   const suggestion = useMemo(() => pickSuggestion(hour), [hour]);
-  const hero = logTiles.find((tile) => tile.id === suggestion.id);
-  const visibleLog = logTiles.filter((tile) => tile.id !== 'shutdown' && tile !== hero);
+  const hero = suggestion.id === 'shutdown' ? logTiles.find((tile) => tile.id === 'shutdown') : undefined;
+  const visibleLog = logTiles.filter((tile) => tile.id !== 'shutdown');
   const run = (tile: Tile) => {
     tile.action();
     onClose();
@@ -145,9 +163,14 @@ export const DashboardFastCaptureMenu = memo(function DashboardFastCaptureMenu({
         {visibleLog.length > 0 && (
           <section className="space-y-3" aria-label="Rejestruj">
             <SectionTitle>Rejestruj</SectionTitle>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {visibleLog.map((tile) => (
-                <AppIcon key={tile.label} tile={tile} onRun={() => run(tile)} />
+                <LogTile
+                  key={tile.label}
+                  tile={tile}
+                  suggestion={tile.id === suggestion.id ? suggestion.title : undefined}
+                  onRun={() => run(tile)}
+                />
               ))}
             </div>
           </section>
