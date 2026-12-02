@@ -2,7 +2,11 @@ import { formatDecimalPl } from '../../../lib/formatPl';
 import type { WeekBalance } from '../../../lib/health/weekBalance';
 import type { DayNutrientCoverage } from '../../../lib/health/nutrientCoverage';
 import type { DayEnergyRange } from '../../../lib/health/nutritionAudit';
+import { useState } from 'react';
+import { Info } from 'lucide-react';
+import { Pressable } from '../../ui/ControlPrimitives';
 import { dayGapLine, fiberTargetFor, proteinPerKg } from '../../../lib/health/dayGapLine';
+import FoodMethodsSheet from './FoodMethodsSheet';
 import NutrientCoverageStrip from './NutrientCoverageStrip';
 import WeekBalanceStrip from './WeekBalanceStrip';
 
@@ -92,6 +96,7 @@ export function ComposerProgress({
   /** Ostatnia waga; pozwala pokazać białko na kilogram. */
   weightKg?: number | null;
 }) {
+  const [methodsOpen, setMethodsOpen] = useState(false);
   const targetKcal = totals.targetKcal;
   const eaten = Math.round(totals.calories);
   const showQuality = qualityPending || totals.avgFoodQuality != null;
@@ -124,11 +129,17 @@ export function ComposerProgress({
     )}
     {energy && <EnergyRangeLine energy={energy} />}
     {gap && (
-      <p className="text-xs font-semibold text-text-secondary">
-        {gap}
-        {perKg != null && <span className="font-medium text-text-muted"> · białko {String(perKg).replace('.', ',')} g/kg</span>}
+      <p className="flex items-start gap-1.5 text-xs font-semibold text-text-secondary">
+        <span>
+          {gap}
+          {perKg != null && <span className="font-medium text-text-muted"> · białko {String(perKg).replace('.', ',')} g/kg</span>}
+        </span>
+        <Pressable onClick={() => setMethodsOpen(true)} aria-label="Jak to liczymy" className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-text-muted">
+          <Info size={13} aria-hidden="true" />
+        </Pressable>
       </p>
     )}
+    <FoodMethodsSheet open={methodsOpen} onClose={() => setMethodsOpen(false)} />
     {nutrients && <NutrientCoverageStrip coverage={nutrients} />}
     {week && <WeekBalanceStrip week={week} />}
     </div>

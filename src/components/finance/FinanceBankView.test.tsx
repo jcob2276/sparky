@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FinanceBankView } from './FinanceBankView';
 import type { BankData } from '../../lib/finance/bankApi';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 const data: BankData = {
   connection: { id: 'c', aspsp_name: 'Bank', status: 'active', valid_until: null, last_synced_at: null, last_error: null, last_note: null },
   accounts: [{ id: 'a', iban: 'PL1234', name: 'Konto', currency: 'PLN', balance: 500, balance_synced_at: null, history_complete: false }],
@@ -18,6 +21,9 @@ const props = { data, health: { kind: 'ok', daysLeft: null } as const, loading: 
 
 describe('bank view', () => {
   it('shows spending categories on the dashboard without hiding them or duplicating the history', () => {
+    // Dane testowe są z listopada; przypięcie daty chroni test przed zmianą miesiąca.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-15T12:00:00Z'));
     const open = vi.fn();
     render(<FinanceBankView {...props} mode="overview" onOpenDetails={open} />);
     expect(screen.getByText('Na co wychodzi')).toBeVisible();
