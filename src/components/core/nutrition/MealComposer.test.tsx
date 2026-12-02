@@ -24,7 +24,8 @@ vi.mock('./hooks/useMealPhotoUrls', () => ({ useMealPhotoUrls: () => ({}) }));
 vi.mock('./hooks/useWeekBalance', () => ({ useWeekBalance: () => null }));
 vi.mock('./hooks/useLatestWeightKg', () => ({ useLatestWeightKg: () => null }));
 vi.mock('./hooks/useWeekPlants', () => ({ useWeekPlants: () => null }));
-vi.mock('./hooks/useLateMealSleep', () => ({ useLateMealSleep: () => null }));
+vi.mock('./hooks/useLateMealSleep', () => ({ useLateMealSleep: () => null, warsawMinute: () => null }));
+vi.mock('./hooks/useLateMealExperiment', () => ({ useLateMealExperiment: () => ({ experiment: null, start: async () => {}, stop: async () => {} }) }));
 vi.mock('./hooks/useDayReview', () => ({ useDayReview: () => undefined }));
 vi.mock('../../../store/useStore', () => ({ useSession: () => ({ user: { id: 'user' } }) }));
 

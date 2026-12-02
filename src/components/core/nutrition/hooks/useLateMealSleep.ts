@@ -4,7 +4,7 @@ import { supabase } from '../../../../lib/supabase';
 import { analyzeLateMealSleep, type LateMealSleepResult, type MealDay } from '../../../../lib/health/lateMealSleep';
 
 const DAYS = 90;
-const warsawMinute = (iso: string): number | null => {
+export const warsawMinute = (iso: string): number | null => {
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso));
   const hour = Number(parts.find((p) => p.type === 'hour')?.value);
   const minute = Number(parts.find((p) => p.type === 'minute')?.value);

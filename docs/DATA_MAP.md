@@ -134,6 +134,7 @@
 | `reality_slides` | `src/lib/realitySlide`, `src/lib/realitySlideApi` | `fn:set_reality_slide` |
 | `relations` | — | `fn:check_graph_relation_known`, `fn:deprecate_superseded_facts`, `fn:get_vanguard_graph_context`, `fn:search_entity_links`, `fn:search_entity_links_fulltext`, `fn:sync_vanguard_entity_links_to_claims`, `fn:upsert_vanguard_entity_link` |
 | `sales_playbook_criteria` | `edge:_shared`, `pkg:domain` | — |
+| `self_experiments` | `src/components` | — |
 | `sprint_goals` | `edge:recap`, `edge:vanguard-oracle`, `src/lib/desktopDashboardFallback`, `src/lib/goal` | `fn:get_desktop_dashboard_data` |
 | `sprint_reviews` | `src/lib/goal` | — |
 | `strava_activities` | `edge:period-compare`, `edge:sync`, `edge:vanguard-kpi-suggest`, `scripts`, `src/lib/biometrics`, `src/lib/stats` | `fn:trg_sync_strava_activity_to_calendar`, `view:strava_activities_clean` |

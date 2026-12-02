@@ -24,6 +24,10 @@ import { useWeekPlants } from './hooks/useWeekPlants';
 import PlantsWeekStrip from './PlantsWeekStrip';
 import LateMealSleepCard from './LateMealSleepCard';
 import { useLateMealSleep } from './hooks/useLateMealSleep';
+import LateMealExperimentCard from './LateMealExperimentCard';
+import { useLateMealExperiment } from './hooks/useLateMealExperiment';
+import { useDayReview } from './hooks/useDayReview';
+import DayCompletenessChips from './DayCompletenessChips';
 import type { useMealComposer } from './hooks/useMealComposer';
 import type { DayNutrientCoverage } from '../../../lib/health/nutrientCoverage';
 import type { DayEnergyRange } from '../../../lib/health/nutritionAudit';
@@ -149,6 +153,8 @@ export default function MealComposerView({ c, photoUrls, nutrients, energy, macr
   const weightKg = useLatestWeightKg(c.userId);
   const weekPlants = useWeekPlants(c.userId, c.today);
   const lateMeal = useLateMealSleep(c.userId);
+  const experiment = useLateMealExperiment(c.userId);
+  const dayReview = useDayReview(c.userId, c.logDate);
   const [editEntry, setEditEntry] = useState<RecentEntry | null>(null);
   const [copyDayOpen, setCopyDayOpen] = useState(false);
   const [plannerOpen, setPlannerOpen] = useState(false);
@@ -182,8 +188,10 @@ export default function MealComposerView({ c, photoUrls, nutrients, energy, macr
           energy={energy}
           hasEntries={hasCalories}
         />
+        {dayReview && hasCalories && <DayCompletenessChips status={dayReview.status} saving={dayReview.saving} onChange={dayReview.setStatus} />}
         {weekPlants && <PlantsWeekStrip plants={weekPlants} />}
         {lateMeal && <LateMealSleepCard result={lateMeal} />}
+        {c.userId && <LateMealExperimentCard api={experiment} />}
         {c.userId && c.logDate === c.today && (
           <Button variant="ghost" size="sm" onClick={() => setPlannerOpen(true)} icon={<ChefHat size={16} />}>
             Zaplanuj posiłki

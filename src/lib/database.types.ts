@@ -5488,6 +5488,36 @@ export type Database = {
         }
         Relationships: []
       }
+      self_experiments: {
+        Row: {
+          created_at: string
+          end_date: string
+          id: string
+          kind: string
+          start_date: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          end_date: string
+          id?: string
+          kind: string
+          start_date: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          end_date?: string
+          id?: string
+          kind?: string
+          start_date?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sprint_goals: {
         Row: {
           created_at: string | null
