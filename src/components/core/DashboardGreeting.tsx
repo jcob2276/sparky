@@ -7,7 +7,7 @@ function warsawHour(now: Date): number {
 
 function greetingFor(now: Date): string {
   const h = warsawHour(now);
-  if (h >= 5 && h < 12) return 'Dzień dobry';
+  if (h >= 5 && h < 12) return 'Dzień dobry, Jakub';
   if (h >= 12 && h < 18) return 'Miłego popołudnia';
   if (h >= 18 && h < 23) return 'Dobry wieczór';
   return 'Spokojnej nocy';
