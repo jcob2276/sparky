@@ -3545,11 +3545,11 @@ progress,
     border-radius var(--motion-enter) var(--ease-out);
 }
 
-.ui-floating-nav[data-glass-held] {
+.ui-floating-nav[data-glass-dragging] {
   --glass-lift: 1.21;
 }
 
-.ui-floating-nav[data-glass-held] .ui-nav-pill {
+.ui-floating-nav[data-glass-dragging] .ui-nav-pill {
   opacity: 1;
   border-radius: var(--glass-leading, 50%) calc(100% - var(--glass-leading, 50%))
     calc(100% - var(--glass-leading, 50%)) var(--glass-leading, 50%) / 50%;
@@ -3563,7 +3563,7 @@ progress,
     0 6px 15px rgb(0 0 0 / 20%);
 }
 
-.ui-floating-nav[data-glass-held] [data-nav-tab]:active {
+.ui-floating-nav[data-glass-dragging] [data-nav-tab]:active {
   scale: 1;
 }
 
@@ -3582,7 +3582,7 @@ progress,
     transition: none;
   }
 
-  .ui-floating-nav[data-glass-held] .ui-nav-pill {
+  .ui-floating-nav[data-glass-dragging] .ui-nav-pill {
     --glass-x: initial;
     --glass-lift: 1;
     --glass-stretch: 1;
@@ -3596,7 +3596,7 @@ progress,
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .ui-floating-nav[data-glass-held] .ui-nav-pill {
+  .ui-floating-nav[data-glass-dragging] .ui-nav-pill {
     background: var(--surface-solid);
   }
 }

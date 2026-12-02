@@ -36,8 +36,6 @@ export function useDashboardNavGesture(
       tabs: [...nav.querySelectorAll<HTMLButtonElement>('button[data-nav-tab]')],
     };
     target.setPointerCapture(event.pointerId);
-    nav.dataset.glassHeld = '';
-    nav.style.setProperty('--glass-x', `${target.offsetLeft - gesture.current.tabs[0].offsetLeft}px`);
   }
 
   function moveGesture(event: PointerEvent<HTMLElement>) {
@@ -88,7 +86,6 @@ export function useDashboardNavGesture(
       && event.clientY >= bounds.top && event.clientY <= bounds.bottom;
     suppressClick.current = drag.dragged || event.type !== 'pointerup' || !releasedOnSource;
     const nav = event.currentTarget;
-    delete nav.dataset.glassHeld;
     delete nav.dataset.glassDragging;
     nav.style.removeProperty('--glass-x');
     nav.style.removeProperty('--glass-stretch');

@@ -64,16 +64,18 @@ describe('DashboardNavBar Functional iOS contract', () => {
   it('previews the next tab without navigating and commits only on release', () => {
     const { navigateTo, navigation, today, week, pointer, start } = setupGesture();
     start();
-    expect(navigation).toHaveAttribute('data-glass-held');
+    expect(navigation).not.toHaveAttribute('data-glass-dragging');
+    expect(navigation.style.getPropertyValue('--glass-x')).toBe('');
     fireEvent.pointerMove(today, { ...pointer, clientX: 121 });
     expect(week).toHaveAttribute('data-glass-preview');
+    expect(navigation).toHaveAttribute('data-glass-dragging');
     expect(today).toHaveAttribute('aria-current', 'page');
     expect(navigateTo).not.toHaveBeenCalled();
 
     fireEvent.pointerUp(today, { ...pointer, clientX: 198 });
     fireEvent.click(today, { detail: 1 });
     expect(navigateTo).toHaveBeenCalledExactlyOnceWith('historia');
-    expect(navigation).not.toHaveAttribute('data-glass-held');
+    expect(navigation).not.toHaveAttribute('data-glass-dragging');
   });
 
   it('ignores a cancelled gesture and a drag ending over the plus button', () => {
@@ -97,6 +99,20 @@ describe('DashboardNavBar Functional iOS contract', () => {
     fireEvent.click(week);
     expect(navigateTo).toHaveBeenCalledExactlyOnceWith('tydzien');
   });
+  it('leaves the glass at rest until a tap on another tab commits', () => {
+    const { navigateTo, navigation, week, pointer } = setupGesture();
+    fireEvent.pointerDown(week, { ...pointer, clientX: 121 });
+    fireEvent.pointerMove(week, { ...pointer, clientX: 124 });
+    expect(navigation).not.toHaveAttribute('data-glass-dragging');
+    expect(navigation.style.getPropertyValue('--glass-x')).toBe('');
+    expect(navigation.style.getPropertyValue('--glass-lift')).toBe('');
+    expect(navigateTo).not.toHaveBeenCalled();
+
+    fireEvent.pointerUp(week, { ...pointer, clientX: 124 });
+    fireEvent.click(week, { detail: 1 });
+    expect(navigateTo).toHaveBeenCalledExactlyOnceWith('tydzien');
+  });
+
   it('keeps a normal tap and rejects a vertical gesture', () => {
     const { navigateTo, today, pointer, start } = setupGesture();
     start();
