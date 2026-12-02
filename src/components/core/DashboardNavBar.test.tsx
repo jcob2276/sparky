@@ -78,7 +78,7 @@ describe('DashboardNavBar Functional iOS contract', () => {
     expect(navigation).not.toHaveAttribute('data-glass-dragging');
   });
 
-  it('ignores a cancelled gesture and a drag ending over the plus button', () => {
+  it('cancels interrupted drags and never triggers plus from a drag', () => {
     const { navigateTo, onFastCaptureToggle, navigation, today, week, plus, pointer, start } = setupGesture();
     start();
     fireEvent.pointerMove(today, { ...pointer, clientX: 121 });
@@ -90,14 +90,14 @@ describe('DashboardNavBar Functional iOS contract', () => {
     fireEvent.pointerMove(today, { ...pointer, clientX: 282 });
     fireEvent.pointerUp(today, { ...pointer, clientX: 282 });
     fireEvent.click(plus, { detail: 1 });
-    expect(navigateTo).not.toHaveBeenCalled();
+    expect(navigateTo).toHaveBeenCalledExactlyOnceWith('historia');
     expect(onFastCaptureToggle).not.toHaveBeenCalled();
 
     fireEvent.pointerDown(plus, { ...pointer, clientX: 282 });
     fireEvent.click(plus, { detail: 1 });
     expect(onFastCaptureToggle).toHaveBeenCalledOnce();
     fireEvent.click(week);
-    expect(navigateTo).toHaveBeenCalledExactlyOnceWith('tydzien');
+    expect(navigateTo).toHaveBeenLastCalledWith('tydzien');
   });
   it('leaves the glass at rest until a tap on another tab commits', () => {
     const { navigateTo, navigation, week, pointer } = setupGesture();
@@ -113,17 +113,21 @@ describe('DashboardNavBar Functional iOS contract', () => {
     expect(navigateTo).toHaveBeenCalledExactlyOnceWith('tydzien');
   });
 
-  it('keeps a normal tap and rejects a vertical gesture', () => {
-    const { navigateTo, today, pointer, start } = setupGesture();
+  it('continues tracking when the finger leaves the bar vertically', () => {
+    const { navigateTo, today, week, pointer, start } = setupGesture();
     start();
     fireEvent.pointerUp(today, { ...pointer, clientX: 45 });
     fireEvent.click(today, { detail: 1 });
     expect(navigateTo).toHaveBeenCalledExactlyOnceWith('dzis');
 
     start();
-    fireEvent.pointerMove(today, { ...pointer, clientX: 45, clientY: 43 });
-    fireEvent.pointerUp(today, { ...pointer, clientX: 45, clientY: 43 });
-    fireEvent.click(today, { detail: 1 });
+    fireEvent.pointerMove(today, { ...pointer, clientX: 45, clientY: -100 });
+    fireEvent.pointerMove(today, { ...pointer, clientX: 121, clientY: -100 });
+    expect(week).toHaveAttribute('data-glass-preview');
     expect(navigateTo).toHaveBeenCalledOnce();
+    fireEvent.pointerUp(today, { ...pointer, clientX: 121, clientY: -100 });
+    fireEvent.click(today, { detail: 1 });
+    expect(navigateTo).toHaveBeenCalledTimes(2);
+    expect(navigateTo).toHaveBeenLastCalledWith('tydzien');
   });
 });

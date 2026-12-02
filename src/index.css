@@ -3534,7 +3534,7 @@ progress,
 }
 
 .ui-floating-nav [data-nav-tab] {
-  touch-action: pan-y pinch-zoom;
+  touch-action: pinch-zoom;
   -webkit-touch-callout: none;
 }
 

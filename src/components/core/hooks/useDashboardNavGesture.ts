@@ -1,5 +1,9 @@
 import { useEffect, useRef, type HTMLAttributes, type PointerEvent } from 'react';
 
+function tabAtX(tabs: HTMLButtonElement[], x: number) {
+  return tabs.find(tab => x < tab.offsetLeft + tab.offsetWidth) ?? tabs[tabs.length - 1];
+}
+
 export function useDashboardNavGesture(
   disabled: boolean,
   activeTab: string,
@@ -41,13 +45,7 @@ export function useDashboardNavGesture(
   function moveGesture(event: PointerEvent<HTMLElement>) {
     const drag = gesture.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    const dx = Math.abs(event.clientX - drag.startX);
-    const dy = Math.abs(event.clientY - drag.startY);
-    if (!drag.dragged && dy > 9 && dy > dx) {
-      endGesture(event);
-      return;
-    }
-    if (!drag.dragged && dx < 8) return;
+    if (!drag.dragged && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 8) return;
     drag.dragged = true;
     const nav = event.currentTarget;
     const first = drag.tabs[0];
@@ -73,7 +71,8 @@ export function useDashboardNavGesture(
       nav.style.removeProperty('--glass-sheen');
       nav.style.removeProperty('--glass-leading');
     }, 75);
-    drag.tabs.forEach(tab => tab.toggleAttribute('data-glass-preview', center >= tab.offsetLeft && center < tab.offsetLeft + tab.offsetWidth));
+    const preview = tabAtX(drag.tabs, center);
+    drag.tabs.forEach(tab => tab.toggleAttribute('data-glass-preview', tab === preview));
   }
 
   function endGesture(event: PointerEvent<HTMLElement>) {
@@ -94,12 +93,7 @@ export function useDashboardNavGesture(
     nav.style.removeProperty('--glass-leading');
     drag.tabs.forEach(tab => tab.removeAttribute('data-glass-preview'));
     if (!drag.dragged || event.type !== 'pointerup' || disabled) return;
-    const navBounds = nav.getBoundingClientRect();
-    if (event.clientY < navBounds.top - 18 || event.clientY > navBounds.bottom + 18) return;
-    const destination = drag.tabs.find(tab => {
-      const bounds = tab.getBoundingClientRect();
-      return event.clientX >= bounds.left && event.clientX < bounds.right;
-    })?.dataset.navTab;
+    const destination = tabAtX(drag.tabs, event.clientX - nav.getBoundingClientRect().left).dataset.navTab;
     if (destination && destination !== activeTab) selectTab(destination);
   }
 
