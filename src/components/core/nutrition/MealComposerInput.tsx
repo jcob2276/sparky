@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Camera, ScanLine, Search, Sparkles } from 'lucide-react';
 import { notify } from '../../../lib/notify';
 import { pickMealPhotoNative } from '../../../lib/native/mealPhotoCapture';
 import { isNativePlatform } from '../../../lib/native/platform';
-import { ControlInput, Pressable } from '../../ui/ControlPrimitives';
+import { ControlInput, ControlTextarea, Pressable } from '../../ui/ControlPrimitives';
 import Spinner from '../../ui/Spinner';
 import { MealPhotoSourceSheet } from './MealPhotoSourceSheet';
 
@@ -25,6 +25,15 @@ export function ComposerInput({
 }) {
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
+  const textRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Pole rośnie razem z tekstem (do ok. 5 linii), żeby długi opis był w całości widoczny.
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [text]);
 
   const pickPhoto = async (source: 'camera' | 'photos', input: HTMLInputElement | null, failure: string) => {
     try {
@@ -48,11 +57,13 @@ export function ComposerInput({
   return (
     <div className="flex items-center gap-1.5">
       <div className="relative min-w-0 flex-1">
-        <ControlInput
+        <ControlTextarea
+          ref={textRef}
+          rows={1}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') {
+            if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault();
               onParse();
             }
@@ -60,14 +71,14 @@ export function ComposerInput({
           aria-label="Opisz posiłek"
           enterKeyHint="send"
           placeholder="np. 2 jajka, kawa"
-          className="meal-input h-11 w-full rounded-lg border pl-3 pr-11 text-base"
+          className="meal-input min-h-11 w-full resize-none rounded-lg border py-2.5 pl-3 pr-11 text-base leading-6"
         />
         <Pressable
           onClick={onParse}
           disabled={!text.trim() || parsing || saving}
           aria-label="Rozpoznaj posiłek (AI)"
           title="Rozpoznaj posiłek (AI)"
-          className="meal-ai-btn absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg"
+          className="meal-ai-btn absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-lg"
         >
           {parsing ? <Spinner size="sm" /> : <Sparkles size={18} aria-hidden="true" />}
         </Pressable>
