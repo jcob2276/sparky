@@ -10,7 +10,7 @@
  */
 import { Pressable } from '../ui/ControlPrimitives';
 import { TIMEZONE } from '../../lib/date';
-import { Suspense, lazy, useMemo, useState, useCallback, useDeferredValue } from 'react';
+import { Suspense, lazy, useMemo, useState, useCallback, useDeferredValue, useLayoutEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../store/useStore';
 import { Sun, Calendar, Sparkles, StickyNote, ListTodo, BookOpen, WalletCards, Bell, Dumbbell, Eye, GraduationCap, Settings, Utensils, Moon, ChefHat } from 'lucide-react';
@@ -27,6 +27,7 @@ import PowerList from '../lifestyle/PowerList';
 import FoodQuickCapture from './nutrition/FoodQuickCapture';
 const SearchModal = lazy(() => import('./SearchModal'));
 import { useDashboardState } from './hooks/useDashboardState';
+import { TAB_ORDER } from './hooks/dashboardViews';
 import { useDashboardPrefetch } from './hooks/useDashboardPrefetch';
 import Spinner from '../ui/Spinner';
 import Skeleton from '../ui/Skeleton';
@@ -69,8 +70,24 @@ function DashboardContent() {
   const userId = session.user.id;
   useDashboardPrefetch(userId);
 
+  const showLock = !s.todayWin;
+  const tabContent = useRef<HTMLElement>(null);
+  const previousView = useRef(s.view);
+  useLayoutEffect(() => {
+    const from = TAB_ORDER.indexOf(previousView.current);
+    const to = TAB_ORDER.indexOf(s.view);
+    previousView.current = s.view;
+    const main = tabContent.current;
+    if (!main) return;
+    if (!showLock && from >= 0 && to >= 0 && from !== to) {
+      main.dataset.tabDirection = to > from ? 'forward' : 'backward';
+    } else {
+      delete main.dataset.tabDirection;
+    }
+  }, [s.view, s.loading, showLock]);
+
   const [visitedTabs, setVisitedTabs] = useState<string[]>(() => [s.view]);
-  if (['dzis', 'tydzien', 'historia'].includes(s.view) && !visitedTabs.includes(s.view)) {
+  if (TAB_ORDER.includes(s.view) && !visitedTabs.includes(s.view)) {
     setVisitedTabs(prev => [...prev, s.view]);
   }
 
@@ -130,7 +147,6 @@ function DashboardContent() {
     { id: 'historia', icon: Sparkles, label: 'Kronika' },
   ];
 
-  const showLock = !s.todayWin;
   return (
     <DashboardContext.Provider value={s}>
       <div className="min-h-screen bg-background text-text-primary selection:bg-primary/10 font-sans transition-colors duration-[var(--motion-slow)]">
@@ -156,7 +172,8 @@ function DashboardContent() {
           />
 
           <main
-            className="flex-1 overflow-y-auto touch-pan-y"
+            ref={tabContent}
+            className="dashboard-tab-content flex-1 overflow-y-auto touch-pan-y"
             onTouchStart={showLock ? undefined : s.handleMainTouchStart}
             onTouchMove={showLock ? undefined : s.handleMainTouchMove}
             onTouchEnd={showLock ? undefined : s.handleMainTouchEnd}

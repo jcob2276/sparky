@@ -1394,41 +1394,33 @@
 .bg-dayC { background-color: #10b981; }
 .bg-dayD { background-color: #f59e0b; }
 
-/* ── Tab panels: keepAlive with instant hide, animated show ── */
-.tab-panel {
-  display: none;
+/* Dashboard tabs remain mounted so local UI state survives navigation. */
+.tab-panel { display: none; }
+.tab-panel--active { display: block; min-height: 100%; }
+
+.dashboard-tab-content {
+  --dashboard-swipe-x: none;
+  --dashboard-tab-enter-x: 0px;
+  translate: var(--dashboard-swipe-x);
+  transition: translate var(--motion-enter) var(--ease-spring-soft);
 }
 
-.tab-panel--active {
-  display: block;
-  min-height: 100%;
+.dashboard-tab-content[data-tab-swiping] { transition: none; }
+.dashboard-tab-content[data-tab-direction="forward"] { --dashboard-tab-enter-x: 26px; }
+.dashboard-tab-content[data-tab-direction="backward"] { --dashboard-tab-enter-x: -26px; }
+
+.dashboard-tab-content[data-tab-direction] .tab-panel--active {
+  animation: dashboard-tab-enter var(--motion-enter) var(--ease-spring-soft);
 }
 
-/* Slide-in from right (navigating forward) */
-:root[data-slide="right"] .tab-panel--active {
-  animation: tab-enter-right 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Slide-in from left (navigating backward) */
-:root[data-slide="left"] .tab-panel--active {
-  animation: tab-enter-left 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes tab-enter-right {
-  from { opacity: 0; transform: translate3d(10px, 0, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-@keyframes tab-enter-left {
-  from { opacity: 0; transform: translate3d(-10px, 0, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+@keyframes dashboard-tab-enter {
+  from { opacity: .48; translate: var(--dashboard-tab-enter-x) 0; }
+  to { opacity: 1; translate: 0 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-slide="right"] .tab-panel--active,
-  :root[data-slide="left"] .tab-panel--active {
-    animation: none;
-  }
+  .dashboard-tab-content { translate: none; transition: none; }
+  .dashboard-tab-content[data-tab-direction] .tab-panel--active { animation: none; }
 }
 
 /* ── iOS modal slide-up ── */

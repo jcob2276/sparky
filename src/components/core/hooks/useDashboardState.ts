@@ -147,16 +147,8 @@ export function useDashboardState(session: Session) {
       return;
     }
     haptics.light();
-    const fromIdx = TAB_ORDER.indexOf(view);
-    const toIdx   = TAB_ORDER.indexOf(newView);
-    if (fromIdx !== -1 && toIdx !== -1) {
-      document.documentElement.dataset.slide = toIdx >= fromIdx ? 'right' : 'left';
-    }
     navigate('/' + newView);
     scrollToTop();
-    setTimeout(() => {
-      delete document.documentElement.dataset.slide;
-    }, 250);
   }, [view, haptics, navigate]);
 
   const {

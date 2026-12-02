@@ -18,20 +18,27 @@ export function useDashboardSwipeNav({
     t: number;
     lastX: number;
     lastT: number;
+    velocity: number;
     target: EventTarget | null;
     blocksNavigation: boolean;
     axis?: 'x' | 'y';
   } | null>(null);
 
-  const handleMainTouchStart = useCallback((e: React.TouchEvent) => {
+  const handleMainTouchStart = useCallback((e: React.TouchEvent<HTMLElement>) => {
     const touch = e.touches[0];
-    if (!touch) return;
+    if (!touch || e.touches.length !== 1) {
+      swipeStart.current = null;
+      delete e.currentTarget.dataset.tabSwiping;
+      e.currentTarget.style.removeProperty('--dashboard-swipe-x');
+      return;
+    }
     swipeStart.current = {
       x: touch.clientX,
       y: touch.clientY,
       t: Date.now(),
       lastX: touch.clientX,
       lastT: Date.now(),
+      velocity: 0,
       target: e.target,
       blocksNavigation: false,
     };
@@ -57,11 +64,13 @@ export function useDashboardSwipeNav({
     if (index === -1) return;
     const beyondEdge = (index === 0 && deltaX > 0) ||
       (index === tabOrder.length - 1 && deltaX < 0);
-    const offset = beyondEdge ? rubberBand(deltaX, e.currentTarget.clientWidth) : deltaX;
-    e.currentTarget.style.transform = `translate3d(${offset}px, 0, 0)`;
-    e.currentTarget.style.transition = 'none';
+    const now = Date.now();
+    const offset = rubberBand(deltaX, beyondEdge ? 36 : 78);
+    e.currentTarget.dataset.tabSwiping = '';
+    e.currentTarget.style.setProperty('--dashboard-swipe-x', `${offset}px`);
+    start.velocity = ((touch.clientX - start.lastX) / Math.max(8, now - start.lastT)) * 1_000;
     start.lastX = touch.clientX;
-    start.lastT = Date.now();
+    start.lastT = now;
   }, [tabOrder, view]);
 
   const handleMainTouchEnd = useCallback((e: React.TouchEvent) => {
@@ -72,21 +81,14 @@ export function useDashboardSwipeNav({
     const touch = e.changedTouches[0];
     const element = e.currentTarget as HTMLElement;
 
-    const cleanupStyles = () => {
-      element.style.transition = '';
-      element.style.transform = '';
-    };
-
-    if (!touch) {
-      cleanupStyles();
-      return;
-    }
+    delete element.dataset.tabSwiping;
+    element.style.removeProperty('--dashboard-swipe-x');
+    if (!touch) return;
 
     const deltaX = touch.clientX - start.x;
     const deltaY = touch.clientY - start.y;
     const deltaT = Date.now() - start.t;
-    const velocitySampleTime = Math.max(1, Date.now() - start.lastT);
-    const velocityX = ((touch.clientX - start.lastX) / velocitySampleTime) * 1_000;
+    const velocityX = Date.now() - start.lastT < 90 && start.velocity * deltaX > 0 ? start.velocity : 0;
 
     const isHorizontalEnough = Math.abs(deltaX) > Math.abs(deltaY) * 1.75;
     const isFastEnough = deltaT < 650;
@@ -98,27 +100,12 @@ export function useDashboardSwipeNav({
       velocityThreshold: 550,
     });
 
-    if (!isHorizontalEnough || !commits || !isFastEnough) {
-      element.style.transition = 'transform var(--motion-medium) var(--ease-out)';
-      element.style.transform = 'translate3d(0, 0, 0)';
-      window.setTimeout(cleanupStyles, 250);
-      return;
-    }
+    if (!isHorizontalEnough || !commits || !isFastEnough) return;
 
     const idx = tabOrder.indexOf(view);
-    if (idx === -1) {
-      cleanupStyles();
-      return;
-    }
+    if (idx === -1) return;
     const nextIdx = deltaX < 0 ? idx + 1 : idx - 1;
-    if (nextIdx < 0 || nextIdx >= tabOrder.length) {
-      element.style.transition = 'transform var(--motion-medium) var(--ease-out)';
-      element.style.transform = 'translate3d(0, 0, 0)';
-      window.setTimeout(cleanupStyles, 250);
-      return;
-    }
-
-    cleanupStyles();
+    if (nextIdx < 0 || nextIdx >= tabOrder.length) return;
     navigateTo(tabOrder[nextIdx]);
   }, [view, navigateTo, tabOrder]);
 
@@ -126,8 +113,8 @@ export function useDashboardSwipeNav({
     const start = swipeStart.current;
     swipeStart.current = null;
     if (start?.axis === 'x') {
-      e.currentTarget.style.transition = '';
-      e.currentTarget.style.transform = '';
+      delete e.currentTarget.dataset.tabSwiping;
+      e.currentTarget.style.removeProperty('--dashboard-swipe-x');
     }
   }, []);
 
