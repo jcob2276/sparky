@@ -137,7 +137,7 @@ function buildScoreHistory(pastRows: NonNullable<Sources[1]['data']>, periodStar
   };
 }
 
-function buildTasks(wins: Sources[2]['data']) {
+export function buildTasks(wins: Sources[2]['data']) {
   const done: ReviewTaskItem[] = [];
   const missed: ReviewTaskItem[] = [];
   for (const win of wins ?? []) {
@@ -151,7 +151,7 @@ function buildTasks(wins: Sources[2]['data']) {
   return { done, missed };
 }
 
-function buildExpenses(rows: Sources[3]['data'], cashRows: Sources[9]['data']) {
+export function buildExpenses(rows: Sources[3]['data'], cashRows: Sources[9]['data']) {
   const valid = (rows ?? []).filter((tx) => !EXCLUDED_CATEGORIES.has(tx.category ?? ''));
   const validCash = (cashRows ?? []).filter((tx) => !EXCLUDED_CATEGORIES.has(tx.category ?? ''));
   const catMap = new Map<string, { total: number; count: number }>();

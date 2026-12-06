@@ -5,6 +5,7 @@ import { invalidateGoalSpineCache } from './goalSpine.queries';
 import { addDays, computeDueReviews, sprintKey, type DueReview, type ReviewCycleState } from './reviewCycle';
 
 import { fetchReviewLadder } from './reviewLadder.data';
+import { fetchMonthStats } from './reviewMonthContext.data';
 import { fetchWeekReviewContext } from './reviewWeekContext.data';
 import { asScores, type PillarGoals, type ReviewAnswers, type ReviewContext } from './reviewCycle.types';
 
@@ -77,10 +78,20 @@ async function fetchPeriodReviewContext(userId: string, due: DueReview): Promise
       .maybeSingle();
   }
 
-  const [weeks, goals] = await Promise.all([weeksQuery, goalsQuery]);
+  const monthStats =
+    due.kind === 'month'
+      ? fetchMonthStats(userId, due).catch((err) => {
+          // Liczby miesiąca to dodatek do widoku: ich błąd nie może zablokować zamknięcia przeglądu.
+          console.warn('[reviewCycle] month stats error:', err);
+          return undefined;
+        })
+      : Promise.resolve(undefined);
+
+  const [weeks, goals, month] = await Promise.all([weeksQuery, goalsQuery, monthStats]);
   if (weeks.error) throw weeks.error;
   if (goals.error) throw goals.error;
   return {
+    month,
     previousGoals: goalsFrom(goals.data),
     weekScores: (weeks.data ?? [])
       .map((row) => ({ weekStart: row.week_start, scores: asScores(row.pillar_scores) }))

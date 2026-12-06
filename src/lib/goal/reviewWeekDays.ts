@@ -39,14 +39,14 @@ const byDate = <T extends { date: string | null }>(rows: T[]) => new Map(rows.ma
 const round1 = (value: number | null | undefined): number | null =>
   value != null && Number.isFinite(value) ? Math.round(value * 10) / 10 : null;
 
-/** Siedem dni od `weekStart`, każdy z oceną, snem, zadaniami i telefonem (null, gdy brak danych). */
-export function buildReviewDays(weekStart: string, rows: DayRows): ReviewDay[] {
+/** `length` dni od `weekStart` (domyślnie tydzień), każdy z oceną, snem, zadaniami i telefonem (null, gdy brak danych). */
+export function buildReviewDays(weekStart: string, rows: DayRows, length = 7): ReviewDay[] {
   const wins = byDate(rows.wins);
   const scores = byDate(rows.scores);
   const sleep = byDate(rows.sleep);
   const phone = byDate(rows.phone);
 
-  return Array.from({ length: 7 }, (_, i) => {
+  return Array.from({ length }, (_, i) => {
     const date = addDays(weekStart, i);
     const win = wins.get(date);
     const tasks = (win?.daily_win_tasks ?? []).filter((t) => t.title?.trim());

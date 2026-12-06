@@ -50,10 +50,14 @@ function GroupTable({ title, rows }: { title: string; rows: RowDef[] }) {
 export default function ReviewScorecard({
   current,
   previous,
+  period = 'week',
 }: {
   current: ReviewWeekSnapshot;
   previous: ReviewWeekSnapshot;
+  /** Miesiąc porównuje 28 dni z poprzednimi 28. */
+  period?: 'week' | 'month';
 }) {
+  const isMonth = period === 'month';
   const bodyRows: RowDef[] = [
     {
       label: 'Sen (śr.)',
@@ -67,7 +71,7 @@ export default function ReviewScorecard({
     { label: 'Readiness', cur: current.readinessAvg, prev: previous.readinessAvg, format: fmtInt, higherIsBetter: true },
     { label: 'Kroki / dzień', cur: current.stepsAvg, prev: previous.stepsAvg, format: fmtInt, higherIsBetter: true },
     {
-      label: 'Treningi + Sauny',
+      label: isMonth ? 'Treningi + Sauny (suma)' : 'Treningi + Sauny',
       cur: current.workouts + current.saunas,
       prev: previous.workouts + previous.saunas,
       format: fmtInt,
@@ -101,13 +105,13 @@ export default function ReviewScorecard({
   const executionRows: RowDef[] = [
     { label: 'Power Lista', cur: current.tasksPct, prev: previous.tasksPct, format: (v) => `${v}%`, deltaFormat: (d) => `${d > 0 ? '+' : ''}${d} pp`, higherIsBetter: true },
     { label: 'Ocena dnia (śr.)', cur: current.dayScoreAvg, prev: previous.dayScoreAvg, format: (v) => `${v.toFixed(1).replace('.', ',')}/10`, higherIsBetter: true },
-    { label: 'Wydatki tygodnia', cur: current.spendPln, prev: previous.spendPln, format: fmtPln, deltaFormat: (d) => `${d > 0 ? '+' : ''}${Math.round(d)} zł`, higherIsBetter: false },
+    { label: isMonth ? 'Wydatki miesiąca' : 'Wydatki tygodnia', cur: current.spendPln, prev: previous.spendPln, format: fmtPln, deltaFormat: (d) => `${d > 0 ? '+' : ''}${Math.round(d)} zł`, higherIsBetter: false },
   ];
 
   return (
     <div className="space-y-2.5 border-t border-border-custom/50 pt-3">
       <div className="flex items-center justify-between text-2xs">
-        <span className="font-bold text-text-muted">Ten tydzień vs zeszły</span>
+        <span className="font-bold text-text-muted">{isMonth ? 'Ten miesiąc vs poprzednie 28 dni' : 'Ten tydzień vs zeszły'}</span>
         <span className="text-text-muted">teraz · przedtem · zmiana</span>
       </div>
       <GroupTable title="Ciało" rows={bodyRows} />
