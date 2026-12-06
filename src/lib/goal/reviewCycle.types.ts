@@ -181,8 +181,23 @@ export interface ReviewLadder {
   months: LadderMonth[];
 }
 
+/** Miesiąc (4 tygodnie) w liczbach: 28 dni, rozbicie na tygodnie i porównanie z poprzednimi 28 dniami. */
+export interface ReviewMonthStats {
+  /** 28 dni okresu, od pierwszego dnia miesiąca sprintu. */
+  days: ReviewDay[];
+  /** Cztery tygodnie miesiąca, każdy jako osobny zrzut metryk. */
+  weeks: Array<{ weekStart: string; snapshot: ReviewWeekSnapshot }>;
+  current: ReviewWeekSnapshot;
+  /** Poprzednie 28 dni, do porównania miesiąc do miesiąca. */
+  previous: ReviewWeekSnapshot;
+  tasks: { done: ReviewTaskItem[]; missed: ReviewTaskItem[] };
+  expenses: { total: number; count: number; categories: ReviewExpenseCategory[] };
+}
+
 export interface ReviewContext {
   ladder?: ReviewLadder | null;
+  /** Statystyki 28 dni (tylko przegląd miesiąca). */
+  month?: ReviewMonthStats;
   sprintGoals?: ReviewSprintGoals | null;
   /** Siedem dni tygodnia w liczbach (tylko przegląd tygodnia). */
   days?: ReviewDay[];
