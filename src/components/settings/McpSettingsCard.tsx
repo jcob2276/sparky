@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Plug } from 'lucide-react';
-import { invokeEdge } from '../../lib/supabase';
+import { getEdgeFunctionUrl, invokeEdge } from '../../lib/supabase';
 import { notify } from '../../lib/notify';
 import Button from '../ui/Button';
 import SettingsSection from './SettingsSection';
 
 const functionName = 'vanguard-mcp-server';
-const endpoint = `${String(import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')}/functions/v1/${functionName}`;
+const endpoint = getEdgeFunctionUrl(functionName);
 
 export default function McpSettingsCard() {
   const [checking, setChecking] = useState(false);

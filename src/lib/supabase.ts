@@ -5,6 +5,10 @@ import type { EdgeFunctionResponses } from './edgeTypes';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
+export function getEdgeFunctionUrl(functionName: string): string {
+  return `${String(supabaseUrl ?? '').replace(/\/$/, '')}/functions/v1/${functionName}`;
+}
+
 const resilientFetch: typeof fetch = async (input, init) => {
   try {
     return await fetch(input, init);
