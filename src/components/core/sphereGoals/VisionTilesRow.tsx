@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Check } from 'lucide-react';
 import type { VisionBoardItemRow } from '../../../lib/dreamsApi';
 import zyciePhoto from '../../../assets/vision/zycie.webp';
 import deepworkPhoto from '../../../assets/vision/deepwork.webp';
@@ -13,13 +14,14 @@ interface Tile {
   title: string;
   /** Pionowe zdjęcia sylwetki pokazujemy w całości, bez przycinania. */
   contain?: boolean;
+  completed?: boolean;
 }
 
 /** Domyślne zdjęcia „po co”, dopóki w tablicy wizji (`vision_board_items`) nie ma własnych. */
 const DEFAULT_TILES: Tile[] = [
   { id: 'zycie', src: zyciePhoto, title: 'Życie' },
-  { id: 'deepwork', src: deepworkPhoto, title: 'Deep work' },
-  { id: 'praca', src: pracaPhoto, title: 'Praca' },
+  { id: 'deepwork', src: deepworkPhoto, title: 'Deep work', completed: true },
+  { id: 'praca', src: pracaPhoto, title: 'Praca', completed: true },
   { id: 'cel', src: girlGoal, title: 'Cel', contain: true },
 ];
 
@@ -61,6 +63,15 @@ export function VisionTilesRow({ items }: { items: VisionBoardItemRow[] }) {
               className={`absolute inset-0 h-full w-full ${tile.contain ? 'object-contain' : 'object-cover'}`}
               draggable={false}
             />
+            {tile.completed && (
+              <>
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] bg-success/10 ring-1 ring-inset ring-success/50" />
+                <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-surface-solid text-success shadow-sm">
+                  <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+                  <span className="sr-only">{tile.title}: ukończone</span>
+                </span>
+              </>
+            )}
           </div>
         ))}
       </div>
