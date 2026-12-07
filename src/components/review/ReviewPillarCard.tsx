@@ -1,6 +1,7 @@
 import { Dumbbell, Minus, Sparkles, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { Pressable } from '../ui/ControlPrimitives';
 import { averageScore, type GoalStatus, type Pillar, type ReviewContext } from '../../lib/goal/reviewCycle.data';
+import type { DueReview } from '../../lib/goal/reviewCycle';
 import { tasksByPillar } from '../../lib/goal/reviewWeekInsights';
 import ReviewGoalStatus from './ReviewGoalStatus';
 import { TaskChips } from './ReviewSprintGoals';
@@ -52,6 +53,7 @@ export default function ReviewPillarCard({
   pillar,
   label,
   position,
+  reviewKind,
   context,
   score,
   status,
@@ -62,6 +64,7 @@ export default function ReviewPillarCard({
   label: string;
   /** „1/3”: który to filar z trzech. */
   position: string;
+  reviewKind: DueReview['kind'];
   context: ReviewContext | undefined;
   score: number | undefined;
   status: GoalStatus | undefined;
@@ -69,6 +72,7 @@ export default function ReviewPillarCard({
   onStatus: (status: GoalStatus) => void;
 }) {
   const Icon = PILLAR_ICONS[pillar];
+  const period = { week: 'tydzień', month: 'miesiąc', sprint: 'sprint' }[reviewKind];
   const sprintGoal = context?.sprintGoals?.goals[pillar];
   const previous = context?.previousGoals?.[pillar];
   const average = context ? averageScore(context.weekScores, pillar) : null;
@@ -97,21 +101,21 @@ export default function ReviewPillarCard({
       )}
 
       <div className="space-y-2 rounded-xl border border-border-custom bg-surface p-3 shadow-sm">
-        <span className="block text-2xs font-bold text-text-muted">Cel, który miałeś</span>
+        <span className="block text-2xs font-bold text-text-muted">Cel na zamykany {period}</span>
         {previous ? (
           <>
             <p className="text-sm leading-snug text-text-primary">{previous}</p>
             <ReviewGoalStatus value={status} onChange={onStatus} />
           </>
         ) : (
-          <p className="text-xs italic text-text-muted">Na ten tydzień nie ustawiłeś celu dla tego filaru.</p>
+          <p className="text-xs italic text-text-muted">{context ? `Brak zapisanego celu dla tego filaru na zamykany ${period}.` : 'Cel dla tego filaru jest niedostępny.'}</p>
         )}
       </div>
 
       {tasks && (
         <div className="space-y-1.5">
-          <span className="block text-2xs font-bold text-text-muted">Zadania tego tygodnia</span>
-          <TaskChips tasks={tasks} empty="Żadne zadanie w tym tygodniu nie pracowało na ten filar." />
+          <span className="block text-2xs font-bold text-text-muted">Zadania w zamykanym okresie</span>
+          <TaskChips tasks={tasks} empty="Brak zadań powiązanych z tym filarem w zamykanym okresie." />
         </div>
       )}
 

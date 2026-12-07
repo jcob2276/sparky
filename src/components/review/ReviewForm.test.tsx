@@ -110,6 +110,13 @@ describe('ReviewForm', () => {
     expect(screen.getByText('1. Lustro')).toHaveAttribute('aria-current', 'step');
   });
 
+  it('rozróżnia brak celu miesięcznego od celu tygodniowego', () => {
+    renderForm({ due: { ...due, kind: 'month' }, context: { previousGoals: null, weekScores: [] } });
+    next();
+    expect(screen.getByText('Cel na zamykany miesiąc')).toBeInTheDocument();
+    expect(screen.getByText('Brak zapisanego celu dla tego filaru na zamykany miesiąc.')).toBeInTheDocument();
+  });
+
   it('miesiąc bez danych pokazuje krótkie wprowadzenie zamiast pustej strony', () => {
     renderForm({ due: { ...due, kind: 'month' }, context: { previousGoals: null, weekScores: [] } });
     expect(screen.getByText(/Zamykasz: Tydzień 2 listopada/)).toBeInTheDocument();

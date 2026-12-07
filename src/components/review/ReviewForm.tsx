@@ -124,6 +124,7 @@ export default function ReviewForm({
           pillar={pillar.key}
           label={pillar.label}
           position={`${page}/${PILLARS.length}`}
+          reviewKind={due.kind}
           context={context}
           score={scores[pillar.key]}
           status={goalStatuses[pillar.key]}
