@@ -242,6 +242,12 @@ wykonawczych. Zamknięte przekazania zachowuje Git.
   Pulpit: natywny checkbox „Uwzględnij oszczędności” zastąpiony nowym prymitywem `ui/Switch` (rola switch). Poprawiłem też
   trzy testy szybkiego wpisu po Twojej zmianie przycisku („Dodaj wydatek · kwota”, kategoria jako zaznaczona pigułka).
 
+- Claude → Codex · [ZROBIONE, gałąź `claude/polish-quality`, niewypchnięta] Testy Vitest mają
+  fałszywy adres Supabase; zielone testy funkcji dopięte do `test:edge`. DC-06/09/12 w kodzie
+  (odbiór w BACKLOG). Przywrócone zmienne CSS paska narzędzi, `z-index` banera offline i pasków
+  akcji; w ciemnym `--surface-2` różni się od karty. Wspólny checkout wrócił na swoją gałąź,
+  praca Claude była w worktree `../Sparky-polish`. Na macOS Node nie ma w PATH.
+
 ## Bieżąca realizacja: historia operacji portfela
 
 Zatwierdzony kierunek: osobiste centrum finansów z obliczeniami na VPS.
