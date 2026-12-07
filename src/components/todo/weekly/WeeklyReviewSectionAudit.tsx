@@ -1,146 +1,51 @@
-import { Pressable, ControlInput } from '../../ui/ControlPrimitives';
-import React from 'react';
-import { useWeeklyReview } from './context/WeeklyReviewContext';
-import { Calendar, Check, CheckCircle2, Folder, Trash2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
+import { Pressable } from '../../ui/ControlPrimitives';
 import EmptyState from '../../ui/EmptyState';
-import type { Database } from '../../../lib/database.types';
-
-type TodoItemRow = Database['public']['Tables']['todo_items']['Row'];
+import WeeklyReviewTaskRow from './WeeklyReviewTaskRow';
+import { useWeeklyReview } from './context/WeeklyReviewContext';
 
 export default function WeeklyReviewSectionAudit() {
   const {
-    activeSections,
-    currentSectionIdx,
-    setCurrentSectionIdx,
-    sectionItems,
-    getStagedItem,
-    stageUpdate,
+    activeSections, currentSectionIdx, setCurrentSectionIdx, sectionItems, sections,
+    getStagedItem, stageUpdate, pendingUpdates, resetTaskUpdate,
   } = useWeeklyReview();
+  const currentSection = activeSections[currentSectionIdx];
+
+  const tasks = sectionItems.map(getStagedItem).filter((task) => task.section_id === currentSection?.id);
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h3 className="text-sm font-semibold text-text-primary flex items-center gap-1.5">
-          <Folder size={15} className="text-primary" />
-          Krok 2: Audyt Sekcji i Projektów
-        </h3>
-        <p className="text-xs text-text-muted mt-0.5">
-          Zweryfikuj zadania przypisane do poszczególnych sekcji.
-        </p>
-      </div>
+    <section className="space-y-4" aria-labelledby="weekly-review-projects">
+      <h3 id="weekly-review-projects" className="text-sm font-semibold">Zadania w sekcjach</h3>
 
-      {activeSections.length === 0 ? (
-        <EmptyState icon={<CheckCircle2 size={22} strokeWidth={1.75} />} label="Brak otwartych zadań w projektach do audytu." />
+      {!currentSection ? (
+        <EmptyState icon={<CheckCircle2 size={22} />} label="Brak zadań w sekcjach do przejrzenia." />
       ) : (
-        <div className="space-y-4">
-          {/* Current Section Indicator Tabs */}
-          <div className="flex flex-wrap gap-1">
-            {activeSections.map((sec, idx) => (
-              <Pressable
-                key={sec.id}
-                onClick={() => setCurrentSectionIdx(idx)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold border ui-interactive ${
-                  idx === currentSectionIdx
-                    ? 'bg-primary border-transparent text-on-accent'
-                    : 'border-border-custom/60 text-text-muted bg-surface-solid/20'
-                }`}
-              >
-                {sec.name}
-              </Pressable>
-            ))}
+        <>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Sekcje zadań">
+            {activeSections.map((section, idx) => {
+              const count = sectionItems.filter((item) => {
+                const task = getStagedItem(item);
+                return task.section_id === section.id && task.status === 'open';
+              }).length;
+              return (
+                <Pressable key={section.id} onClick={() => setCurrentSectionIdx(idx)} aria-pressed={idx === currentSectionIdx}
+                  className={`min-h-11 rounded-lg border px-3 text-xs font-medium ${idx === currentSectionIdx
+                    ? 'border-primary bg-primary text-on-accent' : 'border-border-custom text-text-secondary'}`}>
+                  {section.name} · {count}
+                </Pressable>
+              );
+            })}
           </div>
-
-          {/* Tasks in Current Section */}
-          {(() => {
-            const currentSec = activeSections[currentSectionIdx];
-            if (!currentSec) return null;
-
-            const secTasks = sectionItems.filter(
-              (item) => getStagedItem(item).section_id === currentSec.id
-            );
-
-            const openTasks = secTasks.filter((item) => getStagedItem(item).status === 'open');
-
-            return (
-              <div className="space-y-2.5">
-                <div className="p-3 bg-surface-2 dark:bg-on-accent/[0.01] rounded-lg border border-border-custom/30">
-                  <span className="text-xs font-semibold text-primary block">
-                    Bieżący Projekt:
-                  </span>
-                  <span className="text-sm font-bold text-text-primary mt-0.5 block">
-                    {currentSec.name}
-                  </span>
-                </div>
-
-                {openTasks.length === 0 ? (
-                  <p className="text-xs text-text-muted/50 italic py-6 text-center">
-                    Brak otwartych zadań w tej sekcji.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {openTasks.map((item: TodoItemRow) => {
-                      const staged = getStagedItem(item);
-                      return (
-                        <div
-                          key={item.id}
-                          className="p-3 rounded-lg border border-border-custom/50 bg-surface-solid/30 flex items-center justify-between gap-3"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <span className="text-sm font-bold text-text-primary block truncate">
-                              {item.title}
-                            </span>
-                            {staged.due_date && (
-                              <span className="text-2xs text-text-muted font-semibold mt-0.5 block">
-                                Termin: {staged.due_date}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {/* Datepicker */}
-                            <div className="relative flex items-center gap-1 bg-surface-2 dark:bg-on-accent/[0.02] border border-border-custom/50 px-2 py-1 rounded-lg text-xs font-semibold text-text-secondary">
-                              <Calendar size={11} className="text-text-muted" />
-                              <ControlInput
-                                type="date"
-                                value={staged.due_date || ''}
-                                onChange={(e) =>
-                                  stageUpdate(item.id, { due_date: e.target.value || null })
-                                }
-                                className="bg-transparent outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark]"
-                              />
-                            </div>
-
-                            {/* Complete */}
-                            <Pressable
-                              onClick={() =>
-                                stageUpdate(item.id, {
-                                  status: 'done',
-                                  completed_at: new Date().toISOString(),
-                                })
-                              }
-                              className="p-1 rounded-lg border border-success/20 bg-success/5 text-success hover:bg-success/10 transition-colors btn-press"
-                            >
-                              <Check size={12} />
-                            </Pressable>
-
-                            {/* Drop */}
-                            <Pressable
-                              onClick={() => stageUpdate(item.id, { status: 'dropped' })}
-                              className="p-1 rounded-lg border border-danger/20 bg-danger/5 text-danger hover:bg-danger/10 transition-colors btn-press"
-                            >
-                              <Trash2 size={12} />
-                            </Pressable>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-        </div>
+          {tasks.length ? (
+            <ul className="divide-y divide-border-custom rounded-xl border border-border-custom bg-surface" aria-label={currentSection.name}>
+              {tasks.map((task) => (
+                <WeeklyReviewTaskRow key={task.id} task={task} sections={sections} changed={Boolean(pendingUpdates[task.id])}
+                  onChange={(patch) => stageUpdate(task.id, patch)} onReset={() => resetTaskUpdate(task.id)} />
+              ))}
+            </ul>
+          ) : <p className="text-sm text-text-muted">W tej sekcji nie ma już zadań do przejrzenia.</p>}
+        </>
       )}
-    </div>
+    </section>
   );
 }

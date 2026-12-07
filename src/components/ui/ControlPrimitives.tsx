@@ -67,8 +67,8 @@ function collectOptions(children: ReactNode): SelectOption[] {
  * Select w stylu aplikacji: zamiast natywnego okna systemowego otwiera arkusz wewnątrz aplikacji.
  * Natywny <select> zostaje w DOM (ukryty wizualnie) jako źródło wartości, formularzy i testów.
  */
-export const ControlSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
-  ({ className = '', children, value, defaultValue, disabled, multiple, ...props }, ref) => {
+export const ControlSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & { native?: boolean }>(
+  ({ className = '', children, value, defaultValue, disabled, multiple, native, ...props }, ref) => {
     const [open, setOpen] = useState(false);
     const [internal, setInternal] = useState(defaultValue === undefined ? undefined : String(defaultValue));
     const nativeRef = useRef<HTMLSelectElement | null>(null);
@@ -81,8 +81,8 @@ export const ControlSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<
     const current = value !== undefined ? String(value) : (internal ?? options[0]?.value ?? '');
     const currentLabel = options.find((option) => option.value === current)?.label ?? '';
 
-    if (multiple) {
-      return <select ref={ref} data-ui="control-select" multiple disabled={disabled} value={value} defaultValue={defaultValue} className={`ui-control ${CONTROL_MOTION} font-inherit text-inherit outline-none ${className}`} {...props}>{children}</select>;
+    if (multiple || native) {
+      return <select ref={ref} data-ui="control-select" multiple={multiple} disabled={disabled} value={value} defaultValue={defaultValue} className={`ui-control ${CONTROL_MOTION} font-inherit text-inherit outline-none ${className}`} {...props}>{children}</select>;
     }
 
     const pick = (next: string) => {

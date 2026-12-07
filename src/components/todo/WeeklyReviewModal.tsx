@@ -3,13 +3,15 @@ import { notify } from '../../lib/notify';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { format, parseISO, startOfWeek } from 'date-fns';
-import { getTodayWarsaw, shiftDateStr } from '../../lib/date';
-import { supabase } from '../../lib/supabase';
-import { listTodoSections, listTodoItems, updateTodoItem, logTaskReviewCompleted, TodoItemRow, TodoItemUpdate, TodoSectionRow } from '../../lib/todo/todo';
+import { formatLongDateWarsaw, formatWeekdayWarsaw, getTodayWarsaw, shiftDateStr } from '../../lib/date';
+import { listTodoSections, listTodoItems, logTaskReviewCompleted, type TodoItemRow, type TodoItemUpdate, type TodoSectionRow } from '../../lib/todo/todo';
 import { listRecentStreamEntries, updateStreamEntryContent, deleteStreamEntry, type StreamEntry } from '../../lib/behavior/streamReview';
 import { listWeeklyPredictions, resolveCustomPrediction, createCustomPrediction, type Prediction } from '../../lib/predictionsApi';
 import Skeleton from '../ui/Skeleton';
 import Modal from '../ui/Modal';
+import { useQueryClient } from '@tanstack/react-query';
+import { goalSpineKeys, todoKeys } from '../../lib/queryKeys';
+import { fetchTaskReviewRecap, saveTaskReviewChanges } from '../../lib/todo/weeklyTaskReview';
 import { useUserId } from '../../store/useStore';
 
 import { WeeklyReviewContext, WeeklyReviewContextType, type WeeklyAiRecap } from './weekly/context/WeeklyReviewContext';
@@ -31,21 +33,21 @@ interface Props {
 export default function WeeklyReviewModal({ onClose, onFinished, aboveFullscreen = false }: Props) {
   const userId = useUserId();
   const today = getTodayWarsaw();
+  const queryClient = useQueryClient();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
 
   const [sections, setSections] = useState<TodoSectionRow[]>([]);
-  const [inboxItems, setInboxItems] = useState<TodoItemRow[]>([]);
-  const [sectionItems, setSectionItems] = useState<TodoItemRow[]>([]);
+  const [items, setItems] = useState<TodoItemRow[]>([]);
 
   const [streamEntries, setStreamEntries] = useState<StreamEntry[]>([]);
   const [editingStreamId, setEditingStreamId] = useState<string | null>(null);
   const [editingStreamText, setEditingStreamText] = useState('');
 
   const [pendingUpdates, setPendingUpdates] = useState<Record<string, TodoItemUpdate>>({});
-  const [currentSectionIdx, setCurrentSectionIdx] = useState(0);
+  const [selectedSectionId, setSelectedSectionId] = useState<string>();
 
   const [weeklyNote, setWeeklyNote] = useState('');
   const [aiRecap, setAiRecap] = useState<WeeklyAiRecap>(null);
@@ -64,21 +66,12 @@ export default function WeeklyReviewModal({ onClose, onFinished, aboveFullscreen
         setSections(secData);
 
         const allItems = (await listTodoItems(userId)).filter((item) => item.status === 'open');
-        setInboxItems(allItems.filter((item) => !item.section_id));
-        setSectionItems(allItems.filter((item) => !!item.section_id));
+        setItems(allItems);
 
         setStreamEntries(await listRecentStreamEntries(userId));
 
         const weekStart = format(startOfWeek(parseISO(today), { weekStartsOn: 1 }), 'yyyy-MM-dd');
-        const { data: review } = await supabase
-          .from('weekly_reviews')
-          .select('ai_recap')
-          .eq('user_id', userId)
-          .eq('week_start', weekStart)
-          .maybeSingle();
-        if (review?.ai_recap) {
-          setAiRecap(review.ai_recap as WeeklyAiRecap);
-        }
+        setAiRecap(await fetchTaskReviewRecap(userId, weekStart) as WeeklyAiRecap);
 
         const preds = await listWeeklyPredictions(userId, weekStart);
         setPredictions(preds);
@@ -95,15 +88,16 @@ export default function WeeklyReviewModal({ onClose, onFinished, aboveFullscreen
     }));
   };
 
-  const getStagedItem = (item: TodoItemRow): TodoItemRow => {
-    const patch = pendingUpdates[item.id] || {};
-    return { ...item, ...patch };
-  };
+  const resetTaskUpdate = (itemId: string) => setPendingUpdates(({ [itemId]: _discarded, ...rest }) => rest);
 
-  const activeSections = sections.filter((sec) => {
-    const items = sectionItems.filter((item) => getStagedItem(item).section_id === sec.id);
-    return items.some((item) => getStagedItem(item).status === 'open');
-  });
+  const getStagedItem = (item: TodoItemRow): TodoItemRow => ({ ...item, ...pendingUpdates[item.id] });
+  const activeSectionIds = new Set(items.flatMap((item) => [item.section_id, getStagedItem(item).section_id]));
+  const activeSections = sections.filter(({ id }) => activeSectionIds.has(id));
+  const currentSectionIdx = Math.max(0, activeSections.findIndex(({ id }) => id === selectedSectionId));
+  const setCurrentSectionIdx = (idx: number) => setSelectedSectionId(activeSections[idx]?.id);
+  const knownSections = new Set(sections.map(({ id }) => id));
+  const isInbox = (id: string | null) => !id || !knownSections.has(id);
+  const inboxItems = items.filter((item) => isInbox(item.section_id) || isInbox(getStagedItem(item).section_id));
 
   const startEditStream = (entry: StreamEntry) => {
     setEditingStreamId(entry.id);
@@ -160,12 +154,14 @@ export default function WeeklyReviewModal({ onClose, onFinished, aboveFullscreen
   };
 
   const handleFinishReview = async () => {
-    if (!userId) return;
+    if (!userId || saving) return;
     setSaving(true);
     try {
-      await Promise.all(
-        Object.entries(pendingUpdates).map(([id, patch]) => updateTodoItem(id, patch))
-      );
+      await saveTaskReviewChanges(items, pendingUpdates);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: todoKeys.all }),
+        queryClient.invalidateQueries({ queryKey: goalSpineKeys.all }),
+      ]);
 
       await logTaskReviewCompleted(userId, weeklyNote.trim());
 
@@ -179,7 +175,7 @@ export default function WeeklyReviewModal({ onClose, onFinished, aboveFullscreen
 
       if (onFinished) onFinished();
       setStep(6);
-    } catch (err: unknown) { notify('Nie udało się zapisać i zakończyć podsumowania.', 'error'); console.warn('[WeeklyReviewModal] Failed to finish review:', err); } finally {
+    } catch (err: unknown) { notify(err instanceof Error ? err.message : 'Nie udało się zapisać przeglądu.', 'error'); console.warn('[WeeklyReviewModal] Failed to finish review:', err); } finally {
       setSaving(false);
     }
   };
@@ -203,11 +199,8 @@ export default function WeeklyReviewModal({ onClose, onFinished, aboveFullscreen
     step,
     setStep,
     sections,
-    setSections,
     inboxItems,
-    setInboxItems,
-    sectionItems,
-    setSectionItems,
+    sectionItems: items,
     streamEntries,
     setStreamEntries,
     editingStreamId,
@@ -230,6 +223,7 @@ export default function WeeklyReviewModal({ onClose, onFinished, aboveFullscreen
     stagedPredictions,
     setStagedPredictions,
     stageUpdate,
+    resetTaskUpdate,
     getStagedItem,
     activeSections,
     startEditStream,
@@ -256,11 +250,11 @@ export default function WeeklyReviewModal({ onClose, onFinished, aboveFullscreen
           <div>
             <h2 className="text-base font-semibold text-text-primary">Tygodniowy Przegląd Zadań</h2>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="text-xs font-semibold text-text-muted">Niedziela, {today}</span>
+              <span className="text-xs font-semibold text-text-muted">{formatWeekdayWarsaw(today)}, {formatLongDateWarsaw(today)}</span>
               {step < 6 && <span className="text-2xs font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">Krok {step} z 5</span>}
             </div>
           </div>
-          <Button onClick={onClose} variant="ghost" icon={<X size={18} />} className="p-1.5" />
+          <Button onClick={onClose} aria-label="Zamknij przegląd" disabled={saving} variant="ghost" icon={<X size={18} />} className="p-1.5" />
         </div>
 
         {step < 6 && (
@@ -273,7 +267,7 @@ export default function WeeklyReviewModal({ onClose, onFinished, aboveFullscreen
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
           {step === 1 && <WeeklyReviewInboxTriage />}
           {step === 2 && <WeeklyReviewSectionAudit />}
           {step === 3 && <WeeklyReviewStreamReview />}

@@ -15,6 +15,7 @@ export default function WeeklyReviewFooter({ onClose }: WeeklyReviewFooterProps)
     setCurrentSectionIdx,
     activeSections,
     saving,
+    pendingUpdates,
     handleFinishReview,
   } = useWeeklyReview();
 
@@ -34,11 +35,16 @@ export default function WeeklyReviewFooter({ onClose }: WeeklyReviewFooterProps)
             }
           }}
           variant="outline"
+          disabled={saving}
           size="sm"
           icon={<ChevronLeft size={16} />}
         >
           Wróć
         </Button>
+      )}
+
+      {step < 6 && Object.keys(pendingUpdates).length > 0 && (
+        <span className="px-2 text-xs text-text-muted" role="status">Zmiany: {Object.keys(pendingUpdates).length} · zapis na końcu</span>
       )}
 
       {step === 1 && (
@@ -67,7 +73,7 @@ export default function WeeklyReviewFooter({ onClose }: WeeklyReviewFooterProps)
           iconPosition="right"
           className="ml-auto"
         >
-          {currentSectionIdx < activeSections.length - 1 ? 'Następna Sekcja' : 'Dalej'}
+          {currentSectionIdx < activeSections.length - 1 ? 'Następna sekcja' : 'Dalej'}
         </Button>
       )}
 

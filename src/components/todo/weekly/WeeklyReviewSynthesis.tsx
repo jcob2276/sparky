@@ -2,6 +2,7 @@ import { Pressable, ControlInput, ControlTextarea } from '../../ui/ControlPrimit
 import React from 'react';
 import { useWeeklyReview } from './context/WeeklyReviewContext';
 import { Sparkles, Trash2 } from 'lucide-react';
+import WeeklyReviewTaskChanges from './WeeklyReviewTaskChanges';
 
 export default function WeeklyReviewSynthesis() {
   const {
@@ -27,6 +28,8 @@ export default function WeeklyReviewSynthesis() {
           Podsumuj krótko ten tydzień. Jakie są Twoje najważniejsze lekcje i skupienie na kolejny tydzień?
         </p>
       </div>
+
+      <WeeklyReviewTaskChanges />
 
       {aiRecap?.phase1?.narrative && (
         <div className="bg-primary/50 dark:bg-primary/20 border border-primary dark:border-primary/40 rounded-lg p-3.5 space-y-2.5">

@@ -15,11 +15,8 @@ export interface WeeklyReviewContextType {
   step: number;
   setStep: (step: 1 | 2 | 3 | 4 | 5 | 6) => void;
   sections: TodoSectionRow[];
-  setSections: React.Dispatch<React.SetStateAction<TodoSectionRow[]>>;
   inboxItems: TodoItemRow[];
-  setInboxItems: React.Dispatch<React.SetStateAction<TodoItemRow[]>>;
   sectionItems: TodoItemRow[];
-  setSectionItems: React.Dispatch<React.SetStateAction<TodoItemRow[]>>;
   streamEntries: StreamEntry[];
   setStreamEntries: React.Dispatch<React.SetStateAction<StreamEntry[]>>;
   editingStreamId: string | null;
@@ -42,6 +39,7 @@ export interface WeeklyReviewContextType {
   stagedPredictions: { metric: string; value: number }[];
   setStagedPredictions: React.Dispatch<React.SetStateAction<{ metric: string; value: number }[]>>;
   stageUpdate: (itemId: string, patch: TodoItemUpdate) => void;
+  resetTaskUpdate: (itemId: string) => void;
   getStagedItem: (item: TodoItemRow) => TodoItemRow;
   activeSections: TodoSectionRow[];
   startEditStream: (entry: StreamEntry) => void;
