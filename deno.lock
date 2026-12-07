@@ -17,6 +17,7 @@
     "npm:@electric-sql/pglite@~0.3.14": "0.3.16",
     "npm:@eslint/js@^10.0.1": "10.0.1_eslint@10.5.0",
     "npm:@mediapipe/tasks-vision@~0.10.35": "0.10.35",
+    "npm:@modelcontextprotocol/server@2.4.0": "2.4.0",
     "npm:@supabase/supabase-js@^2.105.1": "2.108.2",
     "npm:@tailwindcss/postcss@^4.2.4": "4.3.1",
     "npm:@tanstack/react-query@^5.101.2": "5.104.1_react@19.2.7",
@@ -62,6 +63,7 @@
     "npm:vitest@^4.1.9": "4.1.9_happy-dom@20.14.5_vite@8.0.16",
     "npm:web-push@3.6.7": "3.6.7",
     "npm:zod@*": "4.4.3",
+    "npm:zod@4.4.3": "4.4.3",
     "npm:zustand@^5.0.13": "5.0.14_@types+react@19.2.17_react@19.2.7"
   },
   "jsr": {
@@ -1254,6 +1256,19 @@
     },
     "@mediapipe/tasks-vision@0.10.35": {
       "integrity": "sha512-HOvadwVRE6JC+45nyYhmnywnr5h/J8KZvOeUNVOG9q/0875pZgItznFB9bRTvLc264YSJqiZ1NsIpCStJw/egg=="
+    },
+    "@modelcontextprotocol/core@2.4.0": {
+      "integrity": "sha512-z8QBKqdfXLPzkLQuG4xp8hrVEMm1PZ1IgxMN2sMbJiFiAKOWXnAzogXn2W4aqIBlP1ea6U5yiqVquvUNM1Cj6Q==",
+      "dependencies": [
+        "zod"
+      ]
+    },
+    "@modelcontextprotocol/server@2.4.0": {
+      "integrity": "sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q==",
+      "dependencies": [
+        "@modelcontextprotocol/core",
+        "zod"
+      ]
     },
     "@napi-rs/canvas-android-arm64@0.1.100": {
       "integrity": "sha512-hjhCKhntPv9+t4ckHymdx0phYNcVW+GKQR6Lzw2zE+pOVjOplSmtx9nNNknTjbEDLcuLZqA1y8ufKg1XfgftzQ==",

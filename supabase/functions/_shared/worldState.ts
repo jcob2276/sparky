@@ -58,7 +58,8 @@ export async function fetchWorldState(
   userId: string,
   dateStr?: string,
   nowMsOverride?: number,
-  forceRefresh?: boolean
+  forceRefresh?: boolean,
+  writeCache = true,
 ): Promise<WorldState> {
   const date = dateStr || getWarsawDateString();
   const nowMs = nowMsOverride || Date.now();
@@ -259,7 +260,7 @@ export async function fetchWorldState(
   };
 
   // Write-through caching: save the compiled state to the cache table
-  await saveWorldState(supabase, userId, date, state);
+  if (writeCache) await saveWorldState(supabase, userId, date, state);
 
   return state;
 }

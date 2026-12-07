@@ -113,6 +113,27 @@ nigdy w `VITE_*` ani repozytorium.
 i embeddingi runtime używają Gemini. Dobór modeli i wyjątki: [AGENTS](./AGENTS.md).
 Klucze serwisowe są alternatywami obsługiwanymi przez kernel.
 
+## MCP Sparky
+
+Po wdrożeniu użyj adresu
+`https://<project-ref>.supabase.co/functions/v1/vanguard-mcp-server`
+z transportem Streamable HTTP. Klient wysyła nagłówek
+`Authorization: Bearer <wartość MCP_SERVER_SECRET>`.
+Przechowuj token w magazynie sekretów klienta lub jego zmiennej środowiskowej.
+
+- `get_world_state` odczytuje dzienny stan Sparky wraz ze źródłami i świeżością danych.
+- `get_calendar_agenda` odczytuje zapisane wydarzenia Google Calendar. Opcjonalne
+  `include_titles: true` dołącza tytuły. Pusty wynik nie potwierdza dostępności w Google.
+- Data domyślnie oznacza bieżący dzień w strefie `Europe/Warsaw`.
+- Klient uruchomiony bezpośrednio w przeglądarce wymaga wpisania swojego origin
+  do `ALLOWED_ORIGINS`. Klienci serwerowi wysyłają żądania bez nagłówka `Origin`.
+
+Lokalny test protokołu, bez łączenia się z danymi użytkownika:
+
+```bash
+deno test --node-modules-dir=none --import-map=supabase/functions/import_map.json supabase/functions/vanguard-mcp-server/server_test.ts
+```
+
 ## Rozwój i kontrole
 
 ```bash
