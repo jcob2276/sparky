@@ -5518,6 +5518,85 @@ export type Database = {
         }
         Relationships: []
       }
+      sparky_mcp_access_tokens: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          label: string
+          revoked_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          label: string
+          revoked_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          label?: string
+          revoked_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sparky_mcp_task_requests: {
+        Row: {
+          created_at: string
+          due_date: string | null
+          id: string
+          notes: string | null
+          request_id: string
+          resolved_at: string | null
+          status: string
+          task_id: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          request_id: string
+          resolved_at?: string | null
+          status?: string
+          task_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          request_id?: string
+          resolved_at?: string | null
+          status?: string
+          task_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sparky_mcp_task_requests_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "todo_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sprint_goals: {
         Row: {
           created_at: string | null
@@ -9071,6 +9150,10 @@ export type Database = {
           kind: string
           sim: number
         }[]
+      }
+      resolve_sparky_mcp_task: {
+        Args: { p_decision: string; p_id: string; p_user_id: string }
+        Returns: Json
       }
       restore_core_memory_revision: {
         Args: {

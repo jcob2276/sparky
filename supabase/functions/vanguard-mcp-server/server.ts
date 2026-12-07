@@ -7,9 +7,28 @@ import { z } from "npm:zod@4.4.3";
 
 type ToolData = Record<string, unknown>;
 
+const taskProposalInput = z.strictObject({
+  request_id: z.uuid().describe(
+    "Stable UUID for this proposal. Reuse it for retries.",
+  ),
+  title: z.string().trim().min(1).max(200),
+  notes: z.string().trim().max(2000).optional(),
+  due_date: z.iso.date().optional().describe("Optional date in Europe/Warsaw."),
+});
+
+export type TaskProposalInput = z.infer<typeof taskProposalInput>;
+
 interface SparkyMcpOptions {
   secret: () => string | undefined;
   ownerSession?: (request: Request) => Promise<boolean>;
+  activeAccessToken?: (token: string) => Promise<boolean>;
+  manageAccessTokens?: (request: Request) => Promise<Response>;
+  tasks?: {
+    open: () => Promise<ToolData>;
+    propose: (input: TaskProposalInput) => Promise<ToolData>;
+    get: (id: string) => Promise<ToolData>;
+    manage: (request: Request) => Promise<Response>;
+  };
   allowedOrigins: () => string[];
   today: () => string;
   worldState: (date: string) => Promise<ToolData>;
@@ -38,14 +57,14 @@ async function runTool(read: () => Promise<ToolData>) {
     return result(await read());
   } catch (error) {
     console.error(
-      "[sparky-mcp] Read failed:",
+      "[sparky-mcp] Tool failed:",
       error instanceof Error ? error.name : "Unknown",
     );
     return {
       isError: true,
       content: [{
         type: "text" as const,
-        text: "Sparky could not read this data. Try again later.",
+        text: "Sparky could not complete this tool call. Try again later.",
       }],
     };
   }
@@ -97,6 +116,27 @@ export function createSparkyMcp(options: SparkyMcpOptions) {
         ),
     );
 
+    const tasks = options.tasks;
+    if (tasks) {
+      server.registerTool("list_open_tasks", {
+        description: "Read the owner’s open Sparky tasks, ordered by due date.",
+        inputSchema: z.strictObject({}),
+        annotations: readOnly,
+      }, () => runTool(tasks.open));
+      server.registerTool("propose_task", {
+        description:
+          "Queue a proposed task for owner approval in Sparky Settings. Task creation occurs only after approval. Reuse request_id when retrying.",
+        inputSchema: taskProposalInput,
+        annotations: { ...readOnly, readOnlyHint: false },
+      }, (input) => runTool(() => tasks.propose(input)));
+      server.registerTool("get_task_proposal", {
+        description:
+          "Check whether a proposed task is pending, approved, or denied. An approved proposal includes its created Sparky task ID.",
+        inputSchema: z.strictObject({ id: z.uuid() }),
+        annotations: readOnly,
+      }, ({ id }) => runTool(() => tasks.get(id)));
+    }
+
     return server;
   }, { legacy: "stateless", maxRequestBodySize: 64 * 1024 });
 
@@ -111,7 +151,7 @@ export function createSparkyMcp(options: SparkyMcpOptions) {
     }
     if (origin) headers.set("Access-Control-Allow-Origin", origin);
     if (request.method === "OPTIONS") {
-      headers.set("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
+      headers.set("Access-Control-Allow-Methods", "POST, GET, DELETE, OPTIONS");
       headers.set(
         "Access-Control-Allow-Headers",
         "Authorization, Content-Type, apikey, x-client-info, MCP-Protocol-Version, MCP-Method, MCP-Name",
@@ -119,22 +159,58 @@ export function createSparkyMcp(options: SparkyMcpOptions) {
       return new Response(null, { status: 204, headers });
     }
 
-    const secret = options.secret();
-    const authorization = request.headers.get("Authorization") ?? "";
-    const sharedSecretAuthorized = Boolean(
-      secret && tokenMatches(authorization, secret),
-    );
-    const ownerAuthorized = !sharedSecretAuthorized &&
-      /^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(
-        authorization,
-      ) &&
-      await options.ownerSession?.(request);
-    if (!sharedSecretAuthorized && !ownerAuthorized) {
+    function unauthorized() {
       headers.set("WWW-Authenticate", 'Bearer realm="Sparky"');
       return Response.json({ error: "Unauthorized" }, { status: 401, headers });
     }
 
+    function withHeaders(response: Response) {
+      const responseHeaders = new Headers(response.headers);
+      for (const [key, value] of headers) responseHeaders.set(key, value);
+      return new Response(response.body, {
+        status: response.status,
+        headers: responseHeaders,
+      });
+    }
+
     try {
+      const secret = options.secret();
+      const authorization = request.headers.get("Authorization") ?? "";
+      const path = new URL(request.url).pathname;
+      const isTokenManagement = path.endsWith("/tokens");
+      const isProposalManagement = path.endsWith("/proposals");
+      const isManagement = isTokenManagement || isProposalManagement;
+      const manage = isTokenManagement
+        ? options.manageAccessTokens
+        : options.tasks?.manage;
+      const sharedSecretAuthorized = Boolean(
+        secret && tokenMatches(authorization, secret),
+      );
+      const ownerAuthorized = (isManagement || !sharedSecretAuthorized) &&
+        /^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(
+          authorization,
+        ) &&
+        await options.ownerSession?.(request);
+
+      if (isManagement) {
+        if (!ownerAuthorized || !manage) {
+          return unauthorized();
+        }
+        if (Number(request.headers.get("Content-Length")) > 2_048) {
+          return new Response(null, { status: 413, headers });
+        }
+        return withHeaders(await manage(request));
+      }
+
+      if (!sharedSecretAuthorized && !ownerAuthorized) {
+        const personalToken = /^Bearer (spmcp_[A-Za-z0-9_-]{43})$/i.exec(
+          authorization,
+        )?.[1];
+        if (
+          !personalToken || !await options.activeAccessToken?.(personalToken)
+        ) return unauthorized();
+      }
+
       // Older API scripts request a single JSON response without advertising SSE.
       const legacyJson = request.method === "POST" &&
         !request.headers.has("MCP-Method") &&
@@ -160,12 +236,7 @@ export function createSparkyMcp(options: SparkyMcpOptions) {
         headers.set("Content-Type", "application/json");
         return new Response(data, { status: response.status, headers });
       }
-      const responseHeaders = new Headers(response.headers);
-      for (const [key, value] of headers) responseHeaders.set(key, value);
-      return new Response(response.body, {
-        status: response.status,
-        headers: responseHeaders,
-      });
+      return withHeaders(response);
     } catch (error) {
       console.error(
         "[sparky-mcp] Request failed:",

@@ -10,8 +10,6 @@
  * Unregistered function names fall back to `Record<string, unknown>`.
  */
 
-// ── Per-function response types ──────────────────────────────────────
-
 interface AnalyzeFoodQualitySingle {
   success?: boolean; mode: 'single'; date?: string; items_scored?: number;
   day_quality_score?: number; day_quality_analysis?: string;
@@ -324,7 +322,7 @@ interface FoodIntegrityAuditResponse {
 
 // ── Registry ─────────────────────────────────────────────────────────
 
-export interface EdgeFunctionResponses {
+export type EdgeFunctionResponses = import('./sparkyMcpApi').SparkyMcpResponses & {
   'analyze-food-quality': AnalyzeFoodQualityResponse;
   'analyze-training-load': AnalyzeTrainingLoadResponse;
   'recap': RecapResponse;

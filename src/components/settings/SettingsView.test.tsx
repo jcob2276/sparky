@@ -5,6 +5,10 @@ import { expect, it, vi } from 'vitest';
 import { notify } from '../../lib/notify';
 import SettingsView from './SettingsView';
 
+vi.mock('../../lib/sparkyMcpApi', () => ({
+  sparkyMcpUrl: 'https://sparky.test/mcp', listSparkyMcpTools: async () => [],
+  listMcpAccessTokens: async () => [], listMcpProposals: async () => [],
+}));
 vi.mock('./LifeTargetsSettings', () => ({ default: () => null }));
 vi.mock('../../lib/authSessionsApi', () => ({ fetchSessionActivity: async () => [], revokeSession: vi.fn(), revokeOtherSessions: vi.fn() }));
 

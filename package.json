@@ -17,7 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:sql": "node --test \"scripts/tests/*.test.mjs\"",
-    "test:edge": "deno test --no-check --allow-env --import-map=supabase/functions/import_map.json supabase/functions/_shared",
+    "test:edge": "deno test --no-check --allow-env --import-map=supabase/functions/import_map.json supabase/functions/_shared supabase/functions/vanguard-mcp-server/server_test.ts",
     "db:update-types": "npx supabase gen types typescript --project-id pdvqkgfsqziqlhptatgf > src/lib/database.types.ts && node -e \"require('fs').copyFileSync('src/lib/database.types.ts','supabase/functions/_shared/database.types.ts')\"",
     "db:check-drift": "node scripts/ops/check-migration-drift.mjs",
     "db:check-files": "node scripts/ops/check-migration-files.mjs",

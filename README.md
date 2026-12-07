@@ -115,15 +115,19 @@ Klucze serwisowe są alternatywami obsługiwanymi przez kernel.
 
 ## MCP Sparky
 
-Po wdrożeniu użyj adresu
-`https://<project-ref>.supabase.co/functions/v1/vanguard-mcp-server`
-z transportem Streamable HTTP. Klient wysyła nagłówek
-`Authorization: Bearer <wartość MCP_SERVER_SECRET>`.
-Przechowuj token w magazynie sekretów klienta lub jego zmiennej środowiskowej.
+W **Ustawienia → MCP** skopiuj adres Streamable HTTP i utwórz token dla
+klienta. Token jest wyświetlany raz, jest ważny 30 dni i można go unieważnić
+w tej samej karcie. Klient wysyła `Authorization: Bearer <token>`. Zapisz
+go w magazynie sekretów klienta albo w jego zmiennej środowiskowej.
 
 - `get_world_state` odczytuje dzienny stan Sparky wraz ze źródłami i świeżością danych.
 - `get_calendar_agenda` odczytuje zapisane wydarzenia Google Calendar. Opcjonalne
   `include_titles: true` dołącza tytuły. Pusty wynik nie potwierdza dostępności w Google.
+- `list_open_tasks` odczytuje otwarte zadania. `propose_task` zapisuje propozycję
+  z identyfikatorem `request_id`. Ponów żądanie z tym samym identyfikatorem,
+  aby nie utworzyć kolejnej propozycji.
+- Zadanie pojawia się na liście po zatwierdzeniu w **Ustawienia → MCP → Propozycje zadań**.
+  `get_task_proposal` podaje decyzję, a po zatwierdzeniu także identyfikator zadania.
 - Data domyślnie oznacza bieżący dzień w strefie `Europe/Warsaw`.
 - Klient uruchomiony bezpośrednio w przeglądarce wymaga wpisania swojego origin
   do `ALLOWED_ORIGINS`. Klienci serwerowi wysyłają żądania bez nagłówka `Origin`.

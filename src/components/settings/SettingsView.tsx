@@ -106,7 +106,7 @@ export default function SettingsView() {
         </SettingsSection>
       </div>
 
-      <div id="settings-mcp" tabIndex={-1} className="scroll-mt-4"><McpSettingsCard /></div>
+      <div id="settings-mcp" tabIndex={-1} className="scroll-mt-4"><McpSettingsCard userId={session.user.id} /></div>
 
       <Button
         type="button"

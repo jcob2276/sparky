@@ -213,3 +213,70 @@ Deno.test("checks an owner session without accepting an unverified JWT", async (
     "Bearer fake.owner.session",
   ]);
 });
+
+Deno.test("client credentials can propose but only an owner session can decide", async () => {
+  const personal = `spmcp_${"a".repeat(43)}`;
+  const events: string[] = [];
+  let active = true;
+  const handle = createSparkyMcp({
+    secret: () => secret,
+    ownerSession: (request) =>
+      Promise.resolve(
+        request.headers.get("Authorization") === "Bearer fake.owner.session",
+      ),
+    activeAccessToken: (token) => Promise.resolve(active && token === personal),
+    allowedOrigins: () => [],
+    today: () => today,
+    worldState: () => Promise.resolve({}),
+    calendar: () => Promise.resolve({}),
+    tasks: {
+      open: () => Promise.resolve({ tasks: [] }),
+      propose: ({ title }) => {
+        events.push(`proposed:${title}`);
+        return Promise.resolve({ status: "pending" });
+      },
+      get: () => Promise.resolve({ status: "pending" }),
+      manage: () => {
+        events.push("decided");
+        return Promise.resolve(Response.json({ status: "approved" }));
+      },
+    },
+  });
+  const call = (path: string, token: string, payload: unknown) =>
+    handle(
+      new Request(`${url}${path}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      }),
+    );
+  const proposal = {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/call",
+    params: {
+      name: "propose_task",
+      arguments: {
+        request_id: "00000000-0000-4000-8000-000000000001",
+        title: "Test",
+      },
+    },
+  };
+  const pending = await call("", personal, proposal);
+  assert.equal(
+    (await pending.json()).result.structuredContent.status,
+    "pending",
+  );
+  assert.equal((await call("/proposals", personal, {})).status, 401);
+  assert.equal((await call("/proposals", secret, {})).status, 401);
+  assert.equal(
+    (await call("/proposals", "fake.owner.session", {})).status,
+    200,
+  );
+  active = false;
+  assert.equal((await call("", personal, proposal)).status, 401);
+  assert.deepEqual(events, ["proposed:Test", "decided"]);
+});
