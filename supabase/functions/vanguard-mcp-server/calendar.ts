@@ -3,7 +3,7 @@ import { type createServiceClient, safeExecute } from "../_shared/supabase.ts";
 
 const MAX_EVENTS = 100;
 
-export function calendarBounds(date: string) {
+function calendarBounds(date: string) {
   const followingDay = new Date(`${date}T00:00:00Z`);
   followingDay.setUTCDate(followingDay.getUTCDate() + 1);
   return {

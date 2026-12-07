@@ -13,6 +13,11 @@ export default defineConfig({
     // happy-dom provides full DOM support needed by @testing-library/react
     environment: 'happy-dom',
     globals: true,
+    // Testy nigdy nie mogą trafić w prawdziwy projekt, także gdy istnieje .env.local.
+    env: {
+      VITE_SUPABASE_URL: 'http://supabase.invalid',
+      VITE_SUPABASE_ANON_KEY: 'test-anon-key',
+    },
     include: [
       'src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
       // supabase/functions/ tests use Deno https: imports — run via `npm run test:edge` instead
