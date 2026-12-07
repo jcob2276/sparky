@@ -9,6 +9,7 @@ type ToolData = Record<string, unknown>;
 
 interface SparkyMcpOptions {
   secret: () => string | undefined;
+  ownerSession?: (request: Request) => Promise<boolean>;
   allowedOrigins: () => string[];
   today: () => string;
   worldState: (date: string) => Promise<ToolData>;
@@ -113,16 +114,22 @@ export function createSparkyMcp(options: SparkyMcpOptions) {
       headers.set("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
       headers.set(
         "Access-Control-Allow-Headers",
-        "Authorization, Content-Type, MCP-Protocol-Version, MCP-Method, MCP-Name",
+        "Authorization, Content-Type, apikey, x-client-info, MCP-Protocol-Version, MCP-Method, MCP-Name",
       );
       return new Response(null, { status: 204, headers });
     }
 
     const secret = options.secret();
-    if (
-      !secret ||
-      !tokenMatches(request.headers.get("Authorization") ?? "", secret)
-    ) {
+    const authorization = request.headers.get("Authorization") ?? "";
+    const sharedSecretAuthorized = Boolean(
+      secret && tokenMatches(authorization, secret),
+    );
+    const ownerAuthorized = !sharedSecretAuthorized &&
+      /^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(
+        authorization,
+      ) &&
+      await options.ownerSession?.(request);
+    if (!sharedSecretAuthorized && !ownerAuthorized) {
       headers.set("WWW-Authenticate", 'Bearer realm="Sparky"');
       return Response.json({ error: "Unauthorized" }, { status: 401, headers });
     }

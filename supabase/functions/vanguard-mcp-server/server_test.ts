@@ -172,3 +172,44 @@ Deno.test("rejects oversized requests and keeps data reads out of protocol error
   assert.ok(result.error || result.result?.isError);
   assert.deepEqual(calls, []);
 });
+
+Deno.test("checks an owner session without accepting an unverified JWT", async () => {
+  const calls: string[] = [];
+  const handle = createSparkyMcp({
+    secret: () => undefined,
+    ownerSession: (request) => {
+      const header = request.headers.get("Authorization") ?? "";
+      calls.push(header);
+      return Promise.resolve(header === "Bearer fake.owner.session");
+    },
+    allowedOrigins: () => [allowedOrigin],
+    today: () => today,
+    worldState: () => Promise.resolve({}),
+    calendar: () => Promise.resolve({}),
+  });
+  const request = (token: string) =>
+    handle(
+      new Request(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          Origin: allowedOrigin,
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", method: "tools/list", id: 1 }),
+      }),
+    );
+  assert.equal((await request("random")).status, 401);
+  assert.equal((await request("fake.other.session")).status, 401);
+  const response = await request("fake.owner.session");
+  assert.equal(response.status, 200);
+  assert.ok(
+    (await response.json()).result.tools.some(({ name }: { name: string }) =>
+      name === "get_world_state"
+    ),
+  );
+  assert.deepEqual(calls, [
+    "Bearer fake.other.session",
+    "Bearer fake.owner.session",
+  ]);
+});

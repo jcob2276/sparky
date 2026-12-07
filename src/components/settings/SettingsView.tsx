@@ -11,13 +11,14 @@ import AboutMeSettings from './AboutMeSettings';
 import BrainHealth from '../biometrics/BrainHealth';
 import LifeTargetsSettings from './LifeTargetsSettings';
 import SettingsSection from './SettingsSection';
+import McpSettingsCard from './McpSettingsCard';
 import ActiveSessionsCard from './ActiveSessionsCard';
 import { useSettingsForm } from './useSettingsForm';
 
 const SETTINGS_SHORTCUTS = [
   ['settings-sessions', 'Sesje'], ['settings-oura', 'Oura'], ['settings-home', 'Lokalizacja'],
   ['settings-profile', 'Profil'], ['settings-targets', 'Cele'], ['settings-ai', 'Kontekst AI'],
-  ['settings-about', 'O mnie'], ['settings-calendar', 'Kalendarz Google'],
+  ['settings-about', 'O mnie'], ['settings-calendar', 'Kalendarz Google'], ['settings-mcp', 'MCP'],
 ] as const;
 
 export default function SettingsView() {
@@ -104,6 +105,8 @@ export default function SettingsView() {
           </div>
         </SettingsSection>
       </div>
+
+      <div id="settings-mcp" tabIndex={-1} className="scroll-mt-4"><McpSettingsCard /></div>
 
       <Button
         type="button"
