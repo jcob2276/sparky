@@ -114,7 +114,7 @@ export function buildMonthStats(periodStart: string, rows: MonthRows): ReviewMon
   };
 }
 
-export async function fetchMonthStats(userId: string, due: DueReview): Promise<ReviewMonthStats> {
+export async function fetchMonthStats(userId: string, due: Pick<DueReview, 'periodStart' | 'periodEnd'>): Promise<ReviewMonthStats> {
   const results = await fetchMonthSources(userId, due.periodStart, due.periodEnd);
   const failed = results.find((r) => r.error);
   if (failed?.error) throw failed.error;

@@ -23,6 +23,7 @@ const MealCaptureScreen = lazy(() => import('./components/core/nutrition/MealCap
 const DesktopDashboard = lazy(() => import('./components/desktop/shell/DesktopDashboard'));
 const RecipeBookView = lazy(() => import('./components/core/nutrition/recipes/RecipeBookView'));
 const SettingsView = lazy(() => import('./components/settings/SettingsView'));
+const MonthOverviewPage = lazy(() => import('./components/review/MonthOverviewPage'));
 const MedicalStudiesPage = lazy(() => import('./components/medical/MedicalStudiesPage'));
 const MedicalLaboratoryPage = lazy(() => import('./components/medical/MedicalLaboratoryPage'));
 const CorrelationsPage = lazy(() => import('./components/correlations/CorrelationsPage'));
@@ -119,6 +120,7 @@ function AppRoutes() {
           <Screen kind="dashboard"><DesktopDashboard /></Screen>
         </Suspense>
       } />
+      <Route path="/historia/28-dni" element={<Screen kind="list" topInset><Suspense fallback={FALLBACK_SPINNER}><MonthOverviewPage /></Suspense></Screen>} />
       <Route path="/settings" element={<Screen kind="list" topInset><Suspense fallback={FALLBACK_SPINNER}><SettingsView /></Suspense></Screen>} />
       <Route path="/przepisy" element={<Screen kind="list" topInset><Suspense fallback={FALLBACK_SPINNER}><RecipeBookView onBack={() => navigate('/dzis')} /></Suspense></Screen>} />
       <Route path="/finanse" element={

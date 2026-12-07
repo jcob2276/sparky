@@ -2,7 +2,8 @@ import { Suspense, memo, useEffect, useState } from 'react';
 import { useSession } from '../../store/useStore';
 import Skeleton from '../ui/Skeleton';
 import Button from '../ui/Button';
-import { BookOpen, BarChart3 } from 'lucide-react';
+import { BookOpen, BarChart3, CalendarDays } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Stats from './Stats';
 import StravaWidget from '../integrations/StravaWidget';
 import Photos from '../identity/Photos';
@@ -66,6 +67,11 @@ export const DashboardHistoriaTab = memo(function DashboardHistoriaTab() {
           onPeriod={(next) => { setPeriod(next); selection.reset(); }}
           onExport={() => setIsExportOpen(true)}
         />
+
+        <Link to="/historia/28-dni" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-custom px-3 text-sm font-medium hover:bg-surface-2">
+          <CalendarDays size={16} aria-hidden="true" />
+          Podsumowanie 28 dni
+        </Link>
 
         {/* Segmented Control: Dziennik/Wnioski vs Głębokie Metryki Ciała & Treningi */}
         <div className="flex rounded-full bg-surface-2 p-1 border border-border" role="tablist" aria-label="Widok kroniki">

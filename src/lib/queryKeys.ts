@@ -28,6 +28,7 @@ export const reviewCycleKeys = {
   all: ['reviewCycle'] as const,
   due: (userId: string, today: string) => [...reviewCycleKeys.all, userId, 'due', today] as const,
   context: (userId: string, dueKey: string) => [...reviewCycleKeys.all, userId, 'context', dueKey] as const,
+  monthOverview: (userId: string, periodStart: string) => [...reviewCycleKeys.all, userId, 'monthOverview', periodStart] as const,
 };
 
 // ── BIOMETRICS KEYS ──
