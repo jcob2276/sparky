@@ -11,6 +11,7 @@ import {
   updateExerciseLog,
   deleteExerciseLog,
 } from '../../../lib/health/workoutApi';
+import { scheduleWorkoutRefresh } from '../../../lib/health/workoutSideEffects';
 import { exportStatsMarkdown, exportOuraCsv } from '../../../lib/stats/exportStats';
 import { notify, confirmDialog } from '../../../lib/notify';
 import type { NewMetricState } from '../stats/BodyMetricsSection';
@@ -58,6 +59,13 @@ export function useStatsData() {
   const [showAllSessions, setShowAllSessions] = useState(false);
   const [editForm, setEditForm] = useState<EditFormState>({ date: '', workout_day: '', logs: [] });
 
+  /** Po każdej korekcie treningu (także częściowo nieudanej) odśwież listę i dni, których dotknęła. */
+  const sessionDate = (id: string | null) => recentSessions.find((s) => s.id === id)?.date;
+  const afterSessionChange = (...dates: Array<string | null | undefined>) => {
+    refetchStats();
+    if (userId) scheduleWorkoutRefresh(userId, dates);
+  };
+
   const saveMetricsMutation = useMutation({
     mutationFn: async () => {
       const today = getTodayWarsaw();
@@ -87,8 +95,8 @@ export function useStatsData() {
     mutationFn: async (id: string) => {
       await deleteWorkoutSession(id);
     },
-    onSuccess: () => {
-      refetchStats();
+    onSuccess: (_data, id) => {
+      afterSessionChange(sessionDate(id));
     },
     onError: (error: Error) => {
       notify(error.message, 'error');
@@ -113,12 +121,8 @@ export function useStatsData() {
   const updateSessionMutation = useMutation({
     mutationFn: async () => {
       if (!editingSession) return;
-      await updateWorkoutSession(editingSession, {
-        date: editForm.date!,
-        workout_day: editForm.workout_day,
-      });
-
-      for (const log of editForm.logs) {
+      // Najpierw walidacja całości: błąd w trzeciej serii nie może zostawić połowy zmian w bazie.
+      const logs = editForm.logs.map((log) => {
         const weight = log.weight === '' || log.weight == null ? null : Number(log.weight);
         const reps = log.reps === '' || log.reps == null ? null : Number.parseInt(String(log.reps), 10);
         if ((weight != null && Number.isNaN(weight)) || (reps != null && Number.isNaN(reps))) {
@@ -127,13 +131,23 @@ export function useStatsData() {
         if (reps == null) {
           throw new Error('Liczba powtórzeń jest wymagana — nie może być puste.');
         }
-        await updateExerciseLog(log.id, { weight, reps });
+        return { id: log.id, weight, reps };
+      });
+
+      await updateWorkoutSession(editingSession, {
+        date: editForm.date!,
+        workout_day: editForm.workout_day,
+      });
+      for (const { id, weight, reps } of logs) {
+        await updateExerciseLog(id, { weight, reps });
       }
     },
     onSuccess: () => {
       notify('Trening zaktualizowany!', 'success');
       setEditingSession(null);
-      refetchStats();
+    },
+    onSettled: () => {
+      afterSessionChange(sessionDate(editingSession), editForm.date);
     },
     onError: (err: Error) => {
       notify('Błąd podczas aktualizacji: ' + (err.message || String(err)), 'error');
@@ -151,6 +165,7 @@ export function useStatsData() {
     },
     onSuccess: (id) => {
       setEditForm({ ...editForm, logs: editForm.logs.filter(l => l.id !== id) });
+      afterSessionChange(sessionDate(editingSession));
     },
     onError: (err: Error) => {
       notify('Błąd podczas usuwania serii: ' + (err.message || String(err)), 'error');

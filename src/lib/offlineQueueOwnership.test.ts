@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QueueEntry } from './offlineQueueStore';
+import { queryClient } from './queryClient';
 import { flushOfflineQueue, initOfflineSync, isOfflineError, queueOfflineWrite, rpcWithOfflineFallback } from './offlineQueue';
 
 type StoredEntry = QueueEntry & { ownerId?: string };
@@ -55,6 +56,19 @@ describe('SDK network failures', () => {
     expect(source.entries).toHaveLength(1);
     expect(source.deadLetter).not.toHaveBeenCalled();
     expect(source.remove).not.toHaveBeenCalled();
+  });
+});
+
+describe('replay refreshes consumers', () => {
+  it('invalidates cached reads only after the server confirmed a write', async () => {
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    source.entries = [entry('network', 'alice')];
+    source.rpc.mockResolvedValueOnce({ error: { message: 'TypeError: Failed to fetch' } });
+    await flushOfflineQueue();
+    expect(invalidate).not.toHaveBeenCalled();
+
+    await flushOfflineQueue();
+    expect(invalidate).toHaveBeenCalledOnce();
   });
 });
 

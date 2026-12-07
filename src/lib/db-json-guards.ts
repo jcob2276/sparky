@@ -10,11 +10,11 @@
  *
  * USAGE:
  *   // Before (unsafe):
- *   const state = wsRow.state_json as unknown as WorldState;
+ *   const parts = row.components as unknown as StrainComponents;
  *
  *   // After (safe):
- *   const state = parseWorldState(wsRow.state_json);
- *   if (!state) { ... handle missing data ... }
+ *   const parts = parseStrainComponents(row.components);
+ *   if (!parts) { ... handle missing data ... }
  *
  * HOW TO ADD A NEW GUARD:
  *   1. Define the interface (or import it from its existing file).
@@ -25,7 +25,6 @@
 
 import type { Json, Tables } from './database.types';
 import type { GcHrZone, StravaSplit, StravaBestEffort } from './stats/exportStatsTypes';
-import type { WorldState } from './dashboardApi';
 import type { DataCoverage } from './systemApi';
 
 // Mirrors src/components/lifestyle/usePowerListTypes.ts's DailyWinWithTasks — duplicated
@@ -57,55 +56,6 @@ function isObject(v: unknown): v is Record<string, unknown> {
 
 function isArray(v: unknown): v is unknown[] {
   return Array.isArray(v);
-}
-
-// ─── WorldState (vanguard_world_state.state_json) ────────────────────────────
-//
-// Call sites: dashboardApi.ts:50
-// Risk: entire dashboard pipeline depends on this; field additions in edge fn
-//       produce undefined at runtime with no TypeScript warning.
-
-export function parseWorldState(raw: Json): WorldState | null {
-  if (!isObject(raw)) return null;
-  return {
-    biometrics: isObject(raw.biometrics)
-      ? {
-          readiness_score:
-            typeof (raw.biometrics as Record<string, unknown>).readiness_score === 'number'
-              ? ((raw.biometrics as Record<string, unknown>).readiness_score as number)
-              : null,
-          oura_history: isArray((raw.biometrics as Record<string, unknown>).oura_history)
-            ? ((raw.biometrics as Record<string, unknown>).oura_history as unknown[])
-            : null,
-        }
-      : { readiness_score: null, oura_history: null },
-    execution: isObject(raw.execution)
-      ? {
-          today_win:
-            isObject((raw.execution as Record<string, unknown>).today_win)
-              ? ((raw.execution as Record<string, unknown>).today_win as WorldState['execution']['today_win'])
-              : null,
-        }
-      : { today_win: null },
-    training: isObject(raw.training)
-      ? {
-          has_workout_today:
-            (raw.training as Record<string, unknown>).has_workout_today === true,
-        }
-      : { has_workout_today: false },
-    nutrition: isObject(raw.nutrition)
-      ? {
-          weekly_calories:
-            typeof (raw.nutrition as Record<string, unknown>).weekly_calories === 'number'
-              ? ((raw.nutrition as Record<string, unknown>).weekly_calories as number)
-              : null,
-          protein_today:
-            typeof (raw.nutrition as Record<string, unknown>).protein_today === 'number'
-              ? ((raw.nutrition as Record<string, unknown>).protein_today as number)
-              : null,
-        }
-      : { weekly_calories: null, protein_today: null },
-  };
 }
 
 // ─── StrainComponents (daily_strain.components / oura_daily_strain.components) ─

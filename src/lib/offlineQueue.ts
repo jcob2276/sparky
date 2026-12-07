@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { notify } from './notify';
+import { queryClient } from './queryClient';
 import { addQueuedWrite, getQueuedWrites, removeQueuedWrite, saveToDeadLetterQueue } from './offlineQueueStore';
 
 // Dynamic table dispatch requires bypassing the generic table-name constraint.
@@ -133,6 +134,9 @@ export async function flushOfflineQueue(): Promise<void> {
       synced++;
     }
     if (synced > 0) {
+      // Odczyt rozpoczęty przed replayem mógłby wrócić ze starym stanem, więc najpierw go anulujemy.
+      await queryClient.cancelQueries();
+      void queryClient.invalidateQueries();
       notify(
         synced === 1 ? '1 zaległy zapis offline zsynchronizowany' : `${synced} zaległych zapisów offline zsynchronizowanych`,
         'success',

@@ -2,20 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { fetchDailyWinTasksForDay } from './dailyWinTasksApi';
 import { getTodayWarsaw, getWeekStartWarsaw } from './date';
-import { SparkyCore, computeSignals } from './vanguardCore';
 import { syncCalendar } from './syncApi';
-import { parseWorldState } from './db-json-guards';
 import type { Tables } from './database.types';
 
 type TodayWinRow = Tables<'daily_wins'> & { daily_win_tasks?: Tables<'daily_win_tasks'>[] };
-
-// Mirror of the WorldState interface from supabase/functions/_shared/worldState.ts
-export type WorldState = {
-  biometrics: { readiness_score: number | null; oura_history: unknown[] | null };
-  execution:  { today_win: TodayWinRow | null };
-  training:   { has_workout_today: boolean };
-  nutrition:  { weekly_calories: number | null; protein_today: number | null };
-};
 
 export interface DashboardData {
   weeklyCalories: number;
@@ -25,112 +15,22 @@ export interface DashboardData {
 import { dashboardKeys } from './queryKeys';
 
 /**
- * Live today's protein sum (daily_food_entries, daily_nutrition fallback) — feeds the core state signals in the live path.
- */
-async function fetchLiveProteinToday(userId: string, today: string): Promise<number> {
-  const [entriesRes, nutritionRes] = await Promise.all([
-    supabase
-      .from('daily_food_entries')
-      .select('protein')
-      .eq('user_id', userId)
-      .eq('date', today),
-    supabase
-      .from('daily_nutrition')
-      .select('protein')
-      .eq('user_id', userId)
-      .eq('date', today)
-      .maybeSingle(),
-  ]);
-
-  const entries = entriesRes.data ?? [];
-  if (entries.length > 0) {
-    const total = entries.reduce((sum, row) => sum + (Number(row.protein) || 0), 0);
-    return Math.round(total * 10) / 10;
-  }
-
-  return Number(nutritionRes.data?.protein) || 0;
-}
-
-/**
- * Fetch dashboard data: checks cached world state first, falls back to live queries and vanguard core state determination.
+ * Dashboard czyta wyłącznie żywe źródła: nocny cache world state nie może przesłonić
+ * dzisiejszych zmian, a błąd odczytu nie może udawać zera.
  */
 async function fetchDashboardData(userId: string): Promise<DashboardData> {
   const today = getTodayWarsaw();
-  const monday = getWeekStartWarsaw(today);
-
-  // 1. Fetch from cached world state table first
-  const { data: wsRow } = await supabase
-    .from('vanguard_world_state')
-    .select('state_json')
-    .eq('user_id', userId)
-    .eq('date', today)
-    .maybeSingle();
-
-  if (wsRow?.state_json) {
-    const state = parseWorldState(wsRow.state_json);
-    if (!state) {
-      // state_json has unexpected structure — DB schema may have changed.
-      // Fall through to live computation below.
-      console.warn('[dashboardApi] world state JSON failed validation — falling back to live computation');
-    } else {
-      // live today_win and weekly calories: world_state is rebuilt once a night, so meals and ticks
-      // from today would otherwise show only after the next rebuild
-      const [{ data: liveTodayWin, error: winError }, { data: weekNutrition, error: weekNutritionError }] = await Promise.all([
-        fetchDailyWinTasksForDay(userId, today),
-        supabase.from('daily_nutrition').select('calories').eq('user_id', userId).gte('date', monday).lte('date', today),
-      ]);
-      if (winError) throw winError;
-      const liveWeeklyCalories = weekNutritionError
-        ? null
-        : (weekNutrition ?? []).reduce((sum, row) => sum + (Number(row.calories) || 0), 0);
-
-      return {
-        weeklyCalories: liveWeeklyCalories ?? state.nutrition?.weekly_calories ?? 0,
-        todayWin: liveTodayWin,
-      };
-    }
-  }
-
-  // 2. Fallback to live computation if cached row is missing or there's an error
-  console.debug('[dashboardApi] Cached world state missing, falling back to live calculation');
-
-  const [
-    nutritionRes,
-    tDataRes,
-    liveProtein,
-    ouraDataRes,
-    lastWorkoutRes
-  ] = await Promise.all([
-    supabase.from('daily_nutrition').select('calories').eq('user_id', userId).gte('date', monday),
+  const [day, week] = await Promise.all([
     fetchDailyWinTasksForDay(userId, today),
-    fetchLiveProteinToday(userId, today),
-    supabase.from('oura_daily_summary').select('*').eq('user_id', userId).order('date', { ascending: false }).limit(30),
-    supabase.from('workout_sessions').select('date').eq('user_id', userId).order('date', { ascending: false }).limit(1).maybeSingle()
+    supabase.from('daily_nutrition').select('calories').eq('user_id', userId)
+      .gte('date', getWeekStartWarsaw(today)).lte('date', today),
   ]);
-
-  const nutrition = nutritionRes.data;
-  if (tDataRes.error) throw tDataRes.error;
-  const tData = tDataRes.data;
-  const ouraData = ouraDataRes.data;
-  const lastWorkout = lastWorkoutRes.data;
-
-  const totalCal = nutrition?.reduce((sum, n) => sum + (n.calories || 0), 0) || 0;
-
-  // --- SPARKY CORE ENGINE ---
-  const core = new SparkyCore(userId, supabase);
-
-  const signals = computeSignals(
-    ouraData?.[0] || null,
-    tData,
-    { protein: liveProtein },
-    lastWorkout?.date || null
-  );
-
-  await core.determineState(signals);
+  if (day.error) throw day.error;
+  if (week.error) throw week.error;
 
   return {
-    weeklyCalories: totalCal,
-    todayWin: tData,
+    weeklyCalories: (week.data ?? []).reduce((sum, row) => sum + (Number(row.calories) || 0), 0),
+    todayWin: day.data,
   };
 }
 

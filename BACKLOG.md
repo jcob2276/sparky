@@ -37,30 +37,24 @@ Zasady i dokumenty domenowe: [indeks](docs/README.md).
 ### Część III / DC-06 — aktualne źródło przed snapshotem i cache
 <a id="dc-06"></a>
 
-- [ ] Żywe wartości źródłowe mają pierwszeństwo w `dashboardApi.ts` i `_shared/worldState.ts`.
-  Rozróżnić zero, brak i błąd; cache musi mieć ważność/rewizję oraz unieważnianie dotkniętych dat.
-  Nie opierać poprawności na odświeżeniu Telegrama bez await.
-  **Zrobione 2026-10-29 (828b2d71):** cache world state ma TTL 15 min także dla przeszłych dni
-  (`isWorldStateCacheFresh`) i jest unieważniany po korekcie posiłku i treningu (best-effort).
-  **Zostaje:** `dashboardApi.ts` używa world state bez kontroli `updated_at`; fallback białka.
-  **Odbiór:** białko 0 nie staje się dawnym dodatnim wynikiem; korekta historii odświeża
-  Dashboard, tydzień i Oracle z tego samego źródła.
+- [ ] Odbiór na zalogowanej aplikacji: białko/kalorie 0 nie stają się dawnym dodatnim wynikiem,
+  a korekta historii odświeża Dashboard, tydzień i Oracle z tego samego źródła.
+  Dashboard czyta tylko żywe źródła (błąd nie udaje zera), a cache world state ma TTL
+  i unieważnianie po korekcie posiłku i treningu.
 
 ### Część III / DC-09 — korekta treningu przelicza właściwe dni
 <a id="dc-09"></a>
 
-- [ ] W `workoutApi.ts`, `useStatsData.ts` i `strainRefresh.ts` przekazać stare i nowe daty
-  zmiany do istniejących przeliczeń oraz unieważnić zależne okna i odczyty.
-  **Odbiór:** edycja, przeniesienie, usunięcie i zapis wstecz dają zgodne strain/world state
-  oraz podsumowania dotkniętych i zależnych dni; nie wystarcza `days: 1`.
+- [ ] Odbiór na zalogowanej aplikacji: edycja, przeniesienie, usunięcie i zapis wstecz dają
+  zgodne strain/world state oraz podsumowania dotkniętych i zależnych dni
+  (`workoutSideEffects.ts` → `strainRanges`).
+  **Zostaje:** trening odtworzony z kolejki offline nie uruchamia przeliczenia obciążenia.
 
 ### Część III / DC-12 — replay odświeża konsumentów
 <a id="dc-12"></a>
 
-- [ ] Po potwierdzonym zapisie w `offlineQueue.ts` unieważnić klucze dotkniętych domen.
-  Enqueue nie oznacza zatwierdzenia operacji.
-  **Odbiór:** wolny replay i wyścig z wcześniejszym refetch kończą się zgodnym UI/bazą
-  po reconnect, bez dodatkowego kliknięcia.
+- [ ] Odbiór na urządzeniu: po reconnect wolny replay kończy się zgodnym UI/bazą bez
+  dodatkowego kliknięcia (replay anuluje trwające odczyty i unieważnia cache).
 
 ### Zakład C / Etap 1 — kontrola agregatów
 <a id="kontrola-agregatow"></a>
@@ -110,9 +104,9 @@ Zasady i dokumenty domenowe: [indeks](docs/README.md).
   zachowanie bieżącej przy akcji zbiorczej i powrót do logowania na drugim urządzeniu.
   Backend zarządzania jest zastosowany. Obowiązuje standardowa ważność wydanego JWT;
   natychmiastowa blokada wszystkich API wymaga osobnej decyzji o szerszych regułach dostępu.
-- [ ] Odblokować globalne kontrole: deklaracje binarnego `powershell` w Knip i zmniejszyć
-  liczniki stylów podniesione przez nowy `core/auth.css` (kolory poza `index.css`, lokalne
-  deklaracje wizualne, wartości liczbowe CSS).
+- [ ] `npm run test:edge`: `deno.lock` ma inny hash `esm.sh/tslib@2.8.1` niż serwowany plik,
+  więc `_shared` i część funkcji nie startuje. Sprawdzić źródło zmiany przed aktualizacją locka,
+  potem dopiąć do skryptu pozostałe testy funkcji.
 - [ ] Po zakończeniu równoległej pracy uruchomić pełną regresję i niezależny przegląd.
   Zestawy kontroli: [CONTRIBUTING](CONTRIBUTING.md), [backend](docs/BACKEND_CONTRACT.md)
   i [frontend](docs/FRONTEND_GUIDE.md). Lokalny test nie potwierdza wdrożenia.
