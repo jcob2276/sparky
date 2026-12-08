@@ -1,6 +1,6 @@
 import { getSprintInfo } from '../growth/sprintUtils';
 import { listProjects } from '../projects/projects';
-import { getTodayWarsaw } from '../date';
+import { getTodayWarsaw, shiftDateStr } from '../date';
 import { isCurrentWeek } from '../growth/growth';
 import { lifeGoalDisplayRowsFromProjects } from '../projects/lifeGoals';
 import { supabase } from '../supabase';
@@ -88,12 +88,15 @@ export async function loadMonthlySlice(
   const currentMonthStart = calendarMonthStart(t);
   const themeSourceStart = monthThemeSourceStart(t);
 
-  const [closingReview, themeReview] = await Promise.all([
+  const [closingReview, themeReview, latestTheme] = await Promise.all([
     closingMonthStart ? fetchMonthlyReview(userId, closingMonthStart) : Promise.resolve(null),
     fetchMonthlyReview(userId, themeSourceStart),
+    loadLatestClosedMonthTheme(userId, t),
   ]);
 
-  const activeTheme = themeReview?.month_theme?.trim() || null;
+  // Cykl przeglądu (bloki 28 dni od niedzieli) zapisuje motyw następnego bloku w wierszu zamykanego bloku,
+  // więc wiersz poprzedniego miesiąca kalendarzowego często go nie ma.
+  const activeTheme = themeReview?.month_theme?.trim() || latestTheme;
 
   return {
     closingMonthStart,
@@ -102,6 +105,22 @@ export async function loadMonthlySlice(
     activeTheme,
     activeMonthLabel: monthLabel(currentMonthStart),
   };
+}
+
+async function loadLatestClosedMonthTheme(userId: string, today: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('monthly_reviews')
+    .select('month_theme')
+    .eq('user_id', userId)
+    .not('completed_at', 'is', null)
+    .not('month_theme', 'is', null)
+    .lte('month_start', today)
+    .gte('month_start', shiftDateStr(today, -70))
+    .order('month_start', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.month_theme?.trim() || null;
 }
 
 async function loadMonthlyReview(userId: string, monthStart: string): Promise<MonthlyReviewRow | null> {
