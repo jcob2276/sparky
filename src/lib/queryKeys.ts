@@ -180,6 +180,7 @@ export const userSettingsKeys = {
   sessions: (userId: string) => [...userSettingsKeys.detail(userId), 'sessions'] as const,
   mcpTokens: (userId: string) => [...userSettingsKeys.detail(userId), 'mcpTokens'] as const,
   mcpProposals: (userId: string) => [...userSettingsKeys.detail(userId), 'mcpProposals'] as const,
+  mcpGrants: (userId: string) => [...userSettingsKeys.detail(userId), 'mcpGrants'] as const,
 };
 
 // ── SHUTDOWN KEYS ──

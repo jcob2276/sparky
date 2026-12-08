@@ -115,27 +115,45 @@ Klucze serwisowe są alternatywami obsługiwanymi przez kernel.
 
 ## MCP Sparky
 
-W **Ustawienia → MCP** skopiuj adres Streamable HTTP i utwórz token dla
-klienta. Token jest wyświetlany raz, jest ważny 30 dni i można go unieważnić
-w tej samej karcie. Klient wysyła `Authorization: Bearer <token>`. Zapisz
-go w magazynie sekretów klienta albo w jego zmiennej środowiskowej.
+Adres Streamable HTTP: `https://<project-ref>.supabase.co/functions/v1/vanguard-mcp-server`
+(skopiujesz go w **Ustawienia → MCP**).
 
-- `get_world_state` odczytuje dzienny stan Sparky wraz ze źródłami i świeżością danych.
-- `get_calendar_agenda` odczytuje zapisane wydarzenia Google Calendar. Opcjonalne
-  `include_titles: true` dołącza tytuły. Pusty wynik nie potwierdza dostępności w Google.
-- `list_open_tasks` odczytuje otwarte zadania. `propose_task` zapisuje propozycję
-  z identyfikatorem `request_id`. Ponów żądanie z tym samym identyfikatorem,
-  aby nie utworzyć kolejnej propozycji.
-- Zadanie pojawia się na liście po zatwierdzeniu w **Ustawienia → MCP → Propozycje zadań**.
-  `get_task_proposal` podaje decyzję, a po zatwierdzeniu także identyfikator zadania.
-- Data domyślnie oznacza bieżący dzień w strefie `Europe/Warsaw`.
-- Klient uruchomiony bezpośrednio w przeglądarce wymaga wpisania swojego origin
-  do `ALLOWED_ORIGINS`. Klienci serwerowi wysyłają żądania bez nagłówka `Origin`.
+**claude.ai / Claude Desktop / mobile** — dodaj adres jako własny konektor
+(Settings → Connectors → Add custom connector) bez Client ID. Klient odkrywa
+serwer OAuth 2.1 Supabase Auth z `/.well-known/oauth-protected-resource`
+funkcji, rejestruje się dynamicznie i otwiera `/oauth/consent` w Sparky, gdzie
+zatwierdzasz dostęp. Połączone aplikacje odłączysz w **Ustawienia → MCP**.
+Wymaga w dashboardzie Supabase: **Authentication → OAuth Server** włączone,
+Authorization Path `/oauth/consent`, dynamiczna rejestracja klientów włączona;
+Site URL wskazuje produkcyjną aplikację.
+
+**Claude Code i skrypty** — utwórz token w **Ustawienia → MCP** (wyświetlany raz,
+ważny 30 dni, można go unieważnić) i wysyłaj `Authorization: Bearer <token>`:
+
+```bash
+claude mcp add --transport http sparky https://<project-ref>.supabase.co/functions/v1/vanguard-mcp-server --header "Authorization: Bearer $SPARKY_MCP_TOKEN"
+```
+
+Narzędzia (daty w `Europe/Warsaw`, domyślnie dziś lub ostatnie 7 dni, zakres do 92 dni):
+
+| Obszar | Odczyt | Zapis |
+|---|---|---|
+| Dzień | `get_world_state`, `get_calendar_agenda` (tytuły tylko z `include_titles: true`; pusty wynik nie potwierdza wolnego terminu) | — |
+| Zdrowie i trening | `get_sleep_recovery`, `list_workouts`, `get_body_metrics`, `get_supplements` | `log_body_metrics`, `log_supplement` |
+| Odżywianie | `get_nutrition`, `list_food_entries` | `log_meal` (makro jako szacunek klienta, sumy dnia liczy `add_food_entry`) |
+| Notatki, nawyki, cele | `search_notes`, `get_habits`, `get_goals`, `get_reviews`, `read_journal` | `create_note`, `log_habit`, `add_journal_entry` (przez `vanguard_stream`, z klasyfikacją) |
+| Zadania | `list_open_tasks`, `get_task_proposal` | `create_task`, `update_task`, `propose_task` (do zatwierdzenia w Ustawieniach) |
+| Finanse | `get_finance_overview`, `list_transactions` | — |
+
+Zapisy dodające wiersz przyjmują `request_id` (UUID klienta): ponowienie z tym
+samym identyfikatorem nie tworzy duplikatu. Notatki zablokowane nie są zwracane.
+Klient uruchomiony bezpośrednio w przeglądarce wymaga wpisania swojego origin do
+`ALLOWED_ORIGINS`; klienci serwerowi (claude.ai) wysyłają żądania bez `Origin`.
 
 Lokalny test protokołu, bez łączenia się z danymi użytkownika:
 
 ```bash
-deno test --node-modules-dir=none --import-map=supabase/functions/import_map.json supabase/functions/vanguard-mcp-server/server_test.ts
+deno test --node-modules-dir=none --import-map=supabase/functions/import_map.json supabase/functions/vanguard-mcp-server/
 ```
 
 ## Rozwój i kontrole

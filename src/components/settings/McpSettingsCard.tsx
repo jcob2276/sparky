@@ -6,6 +6,7 @@ import Button from '../ui/Button';
 import SettingsSection from './SettingsSection';
 
 import McpAccessTokens from './McpAccessTokens';
+import McpOAuthGrants from './McpOAuthGrants';
 import McpProposals from './McpProposals';
 
 export default function McpSettingsCard({ userId }: { userId: string }) {
@@ -36,7 +37,7 @@ export default function McpSettingsCard({ userId }: { userId: string }) {
 
   return (
     <SettingsSection icon={<Plug size={16} />} title="MCP Sparky"
-      description="Połącz klienta MCP przez Streamable HTTP. Klient zewnętrzny używa tokenu MCP w nagłówku Authorization.">
+      description="Połącz klienta MCP przez Streamable HTTP. claude.ai i Claude Desktop logują się przez OAuth; inni klienci używają tokenu MCP w nagłówku Authorization.">
       <code className="block break-all text-xs text-text-secondary">{sparkyMcpUrl}</code>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={() => { void copyEndpoint(); }}>Kopiuj adres</Button>
@@ -45,6 +46,7 @@ export default function McpSettingsCard({ userId }: { userId: string }) {
         </Button>
       </div>
       <p role="status" className="text-sm text-text-secondary empty:hidden">{status}</p>
+      <McpOAuthGrants userId={userId} />
       <McpAccessTokens userId={userId} />
       <McpProposals userId={userId} />
     </SettingsSection>

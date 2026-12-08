@@ -3,72 +3,24 @@ import {
   createMcpHandler,
   McpServer,
 } from "npm:@modelcontextprotocol/server@2.4.0";
-import { z } from "npm:zod@4.4.3";
+import { type CoreReads, registerTools } from "./registry.ts";
 
-type ToolData = Record<string, unknown>;
+export type { TaskProposalInput } from "./registry.ts";
 
-const taskProposalInput = z.strictObject({
-  request_id: z.uuid().describe(
-    "Stable UUID for this proposal. Reuse it for retries.",
-  ),
-  title: z.string().trim().min(1).max(200),
-  notes: z.string().trim().max(2000).optional(),
-  due_date: z.iso.date().optional().describe("Optional date in Europe/Warsaw."),
-});
-
-export type TaskProposalInput = z.infer<typeof taskProposalInput>;
-
-interface SparkyMcpOptions {
+interface SparkyMcpOptions extends Omit<CoreReads, "tasks"> {
   secret: () => string | undefined;
   ownerSession?: (request: Request) => Promise<boolean>;
   activeAccessToken?: (token: string) => Promise<boolean>;
   manageAccessTokens?: (request: Request) => Promise<Response>;
-  tasks?: {
-    open: () => Promise<ToolData>;
-    propose: (input: TaskProposalInput) => Promise<ToolData>;
-    get: (id: string) => Promise<ToolData>;
+  tasks?: CoreReads["tasks"] & {
     manage: (request: Request) => Promise<Response>;
   };
   allowedOrigins: () => string[];
-  today: () => string;
-  worldState: (date: string) => Promise<ToolData>;
-  calendar: (date: string, includeTitles: boolean) => Promise<ToolData>;
+  /** OAuth protected-resource metadata (RFC 9728) for clients such as claude.ai. */
+  oauth?: () => { resource: string; authorizationServer: string } | undefined;
 }
 
-const readOnly = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-};
-const dateInput = z.iso.date().optional().describe(
-  "Calendar date (YYYY-MM-DD) in Europe/Warsaw. Defaults to today.",
-);
-
-function result(data: ToolData) {
-  return {
-    structuredContent: data,
-    content: [{ type: "text" as const, text: JSON.stringify(data) }],
-  };
-}
-
-async function runTool(read: () => Promise<ToolData>) {
-  try {
-    return result(await read());
-  } catch (error) {
-    console.error(
-      "[sparky-mcp] Tool failed:",
-      error instanceof Error ? error.name : "Unknown",
-    );
-    return {
-      isError: true,
-      content: [{
-        type: "text" as const,
-        text: "Sparky could not complete this tool call. Try again later.",
-      }],
-    };
-  }
-}
+const METADATA_PATH = "/.well-known/oauth-protected-resource";
 
 function tokenMatches(header: string, secret: string): boolean {
   const match = /^Bearer ([^\s,]+)$/i.exec(header);
@@ -80,67 +32,35 @@ function tokenMatches(header: string, secret: string): boolean {
 export function createSparkyMcp(options: SparkyMcpOptions) {
   const handler = createMcpHandler(() => {
     const server = new McpServer(
-      { name: "sparky", title: "Sparky", version: "2.0.0" },
+      { name: "sparky", title: "Sparky", version: "3.0.0" },
       { capabilities: { tools: {} } },
     );
-
-    server.registerTool(
-      "get_world_state",
-      {
-        title: "Daily state",
-        description:
-          "Read Sparky’s daily snapshot of sleep, recovery, activity, nutrition and task execution. Check source, freshness, and missing values before drawing conclusions.",
-        inputSchema: z.strictObject({ date: dateInput }),
-        annotations: readOnly,
-      },
-      ({ date }) => runTool(() => options.worldState(date ?? options.today())),
-    );
-
-    server.registerTool(
-      "get_calendar_agenda",
-      {
-        title: "Calendar agenda",
-        description:
-          "Read already-synced calendar events overlapping a Warsaw date. Results come from a stored snapshot; an empty list cannot establish live availability. Event titles are included only upon request.",
-        inputSchema: z.strictObject({
-          date: dateInput,
-          include_titles: z.boolean().optional().describe(
-            "Include calendar event titles. Defaults to false.",
-          ),
-        }),
-        annotations: readOnly,
-      },
-      ({ date, include_titles }) =>
-        runTool(() =>
-          options.calendar(date ?? options.today(), include_titles ?? false)
-        ),
-    );
-
-    const tasks = options.tasks;
-    if (tasks) {
-      server.registerTool("list_open_tasks", {
-        description: "Read the owner’s open Sparky tasks, ordered by due date.",
-        inputSchema: z.strictObject({}),
-        annotations: readOnly,
-      }, () => runTool(tasks.open));
-      server.registerTool("propose_task", {
-        description:
-          "Queue a proposed task for owner approval in Sparky Settings. Task creation occurs only after approval. Reuse request_id when retrying.",
-        inputSchema: taskProposalInput,
-        annotations: { ...readOnly, readOnlyHint: false },
-      }, (input) => runTool(() => tasks.propose(input)));
-      server.registerTool("get_task_proposal", {
-        description:
-          "Check whether a proposed task is pending, approved, or denied. An approved proposal includes its created Sparky task ID.",
-        inputSchema: z.strictObject({ id: z.uuid() }),
-        annotations: readOnly,
-      }, ({ id }) => runTool(() => tasks.get(id)));
-    }
-
+    registerTools(server, options);
     return server;
   }, { legacy: "stateless", maxRequestBodySize: 64 * 1024 });
 
+  function protectedResourceMetadata() {
+    const oauth = options.oauth?.();
+    if (!oauth) return new Response(null, { status: 404 });
+    return Response.json({
+      resource: oauth.resource,
+      authorization_servers: [oauth.authorizationServer],
+      bearer_methods_supported: ["header"],
+      resource_name: "Sparky",
+    }, {
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  }
+
   return async (request: Request): Promise<Response> => {
+    if (new URL(request.url).pathname.endsWith(METADATA_PATH)) {
+      return request.method === "GET" || request.method === "HEAD"
+        ? protectedResourceMetadata()
+        : new Response(null, { status: 405, headers: { Allow: "GET" } });
+    }
     const origin = request.headers.get("Origin");
     const headers = new Headers({
       "Cache-Control": "no-store",
@@ -160,7 +80,13 @@ export function createSparkyMcp(options: SparkyMcpOptions) {
     }
 
     function unauthorized() {
-      headers.set("WWW-Authenticate", 'Bearer realm="Sparky"');
+      const resource = options.oauth?.()?.resource;
+      headers.set(
+        "WWW-Authenticate",
+        resource
+          ? `Bearer realm="Sparky", resource_metadata="${resource}${METADATA_PATH}"`
+          : 'Bearer realm="Sparky"',
+      );
       return Response.json({ error: "Unauthorized" }, { status: 401, headers });
     }
 

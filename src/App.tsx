@@ -32,6 +32,7 @@ const FinancePage = lazy(() => import('./components/finance/FinancePage'));
 const MonthPlanPage = lazy(() => import('./components/closer/MonthPlanPage'));
 const OuraHealthPage = lazy(() => import('./components/biometrics/OuraHealthPage'));
 const GrowthView = lazy(() => import('./components/growth/GrowthView'));
+const OAuthConsentPage = lazy(() => import('./components/oauth/OAuthConsentPage'));
 const FALLBACK_SPINNER = <ShellSkeleton />;
 
 function Screen({ kind, children, topInset = false }: { kind: PageTemplateKind; children: ReactNode; topInset?: boolean }) {
@@ -121,6 +122,7 @@ function AppRoutes() {
         </Suspense>
       } />
       <Route path="/historia/28-dni" element={<Screen kind="list" topInset><Suspense fallback={FALLBACK_SPINNER}><MonthOverviewPage /></Suspense></Screen>} />
+      <Route path="/oauth/consent" element={<Screen kind="list" topInset><Suspense fallback={FALLBACK_SPINNER}><OAuthConsentPage /></Suspense></Screen>} />
       <Route path="/settings" element={<Screen kind="list" topInset><Suspense fallback={FALLBACK_SPINNER}><SettingsView /></Suspense></Screen>} />
       <Route path="/przepisy" element={<Screen kind="list" topInset><Suspense fallback={FALLBACK_SPINNER}><RecipeBookView onBack={() => navigate('/dzis')} /></Suspense></Screen>} />
       <Route path="/finanse" element={
