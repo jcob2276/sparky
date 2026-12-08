@@ -86,7 +86,7 @@ def claim_line(c):
 
 
 def load_snapshot(conn, user_id, days=90):
-    from context_cache_builder import build_90d_snapshot
+    from context_snapshot import build_90d_snapshot
     end = datetime.now(timezone.utc)
     return build_90d_snapshot(conn, user_id, end - timedelta(days=days), end)
 
