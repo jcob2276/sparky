@@ -16,6 +16,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+*.tsbuildinfo
 dist
 dist-ssr
 *.local
@@ -72,8 +73,6 @@ android/key.properties
 android/app/google-services.json
 
 
-#Ignore vscode AI rules
-.github\instructions\codacy.instructions.md
 
 # Session debug artifacts
 .playwright-mcp/

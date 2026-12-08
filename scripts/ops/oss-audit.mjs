@@ -52,6 +52,26 @@ const checks = [
     severity: 'blocker',
   },
   {
+    name: 'anthropic_key_shape',
+    pattern: /sk-ant-[A-Za-z0-9_-]{20,}/g,
+    severity: 'blocker',
+  },
+  {
+    name: 'supabase_secret_key_shape',
+    pattern: /sb_secret_[A-Za-z0-9_-]{10,}/g,
+    severity: 'blocker',
+  },
+  {
+    name: 'supabase_legacy_jwt_shape',
+    pattern: /eyJhbGciOi[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/g,
+    severity: 'blocker',
+  },
+  {
+    name: 'private_key_block',
+    pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----\s*[A-Za-z0-9+/]{20}/g,
+    severity: 'blocker',
+  },
+  {
     name: 'telegram_bot_token_shape',
     pattern: /\b\d{6,}:[A-Za-z0-9_-]{20,}\b/g,
     severity: 'blocker',
