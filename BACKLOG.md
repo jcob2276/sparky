@@ -104,9 +104,6 @@ Zasady i dokumenty domenowe: [indeks](docs/README.md).
   zachowanie bieżącej przy akcji zbiorczej i powrót do logowania na drugim urządzeniu.
   Backend zarządzania jest zastosowany. Obowiązuje standardowa ważność wydanego JWT;
   natychmiastowa blokada wszystkich API wymaga osobnej decyzji o szerszych regułach dostępu.
-- [ ] `npm run test:edge`: `deno.lock` ma inny hash `esm.sh/tslib@2.8.1` niż serwowany plik,
-  więc `_shared` i część funkcji nie startuje. Sprawdzić źródło zmiany przed aktualizacją locka,
-  potem dopiąć do skryptu pozostałe testy funkcji.
 - [ ] Po zakończeniu równoległej pracy uruchomić pełną regresję i niezależny przegląd.
   Zestawy kontroli: [CONTRIBUTING](CONTRIBUTING.md), [backend](docs/BACKEND_CONTRACT.md)
   i [frontend](docs/FRONTEND_GUIDE.md). Lokalny test nie potwierdza wdrożenia.
