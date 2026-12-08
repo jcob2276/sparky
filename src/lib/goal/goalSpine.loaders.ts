@@ -6,8 +6,6 @@ import { lifeGoalDisplayRowsFromProjects } from '../projects/lifeGoals';
 import { supabase } from '../supabase';
 import {
   calendarMonthStart,
-  closingMonthStartForReview,
-  isMonthlyReviewDue,
   monthLabel,
   monthThemeSourceStart,
 } from '../growth/monthReview';
@@ -84,12 +82,10 @@ export async function loadMonthlySlice(
   today?: string,
 ): Promise<MonthlySpineSlice> {
   const t = today ?? getTodayWarsaw();
-  const closingMonthStart = closingMonthStartForReview(t);
   const currentMonthStart = calendarMonthStart(t);
   const themeSourceStart = monthThemeSourceStart(t);
 
-  const [closingReview, themeReview, latestTheme] = await Promise.all([
-    closingMonthStart ? fetchMonthlyReview(userId, closingMonthStart) : Promise.resolve(null),
+  const [themeReview, latestTheme] = await Promise.all([
     fetchMonthlyReview(userId, themeSourceStart),
     loadLatestClosedMonthTheme(userId, t),
   ]);
@@ -99,9 +95,6 @@ export async function loadMonthlySlice(
   const activeTheme = themeReview?.month_theme?.trim() || latestTheme;
 
   return {
-    closingMonthStart,
-    review: closingReview,
-    due: closingMonthStart ? isMonthlyReviewDue(t, closingReview) : false,
     activeTheme,
     activeMonthLabel: monthLabel(currentMonthStart),
   };
