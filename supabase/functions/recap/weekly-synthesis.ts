@@ -6,7 +6,6 @@ import { deepseekChat } from "../_shared/deepseek.ts";
 import { LLM_TASKS } from "../_shared/llm/tasks.ts";
 import { getWarsawDateString } from "../_shared/time.ts";
 import { getStreamForWeeklySynthesis, insertStreamRecord } from "../_shared/repos/streamRepo.ts";
-import { verifyDataSufficiencyWithJev } from "../_shared/jevVerifier.ts";
 import { fetchHealthCoachContext } from "../_shared/healthCoachContext.ts";
 import { buildHealthCoachReview } from "../_shared/healthCoachReview.ts";
 import { DAILY_WIN_TASK_COLUMNS, withLegacySlots } from "../_shared/dailyWinTasks.ts";
@@ -15,6 +14,7 @@ import {
   formatDailyReflectionsText,
   formatFrictionSummary,
   formatBiometricsSummary,
+  describeSynthesisGaps,
 } from "./synthesisFormatting.ts";
 
 export async function runWeeklySynthesis(req: Request): Promise<unknown> {
@@ -107,7 +107,7 @@ export async function runWeeklySynthesis(req: Request): Promise<unknown> {
 
     // --- Summaries ---
     const { frictionText, frictionDetails, frictionSorted } = formatFrictionSummary(frictionEvents);
-    const { bioText, sleepDaysCount } = formatBiometricsSummary(biometrics);
+    const { bioText } = formatBiometricsSummary(biometrics);
 
     // Unified plannings and reflections context
     const { planningsText, planningsCount } = formatPlanningsText(dailyWinsRows, plannings);
@@ -140,31 +140,40 @@ export async function runWeeklySynthesis(req: Request): Promise<unknown> {
       .map((s: any) => `[${s.created_at?.split('T')[0]}][${s.category || '—'}] ${s.content}`)
       .join('\n');
 
-    // --- Universal Verifier (System One Gate) ---
-    const verification = await verifyDataSufficiencyWithJev({
-      task: "weekly_synthesis",
-      dataSummary: {
-        period: `${weekStart} – ${weekEnd}`,
-        days_with_biometrics: `${sleepDaysCount} / 7 dni`,
-        days_with_plans_or_powerlist: `${planningsCount} / 7 dni`,
-        days_with_daily_reflections: `${dailyReflections.length} / 7 dni`,
-        friction_events_count: frictionEvents?.length || 0,
-        stream_count: (stream || []).length,
-      },
-      minThreshold: 0.60,
+    // --- Braki danych: synteza powstaje mimo luk; wstrzymana tylko w pustym tygodniu ---
+    const windowDays = (() => {
+      const out: string[] = [];
+      for (const d = new Date(weekStart + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= weekEnd; d.setUTCDate(d.getUTCDate() + 1)) {
+        out.push(d.toISOString().slice(0, 10));
+      }
+      return out;
+    })();
+    const gaps = describeSynthesisGaps({
+      days: windowDays,
+      sleepDates: ((biometrics || []) as Array<{ date: string; sleep_hours: number | null }>).filter((b) => b.sleep_hours != null).map((b) => b.date),
+      planDates: [...new Set([
+        ...(dailyWinsRows as Array<{ date: string; daily_win_tasks?: unknown[] }>).filter((d) => (d.daily_win_tasks || []).length > 0).map((d) => d.date),
+        ...((plannings || []) as Array<{ date: string }>).map((p) => p.date),
+      ])],
+      reflectionDates: (dailyReflections as Array<{ date: string }>).map((d) => d.date),
+      frictionCount: frictionEvents?.length || 0,
+      streamCount: (stream || []).length,
     });
 
-    if (!verification.isSufficient) {
-      console.log(`[weekly-synthesis] Jev Universal Verifier BLOCKED synthesis: ${verification.reason}`);
-      const missingLabel = verification.missingDimensions[0] || "kluczowych danych";
-      const alertMsg = `⚠️ <b>[SYNTEZA TYGODNIA WSTRZYMANA]</b>\n\nJev Universal Verifier ocenił kompletność danych na zaledwie ${Math.round(verification.sufficiencyScore * 100)}%.\nGłówny brak: <code>${missingLabel}</code>.\n\nGenerowanie raportu zostało wstrzymane, aby nie generować pustych halucynacji ani nie spalać tokenów. Uzupełnij zaległe dni w aplikacji, a synteza zostanie wygenerowana poprawnie.`;
-
+    if (gaps.empty) {
+      console.log('[weekly-synthesis] empty week, synthesis skipped');
       const TELEGRAM_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') || '';
       const TELEGRAM_CHAT_ID = parseInt(Deno.env.get('TELEGRAM_CHAT_ID') || '0', 10);
       if (TELEGRAM_TOKEN && TELEGRAM_CHAT_ID) {
-        await sendMessageParsed(TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, alertMsg);
+        await sendMessageParsed(TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, `⚠️ <b>[SYNTEZA TYGODNIA WSTRZYMANA]</b>\n\nOd ${weekStart} do ${weekEnd} nie ma żadnych danych: snu, planów, refleksji, tarć ani wpisów w strumieniu.`);
       }
-      return { ok: false, skipped: true, reason: verification.reason };
+      await insertStreamRecord(supabase, {
+        user_id: VANGUARD_USER_ID,
+        content: `[weekly synthesis skipped] ${weekStart} – ${weekEnd} | empty week`,
+        source: 'system',
+        classification: 'system:weekly',
+      });
+      return { ok: false, skipped: true, reason: 'empty_week' };
     }
 
     // --- LLM synthesis ---
@@ -186,6 +195,7 @@ ZASADY ABSOLUTNE:
 5. Hipoteza systemu: wybierz jedną z kolejki TYLKO jeśli pasuje do danych tygodnia. Jeśli żadna nie pasuje — napisz "brak pasującej hipotezy".
 6. Pytanie na następne 7 dni: konkretne, operacyjne — nie motywacyjne, nie ogólne.
 7. REFLEKSJE (wieczorne + tygodniowa) to głos użytkownika, nie surowe dane — cytuj wprost gdzie pasuje (WZORZEC TYGODNIA / DEKLARACJE VS DANE), nie psychoanalizuj ich treści. Jeśli coś nazwanego w REFLEKSJI TYGODNIA (sabotaż/wąskie gardło) pokrywa się z friction/biometrią — to jest twój najmocniejszy dowód, nazwij to wprost.
+8. BRAKI DANYCH: jeśli sekcja BRAKI DANYCH nie jest pusta, puste dni są sygnałem tygodnia. Nazwij je w WZORZEC TYGODNIA zamiast udawać pełny obraz.
  
 FORMAT (trzymaj się dokładnie tej struktury, po polsku):
  
@@ -242,7 +252,10 @@ POWTARZALNE WZORCE (Etap 1 — wykryte wcześniej i potwierdzone danymi):
 ${patternsText}
  
 STRUMIEŃ (ostatnie 7 dni):
-${streamText || 'brak wpisów'}`
+${streamText || 'brak wpisów'}
+
+BRAKI DANYCH:
+${gaps.note || 'brak istotnych luk'}`
         }
       ],
     });

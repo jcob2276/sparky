@@ -130,3 +130,39 @@ export function formatBiometricsSummary(biometrics: any[]): {
 
   return { bioText, sleepDaysCount: sleepDays.length };
 }
+
+export type SynthesisCoverage = {
+  /** Wszystkie daty okna, rosnąco. */
+  days: string[];
+  sleepDates: string[];
+  planDates: string[];
+  reflectionDates: string[];
+  frictionCount: number;
+  streamCount: number;
+};
+
+/**
+ * Braki w tygodniu to też informacja: synteza powstaje mimo luk i nazywa je wprost.
+ * Wstrzymujemy ją tylko, gdy tydzień jest zupełnie pusty, bo wtedy nie ma czego syntetyzować.
+ */
+export function describeSynthesisGaps(coverage: SynthesisCoverage): { empty: boolean; note: string | null } {
+  const { days, sleepDates, planDates, reflectionDates, frictionCount, streamCount } = coverage;
+  const empty = !sleepDates.length && !planDates.length && !reflectionDates.length && !frictionCount && !streamCount;
+  const total = days.length;
+  const shortDay = (date: string) => date.slice(5);
+  const gaps = ([
+    ["Refleksje wieczorne", reflectionDates],
+    ["Plan dnia / Power Lista", planDates],
+    ["Sen (Oura)", sleepDates],
+  ] as const).flatMap(([label, dates]) => {
+    const present = new Set(dates);
+    const missing = days.filter((day) => !present.has(day));
+    if (missing.length * 2 < total) return [];
+    return [`• ${label}: ${dates.length} z ${total} dni; bez wpisu: ${missing.map(shortDay).join(", ")}`];
+  });
+  if (!gaps.length) return { empty, note: null };
+  return {
+    empty,
+    note: `${gaps.join("\n")}\nBrak wpisu to też dane: nazwij w WZORZEC TYGODNIA, w które dni nic nie zapisano i czy pokrywa się to z tarciami albo biometrią. Nie dopowiadaj treści, której nie ma.`,
+  };
+}
