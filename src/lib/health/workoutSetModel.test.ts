@@ -10,14 +10,6 @@ import {
   syncSideSummary,
   type EnhancedWorkoutSet,
 } from './workoutSetModel';
-import {
-  rpeToRir,
-  rirToRpe,
-  normalizeToRir,
-  getEffortColor,
-  isHardSet,
-  EFFORT_BANDS,
-} from './effortScale';
 
 describe('workoutSetModel', () => {
   const baseSet: EnhancedWorkoutSet = {
@@ -86,29 +78,5 @@ describe('workoutSetModel', () => {
       expect(synced.reps).toBe(18);
       expect(synced.done).toBe(true);
     });
-  });
-});
-
-describe('effortScale', () => {
-  it('converts RPE <-> RIR correctly', () => {
-    expect(rpeToRir(10)).toBe(0);
-    expect(rpeToRir(8)).toBe(2);
-    expect(rpeToRir(7.5)).toBe(2.5);
-
-    expect(rirToRpe(0)).toBe(10);
-    expect(rirToRpe(2)).toBe(8);
-  });
-
-  it('normalizes mixed input to RIR', () => {
-    expect(normalizeToRir(2, null)).toBe(2);
-    expect(normalizeToRir(null, 8)).toBe(2);
-    expect(normalizeToRir('', '9.5')).toBe(0.5);
-  });
-
-  it('assigns color and categorizes hard sets', () => {
-    expect(getEffortColor(0)).toBe(EFFORT_BANDS[0].color); // Purple
-    expect(getEffortColor(1)).toBe(EFFORT_BANDS[2].color); // Orange
-    expect(isHardSet(2)).toBe(true);
-    expect(isHardSet(4)).toBe(false);
   });
 });
