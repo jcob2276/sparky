@@ -1,5 +1,5 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { getWarsawDateString } from '../time.ts';
+import { getWarsawDateString, shiftDateStr } from '../time.ts';
 
 /**
  * Weryfikacja wzorców po fakcie. Każdy wzorzec w `vanguard_behavioral_patterns` jest negatywny
@@ -34,12 +34,6 @@ export function outcomeMetricColumn(metric: string | null | undefined): string {
   return METRIC_COLUMNS.has(column) ? column : 'execution_score';
 }
 
-function addDays(date: string, days: number): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
 const mean = (values: number[]): number | null =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 
@@ -66,7 +60,7 @@ export function scorePatternWindows(
   const lowerIsBetter = LOWER_IS_BETTER.has(metric);
 
   const windows = [...new Set(eventDates)].sort().map((occurredOn) => {
-    const endDate = addDays(occurredOn, WINDOW_DAYS);
+    const endDate = shiftDateStr(occurredOn, WINDOW_DAYS);
     const windowAvg = mean(values.filter((f) => f.date >= occurredOn && f.date <= endDate).map((f) => f.value));
     const held = windowAvg == null || baseline == null
       ? null
@@ -109,7 +103,7 @@ export const runPatternOutcomes = async (
 
   const today = getWarsawDateString();
   const earliestEvent = [...datesByPattern.values()].flat().sort()[0];
-  const from = [earliestEvent, addDays(today, -BASELINE_DAYS)].sort()[0];
+  const from = [earliestEvent, shiftDateStr(today, -BASELINE_DAYS)].sort()[0];
   const metrics = [...new Set(patterns.map((p) => outcomeMetricColumn(p.outcome_metric)))];
   const { data: facts, error: factsError } = await supabase
     .from('vanguard_daily_aggregates')

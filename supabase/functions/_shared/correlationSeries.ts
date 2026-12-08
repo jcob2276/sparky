@@ -1,6 +1,6 @@
 import type { SeriesPoint } from './correlationEngine.ts'
 import { estimateCaffeineMg } from './caffeineEstimate.ts'
-import { getWarsawDateString } from './time.ts'
+import { getWarsawDateString, shiftDateStr } from './time.ts'
 import {
   emptySeries,
   type SeriesBuildInput,
@@ -260,9 +260,7 @@ export function buildMetricSeries(input: SeriesBuildInput): Record<string, Serie
   // Friction backfill (90d)
   const dailyFriction: Record<string, { total: number; avoidance: number; procrastination: number }> = {}
   for (let i = 0; i < 90; i++) {
-    const d = new Date(input.todayWarsaw + 'T12:00:00Z')
-    d.setUTCDate(d.getUTCDate() - i)
-    const dateStr = d.toISOString().slice(0, 10)
+    const dateStr = shiftDateStr(input.todayWarsaw, -i)
     dailyFriction[dateStr] = { total: 0, avoidance: 0, procrastination: 0 }
   }
   for (const row of input.frictionRows) {

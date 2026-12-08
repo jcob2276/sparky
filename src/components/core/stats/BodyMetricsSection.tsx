@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Activity, Scale, Ruler, Check } from 'lucide-react';
 import Button from '../../ui/Button';
 import { ControlInput } from '../../ui/ControlPrimitives';
-import { computeBmi, effectiveWaistForNavy, navyBodyFatPct } from '../../../lib/health/bodyMetrics';
+import { computeBmi, effectiveWaistForNavy, navyBodyFatPct } from '@vanguard/domain';
 import { BMI_NORMAL_LOW, BMI_NORMAL_HIGH } from '../../../lib/constants';
 import { BodyCircumferencesDrawer } from './BodyCircumferencesDrawer';
 import { BodyMetricsKpis } from './BodyMetricsKpis';

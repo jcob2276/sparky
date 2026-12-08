@@ -1,4 +1,5 @@
 /** Curated per-100g staples (Polish home cooking). SSOT for lookup-food + NL reconcile. */
+import { normalizePl } from './foodParse/matching.ts';
 
 export interface GenericFoodPer100g {
   name: string
@@ -70,22 +71,15 @@ export const GENERIC_FOODS: GenericFoodPer100g[] = [
   { name: 'Wrap pszenny', calories: 320, protein: 8.5, carbs: 52, fat: 8, fiber: 2.5, sugar: 2 },
 ]
 
-function normalizePlFood(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/ą/g, 'a').replace(/ć/g, 'c').replace(/ę/g, 'e').replace(/ł/g, 'l')
-    .replace(/ń/g, 'n').replace(/ó/g, 'o').replace(/ś/g, 's').replace(/ź|ż/g, 'z')
-}
-
 /** Score 0–1: how well candidate matches query. Rejects weak OFF/generic false positives. */
 /** Słowa oznaczające potrawę albo przetwór; kandydat z takim słowem nie pasuje do zapytania o sam składnik. */
 const DISH_TYPE_WORDS = ['zup', 'sos', 'salatk', 'sok', 'ciast', 'kisiel', 'dzem', 'przecier', 'koncentrat', 'krem', 'chips', 'chrup', 'napoj', 'surowk', 'mus', 'placek', 'zapiekank']
 
 export function scoreFoodNameMatch(query: string, candidateName: string): number {
-  const qWords = normalizePlFood(query).split(/\s+/).filter((w) => w.length > 1)
+  const qWords = normalizePl(query).split(/\s+/).filter((w) => w.length > 1)
   if (qWords.length === 0) return 0
 
-  const name = normalizePlFood(candidateName)
+  const name = normalizePl(candidateName)
   const nameWords = name.split(/\s+/).filter(Boolean)
   if (nameWords.length === 0) return 0
 
@@ -135,10 +129,10 @@ export function pickBestGenericMatch(query: string, foods: GenericFoodPer100g[])
 }
 
 export function searchGenericFoods(query: string): GenericFoodPer100g[] {
-  const qWords = normalizePlFood(query).split(/\s+/).filter(Boolean)
+  const qWords = normalizePl(query).split(/\s+/).filter(Boolean)
   if (qWords.length === 0) return []
   return GENERIC_FOODS.filter((f) => {
-    const name = normalizePlFood(f.name)
+    const name = normalizePl(f.name)
     return qWords.every((w) => name.includes(w))
   })
 }

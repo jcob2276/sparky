@@ -12,7 +12,7 @@ import { ChronicleMilestonesBar } from './stats/ChronicleMilestonesBar';
 import { ChronicleExportModal } from './stats/ChronicleExportModal';
 import ChronicleAccordion from './chronicle/ChronicleAccordion';
 import { useStatsData } from './hooks/useStatsData';
-import { mergeLatestBodyMetrics } from '../../lib/health/bodyMetrics';
+import { mergeLatestBodyMetrics } from '@vanguard/domain';
 
 type ChronicleDomain = 'body' | 'gym' | 'running' | 'all' | 'none';
 

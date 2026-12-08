@@ -6,7 +6,7 @@
  */
 
 import { safeExecute } from '../supabase.ts';
-import { getWarsawDayBoundaries, getWarsawDateString } from '../time.ts';
+import { getWarsawDayBoundaries, getWarsawDateString, shiftDateStr } from '../time.ts';
 import type { PatternInsight } from './types.ts';
 
 export async function detectRecurringBlockers(
@@ -189,11 +189,7 @@ export async function detectRecurringBlockers(
       // first 1-2h of the Warsaw day from "correlated", and let the window leak 1-2h into
       // the day after it should have ended. getWarsawDayBoundaries gives the real instant.
       const { start } = getWarsawDayBoundaries(blockerDate);
-      const endDateStr = (() => {
-        const d = new Date(blockerDate + 'T12:00:00Z');
-        d.setUTCDate(d.getUTCDate() + corrWindow);
-        return d.toISOString().split('T')[0];
-      })();
+      const endDateStr = shiftDateStr(blockerDate, corrWindow);
       const { start: end } = getWarsawDayBoundaries(endDateStr);
 
       const frictions = await safeExecute(

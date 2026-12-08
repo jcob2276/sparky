@@ -16,7 +16,7 @@
 import { serveJson } from "../_shared/http.ts"
 import { studentTPValue } from "../_shared/stats.ts"
 import { isInterestingBehaviorEffect } from "../_shared/correlationInterest.ts"
-import { getWarsawDateString } from "../_shared/time.ts"
+import { getWarsawDateString, shiftDateStr } from "../_shared/time.ts"
 import { LENIE_BEHAVIOR_KEY, lenieAsBehaviorRows } from "../_shared/lenieBehavior.ts"
 
 function erfApprox(x: number): number {
@@ -82,12 +82,6 @@ function confidenceTier(n: number): 'calibrating' | 'building' | 'solid' {
   return n < 5 ? 'calibrating' : n < 12 ? 'building' : 'solid'
 }
 
-function shiftDay(day: string, delta: number): string {
-  const d = new Date(day + 'T12:00:00Z')
-  d.setUTCDate(d.getUTCDate() + delta)
-  return d.toISOString().slice(0, 10)
-}
-
 Deno.serve(serveJson(async (req, ctx) => {
   const { userId, supabase } = ctx
   const body = await req.clone().json().catch(() => ({}))
@@ -96,7 +90,7 @@ Deno.serve(serveJson(async (req, ctx) => {
 
     const now = new Date()
     const todayWarsaw = getWarsawDateString(now)
-    const start90 = shiftDay(todayWarsaw, -90)
+    const start90 = shiftDateStr(todayWarsaw, -90)
 
     const [behaviorR, lenieR, strainR] = await Promise.all([
       // Lenie żyje w habit_logs (jedno źródło); behavior_log nie powinien mieć klucza 'lenie', więc go pomijamy.
@@ -129,7 +123,7 @@ Deno.serve(serveJson(async (req, ctx) => {
       const withOutcomes: number[] = []
       const withoutOutcomes: number[] = []
       for (const date of allDates) {
-        const nextDay = shiftDay(date, 1)
+        const nextDay = shiftDateStr(date, 1)
         const outcome = recoveryByDate[nextDay]
         if (outcome == null) continue
         if (withDates.has(date)) withOutcomes.push(outcome)
@@ -147,7 +141,7 @@ Deno.serve(serveJson(async (req, ctx) => {
       const dosePairs: [number, number][] = []
       for (const row of rows) {
         if (row.value == null) continue
-        const outcome = recoveryByDate[shiftDay(row.date, 1)]
+        const outcome = recoveryByDate[shiftDateStr(row.date, 1)]
         if (outcome != null) dosePairs.push([row.value, outcome])
       }
       let doseResponse: any = null

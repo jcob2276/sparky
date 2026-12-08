@@ -1,6 +1,6 @@
 import { deepseekChat, parseJsonFromContent } from '../_shared/deepseek.ts';
 import { LLM_TASKS } from '../_shared/llm/tasks.ts';
-import { getWarsawDateString } from '../_shared/time.ts';
+import { getWarsawDateString, shiftDateStr } from '../_shared/time.ts';
 import {
   epley, avg, fmtPace, fmt, ACTIVITY_KW, SAUNA_KW, classifyRun, fmtGcZones,
 } from '../_shared/trainingHelpers.ts';
@@ -16,17 +16,12 @@ export async function analyzeTrainingLoad(supabase: any, userId: string, apiKey:
   const warsaw = getWarsawDateString;
   const today = warsaw(now);
 
-  const addWarsawDays = (dateStr: string, days: number) => {
-    const d = new Date(dateStr + 'T12:00:00Z');
-    d.setUTCDate(d.getUTCDate() + days);
-    return d.toISOString().split('T')[0];
-  };
-  const w0Start = addWarsawDays(today, -6);
-  const w4Start = addWarsawDays(today, -27);
+  const w0Start = shiftDateStr(today, -6);
+  const w4Start = shiftDateStr(today, -27);
 
   // ── Parallel data fetch ───────────────────────────────────────────────────
   const { strainAll, workoutsAll, stravaAll, ouraAll, planContext, queryErrors, context } =
-    await fetchTrainingRawData(supabase, userId, w4Start, w0Start, today, addWarsawDays);
+    await fetchTrainingRawData(supabase, userId, w4Start, w0Start, today);
 
   // ── Calculate training load metrics ───────────────────────────────────────
   const metrics = computeTrainingMetrics({

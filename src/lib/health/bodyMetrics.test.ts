@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bodyTrend, mergeBodyMetricSavePayload, mergeLatestBodyMetrics, navyBodyFatPct } from './bodyMetrics';
+import { mergeLatestBodyMetrics, navyBodyFatPct } from '@vanguard/domain';
+import { bodyTrend, mergeBodyMetricSavePayload } from './bodyMetrics';
 
 describe('mergeLatestBodyMetrics', () => {
   it('scala ostatnie niepuste wartości z wielu wpisów', () => {

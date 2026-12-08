@@ -8,6 +8,7 @@
  * @consumer Karta „Analiza AI” w zakładce Tydzień
  * @status active
  */
+import { shiftDateStr } from '../_shared/time.ts';
 import { serveJson, HttpError } from '../_shared/http.ts'
 import { deepseekChat, parseJsonFromContent } from '../_shared/deepseek.ts'
 import { LLM_TASKS } from '../_shared/llm/tasks.ts'
@@ -24,12 +25,6 @@ const DAYS = 7
 const MAX_JOURNAL_ENTRIES = 30
 const WEEKDAY_PL = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota']
 
-function shiftDate(date: string, days: number): string {
-  const d = new Date(`${date}T12:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
-}
-
 function weekday(date: string): string {
   return WEEKDAY_PL[new Date(`${date}T12:00:00Z`).getUTCDay()] ?? ''
 }
@@ -44,7 +39,7 @@ Deno.serve(serveJson(async (req, ctx) => {
   const apiKey = Deno.env.get('DEEPSEEK_API_KEY') || ''
   if (!apiKey) throw new HttpError(500, 'Analiza AI nie jest skonfigurowana.')
 
-  const from = shiftDate(today, -(DAYS - 1))
+  const from = shiftDateStr(today, -(DAYS - 1))
   const [winsRes, scoresRes, journalRes] = await Promise.all([
     ctx.supabase
       .from('daily_wins')
@@ -69,7 +64,7 @@ Deno.serve(serveJson(async (req, ctx) => {
 
   const days: WeekInsightDay[] = []
   for (let i = DAYS - 1; i >= 0; i--) {
-    const date = shiftDate(today, -i)
+    const date = shiftDateStr(today, -i)
     const row = winsByDate.get(date)
     const tasks = [1, 2, 3, 4, 5].flatMap((n) => {
       const title = row?.[`task_${n}`]

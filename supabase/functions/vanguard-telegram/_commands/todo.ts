@@ -1,5 +1,5 @@
 import { safeSendTelegram } from "../_utils/helpers.ts";
-import { getWarsawDateString, combineDateTimeWarsawISO } from "../../_shared/time.ts";
+import { getWarsawDateString, combineDateTimeWarsawISO, shiftDateStr } from "../../_shared/time.ts";
 import { deepseekChat, parseJsonFromContent } from "../../_shared/deepseek.ts";
 import { LLM_TASKS } from "../../_shared/llm/tasks.ts";
 import { DEFAULT_REPLY_KEYBOARD } from "../_utils/constants.ts";
@@ -32,11 +32,7 @@ export async function handleTodoCommand(
 
     const todayStr = getWarsawDateString();
     const dayName = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'long' }).format(new Date());
-    const tomorrowStr = (() => {
-      const d = new Date(todayStr + 'T12:00:00Z');
-      d.setUTCDate(d.getUTCDate() + 1);
-      return d.toISOString().split('T')[0];
-    })();
+    const tomorrowStr = shiftDateStr(todayStr, 1);
 
     let title = raw;
     let dueDate: string | null = null;

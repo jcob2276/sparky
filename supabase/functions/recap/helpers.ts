@@ -1,9 +1,3 @@
-function addDaysStr(dateStr: string, days: number): string {
-  const d = new Date(dateStr + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().split("T")[0];
-}
-
 function monthThemeSourceForWeek(weekStart: string): string {
   const [y, m] = weekStart.split("-").map(Number);
   if (m === 1) return `${y - 1}-12-01`;
@@ -34,4 +28,4 @@ function avgBedtimeLabel(timestamps: string[]): string | null {
   return `${String(Math.floor(wrapped / 60)).padStart(2, "0")}:${String(wrapped % 60).padStart(2, "0")}`;
 }
 
-export { addDaysStr, monthThemeSourceForWeek, mean, isVoiceEntry, avgBedtimeLabel };
+export { monthThemeSourceForWeek, mean, isVoiceEntry, avgBedtimeLabel };

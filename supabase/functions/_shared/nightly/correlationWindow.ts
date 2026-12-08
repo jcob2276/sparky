@@ -1,3 +1,4 @@
+import { shiftDateStr } from '../time.ts';
 /** Okno analizy korelacji: domyślnie 90 dni (current-first), opcjonalnie dłuższe do roku. */
 const DEFAULT_CORRELATION_WINDOW_DAYS = 90
 const MIN_CORRELATION_WINDOW_DAYS = 30
@@ -12,9 +13,7 @@ export function clampCorrelationWindow(value: unknown): number {
 
 /** Pierwszy dzień okna (YYYY-MM-DD), licząc `days` dni wstecz od dnia warszawskiego. */
 export function correlationWindowStart(todayWarsaw: string, days: number): string {
-  const d = new Date(todayWarsaw + 'T12:00:00Z')
-  d.setUTCDate(d.getUTCDate() - days)
-  return d.toISOString().slice(0, 10)
+  return shiftDateStr(todayWarsaw, -days)
 }
 
 interface PageResult<T> { data: T[] | null; error: { message: string } | null }

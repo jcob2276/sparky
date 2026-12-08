@@ -10,7 +10,7 @@
  */
 import { resolveUserScope } from '../_shared/supabase.ts';
 import { serveJson } from '../_shared/http.ts';
-import { getWarsawDateString } from '../_shared/time.ts';
+import { getWarsawDateString, shiftDateStr } from '../_shared/time.ts';
 import { requireServiceRole } from '../_shared/auth.ts';
 import { runSaveDailyAggregate } from '../_shared/nightly/aggregate.ts';
 import { runComputeDailyStrain } from '../_shared/nightly/metrics_strain.ts';
@@ -118,11 +118,7 @@ Deno.serve(serveJson(async (req, ctx) => {
     if (!userId) throw new Error('Missing userId in request body');
 
     const todayStr = body.date || getWarsawDateString();
-    const yesterdayStr = (() => {
-      const d = new Date(todayStr + 'T12:00:00Z');
-      d.setUTCDate(d.getUTCDate() - 1);
-      return d.toISOString().split('T')[0];
-    })();
+    const yesterdayStr = shiftDateStr(todayStr, -1);
 
     const runId = crypto.randomUUID();
 

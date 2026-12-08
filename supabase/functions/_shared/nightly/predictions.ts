@@ -1,3 +1,4 @@
+import { shiftDateStr } from '../time.ts';
 import { createServiceClient } from '../supabase.ts';
 import { getAggregateByDate } from '../repos/aggregatesRepo.ts';
 
@@ -10,9 +11,7 @@ export async function generateTomorrowPredictions(
   userId: string,
   todayStr: string
 ): Promise<void> {
-  const tomorrow = new Date(todayStr + 'T12:00:00Z');
-  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-  const tomorrowStr = tomorrow.toISOString().split('T')[0];
+  const tomorrowStr = shiftDateStr(todayStr, 1);
 
   // Pobierz ostatnie 7 dni historii (do dzisiaj włącznie)
   const { data: history, error } = await supabase
@@ -98,9 +97,7 @@ export async function resolvePastPredictions(
   userId: string,
   todayStr: string
 ): Promise<void> {
-  const yesterday = new Date(todayStr + 'T12:00:00Z');
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-  const yesterdayStr = yesterday.toISOString().split('T')[0];
+  const yesterdayStr = shiftDateStr(todayStr, -1);
 
   const { data: pending, error: pendingErr } = await supabase
     .from('vanguard_predictions')

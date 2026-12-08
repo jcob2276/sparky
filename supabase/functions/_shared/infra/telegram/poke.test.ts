@@ -1,6 +1,6 @@
+import { sanitizeOutboundText } from './send.ts';
 import { assertEquals } from "https://deno.land/std@0.208.0/assert/mod.ts";
 import { parsePokeTime } from "../../../vanguard-telegram/_commands/poke.ts";
-import { cleanLanguageGlitches } from "../../../vanguard-telegram/_utils/helpers.ts";
 
 Deno.test("parsePokeTime — absolute HH:MM parses correctly", () => {
   const now = new Date("2026-09-17T08:00:00Z"); // 10:00 Warsaw
@@ -22,9 +22,9 @@ Deno.test("parsePokeTime — relative offsets 'za 2h' and 'za 30m'", () => {
   assertEquals(res30m?.date.getTime(), now.getTime() + 30 * 60 * 1000);
 });
 
-Deno.test("cleanLanguageGlitches — cleans Chinese token slips and strips fake ** bolding", () => {
+Deno.test("sanitizeOutboundText — cleans Chinese token slips and strips fake ** bolding", () => {
   const raw = "**Ale najważniejszy ruch dnia to nie praca.**\nDlatego ustal teraz, co z会话 w trakcie wyjazdu.";
-  const cleaned = cleanLanguageGlitches(raw);
+  const cleaned = sanitizeOutboundText(raw);
   assertEquals(cleaned.includes("会话"), false);
   assertEquals(cleaned.includes("callami/sesjami"), true);
   assertEquals(cleaned.includes("**"), false);
@@ -32,7 +32,6 @@ Deno.test("cleanLanguageGlitches — cleans Chinese token slips and strips fake 
 });
 
 Deno.test("sanitizeOutboundText — sanitizes outbound message text and eliminates **", async () => {
-  const { sanitizeOutboundText } = await import("./send.ts");
   const raw = "• **Zapis Lenie** z 会话 oraz **Tytuł:** test";
   const cleaned = sanitizeOutboundText(raw);
   assertEquals(cleaned.includes("**"), false);

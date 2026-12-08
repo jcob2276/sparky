@@ -1,5 +1,5 @@
 import { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { getWarsawDateString } from '../time.ts'
+import { getWarsawDateString, shiftDateStr } from '../time.ts'
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 const mean = (xs: number[]): number | null => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null
@@ -34,7 +34,7 @@ export const runComputeRecoveryForecast = async (
 }> => {
   const now = new Date()
   const todayWarsaw = getWarsawDateString(now)
-  const start14 = (() => { const d = new Date(todayWarsaw + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 13); return d.toISOString().slice(0, 10) })()
+  const start14 = shiftDateStr(todayWarsaw, -13)
 
   const { data: rows, error } = await supabase.from('daily_strain')
     .select('date, recovery_score, strain_score')

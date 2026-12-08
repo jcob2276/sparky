@@ -1,3 +1,4 @@
+import { safeEqual } from '../_shared/fathomWebhook.ts';
 import { createServiceClient } from "../_shared/supabase.ts"
 import { fetchAllPages } from "./timeseries.ts"
 
@@ -5,13 +6,6 @@ const OURA_HEARTRATE_URL = 'https://api.ouraring.com/v2/usercollection/heartrate
 /** Okno większe niż to odrzuca endpoint Oury i przekracza limit CPU funkcji; archiwizator dzieli zakres sam. */
 const MAX_WINDOW_MS = 8 * 24 * 3600 * 1000
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-
-function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false
-  let diff = 0
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
-  return diff === 0
-}
 
 /**
  * Przekazuje surowe próbki tętna Oury dla jednego krótkiego okna do archiwum na VPS.

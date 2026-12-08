@@ -4,7 +4,7 @@ import { getVanguardUserId } from "../_shared/constants.ts";
 import { getRecentStrongBehavioralPatterns } from "../_shared/vanguardPatterns.ts";
 import { deepseekChat } from "../_shared/deepseek.ts";
 import { LLM_TASKS } from "../_shared/llm/tasks.ts";
-import { getWarsawDateString } from "../_shared/time.ts";
+import { getWarsawDateString, shiftDateStr } from "../_shared/time.ts";
 import { getStreamForWeeklySynthesis, insertStreamRecord } from "../_shared/repos/streamRepo.ts";
 import { fetchHealthCoachContext } from "../_shared/healthCoachContext.ts";
 import { buildHealthCoachReview } from "../_shared/healthCoachReview.ts";
@@ -25,7 +25,7 @@ export async function runWeeklySynthesis(req: Request): Promise<unknown> {
   try {
     const now = new Date();
     const todayWarsaw = getWarsawDateString(now);
-    const weekStart = (() => { const d = new Date(todayWarsaw + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().split('T')[0]; })();
+    const weekStart = shiftDateStr(todayWarsaw, -7);
     const cut7d = new Date(weekStart + 'T00:00:00Z');
     const weekEnd = getWarsawDateString(now);
 

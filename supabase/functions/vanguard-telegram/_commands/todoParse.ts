@@ -1,3 +1,4 @@
+import { shiftDateStr } from '../../_shared/time.ts';
 import {
   TODO_TODAY_ALIASES,
   TODO_TOMORROW_ALIASES,
@@ -68,11 +69,7 @@ export function deterministicTodoParse(raw: string, todayStr: string): {
     return today.toISOString().split('T')[0];
   };
 
-  const tomorrowStr = (() => {
-    const d = new Date(todayStr + 'T12:00:00Z');
-    d.setUTCDate(d.getUTCDate() + 1);
-    return d.toISOString().split('T')[0];
-  })();
+  const tomorrowStr = shiftDateStr(todayStr, 1);
 
   const pojutrzeStr = (() => {
     const d = new Date(todayStr + 'T12:00:00Z');
