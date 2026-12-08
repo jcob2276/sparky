@@ -4,13 +4,35 @@ import { shiftDateStr } from './date';
 import { upsertDailyReconciliationScore } from './shutdownApi';
 
 export interface DailySnapshotData {
-  /** Data wiersza z Domknięcia dnia, z którego pochodzą bloker i kronika (dziś albo wczoraj). */
+  /** Data wiersza z Domknięcia dnia, z którego pochodzi kronika (dziś albo wczoraj). */
   date: string | null;
   /** Ocena dzisiejszego dnia; wczorajsza nie udaje dzisiejszej. */
   dayScore: number | null;
-  midday: { status: string | null; blocker: string | null } | null;
   weekDays: { date: string; scored: boolean }[];
   eveningExtraction: string | null;
+}
+
+const EXTRACTION_SECTIONS: Array<[key: string, label: string]> = [
+  ['went_well', 'Dobre ruchy'],
+  ['went_wrong', 'Co poszło nie tak'],
+  ['could_be_better', 'Do poprawy'],
+  ['tensions', 'Napięcia'],
+  ['gratitude', 'Wdzięczność'],
+  ['open_questions', 'Otwarte pytania'],
+];
+
+/** Kronika dnia bywa tekstem (starsze wpisy) albo obiektem refleksji z Telegrama (`reflection-v1`). */
+export function formatEveningExtraction(raw: unknown): string | null {
+  if (typeof raw === 'string') return raw.trim() || null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const extraction = raw as Record<string, unknown>;
+  const lines = EXTRACTION_SECTIONS.flatMap(([key, label]) => {
+    const items = Array.isArray(extraction[key])
+      ? (extraction[key] as unknown[]).filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+      : [];
+    return items.length ? [`${label}: ${items.join(', ')}`] : [];
+  });
+  return lines.length ? lines.join('\n') : null;
 }
 
 const dailySnapshotKeys = {
@@ -25,7 +47,7 @@ export async function fetchDailySnapshot(userId: string, today: string): Promise
   const [recRes, historyRes] = await Promise.all([
     supabase
       .from('daily_reconciliations')
-      .select('date, day_score, midday_status, midday_blocker, evening_extraction')
+      .select('date, day_score, evening_extraction')
       .eq('user_id', userId)
       .in('date', [today, yesterday])
       .order('date', { ascending: false })
@@ -44,23 +66,17 @@ export async function fetchDailySnapshot(userId: string, today: string): Promise
   const rec = recRes.data;
   const history = historyRes.data ?? [];
 
-  const midday = (rec?.midday_status || rec?.midday_blocker)
-    ? { status: rec.midday_status, blocker: rec.midday_blocker }
-    : null;
-
   const scoredDates = new Set(history.filter(row => row.day_score != null).map(row => row.date));
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const date = shiftDateStr(today, i - 6);
     return { date, scored: scoredDates.has(date) };
   });
 
-  const raw = rec?.evening_extraction ?? null;
-  const eveningExtraction: string | null = typeof raw === 'string' ? raw : null;
+  const eveningExtraction = formatEveningExtraction(rec?.evening_extraction);
 
   return {
     date: rec?.date ?? null,
     dayScore: rec?.date === today ? rec.day_score ?? null : null,
-    midday,
     weekDays,
     eveningExtraction,
   };

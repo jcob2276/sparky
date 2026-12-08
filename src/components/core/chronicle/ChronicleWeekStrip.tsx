@@ -34,7 +34,7 @@ export default function ChronicleWeekStrip({ userId }: { userId: string }) {
           );
         })}
       </div>
-      <p className="px-1 text-xs text-text-secondary">Dni z oceną w tym tygodniu: {scored} z 7. Ocenę dodajesz w Domknięciu dnia.</p>
+      <p className="px-1 text-xs text-text-secondary">Dni z oceną w ostatnich 7 dniach: {scored} z 7. Ocenę dodajesz w Domknięciu dnia.</p>
     </section>
   );
 }

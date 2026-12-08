@@ -1,6 +1,6 @@
 import { Pressable } from '../ui/ControlPrimitives';
 import { getTodayWarsaw, getWarsawHour } from '../../lib/date';
-import { Brain, CheckCircle2 } from 'lucide-react';
+import { Brain } from 'lucide-react';
 import { useUserId } from '../../store/useStore';
 import { useDailySnapshotQuery, useSaveDayScoreMutation } from '../../lib/dailySnapshotApi';
 import WeekDots from './WeekDots';
@@ -15,7 +15,6 @@ export default function DailySnapshotCard() {
   const { data, isLoading: loading } = useDailySnapshotQuery(userId, today);
   const saveScoreMutation = useSaveDayScoreMutation(userId, today);
 
-  const midday = data?.midday ?? null;
   const dayScore = data?.dayScore ?? null;
   const savingScore = saveScoreMutation.isPending;
 
@@ -48,17 +47,6 @@ export default function DailySnapshotCard() {
       </div>
 
       <WeekDots days={data?.weekDays ?? []} today={today} />
-
-      {/* Midday blocker */}
-      {midday?.blocker && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-danger/20 bg-danger/5 px-3.5 py-2.5">
-          <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-danger" />
-          <div>
-            <span className="block text-2xs font-semibold tracking-wide text-danger">Bloker południowy{isYesterday ? ' (wczoraj)' : ''}</span>
-            <p className="text-xs font-medium leading-snug text-text-secondary mt-0.5">{midday.blocker}</p>
-          </div>
-        </div>
-      )}
 
       {/* Evening Extraction (Kronika) */}
       {data?.eveningExtraction && (

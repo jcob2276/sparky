@@ -15,23 +15,31 @@ vi.mock('./supabase', () => {
   return { supabase: { from: () => (call++ % 2 === 0 ? single() : history) } };
 });
 
-import { fetchDailySnapshot } from './dailySnapshotApi';
+import { fetchDailySnapshot, formatEveningExtraction } from './dailySnapshotApi';
 
 describe('fetchDailySnapshot', () => {
   it('nie potrzebuje planu dnia, a wczorajsza ocena nie udaje dzisiejszej', async () => {
-    recRow.current = { date: '2026-12-07', day_score: 7, midday_status: null, midday_blocker: 'spotkanie', evening_extraction: 'kronika' };
+    recRow.current = { date: '2026-12-07', day_score: 7, evening_extraction: 'kronika' };
     const data = await fetchDailySnapshot('u', '2026-12-08');
     expect(data.date).toBe('2026-12-07');
     expect(data.dayScore).toBeNull();
-    expect(data.midday).toEqual({ status: null, blocker: 'spotkanie' });
     expect(data.eveningExtraction).toBe('kronika');
     expect(data.weekDays.find((d) => d.date === '2026-12-07')?.scored).toBe(true);
   });
 
   it('dzisiejsza ocena wraca jako dayScore', async () => {
-    recRow.current = { date: '2026-12-08', day_score: 6, midday_status: null, midday_blocker: null, evening_extraction: null };
+    recRow.current = { date: '2026-12-08', day_score: 6, evening_extraction: null };
     const data = await fetchDailySnapshot('u', '2026-12-08');
     expect(data.dayScore).toBe(6);
-    expect(data.midday).toBeNull();
+  });
+});
+
+describe('formatEveningExtraction', () => {
+  it('składa refleksję z Telegrama w linie, a tekst zostawia', () => {
+    expect(formatEveningExtraction({ went_well: ['trening'], went_wrong: [], tensions: ['sen', ''], day_score: 7 }))
+      .toBe('Dobre ruchy: trening\nNapięcia: sen');
+    expect(formatEveningExtraction('  kronika  ')).toBe('kronika');
+    expect(formatEveningExtraction({ went_well: [] })).toBeNull();
+    expect(formatEveningExtraction(null)).toBeNull();
   });
 });
