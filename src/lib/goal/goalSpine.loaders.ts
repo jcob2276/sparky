@@ -24,35 +24,35 @@ import type {
 } from './goalSpine.types';
 import { queryClient } from '../queryClient';
 import { goalSpineKeys } from '../queryKeys';
-import { weekGoalsFromReview, weekGoalsAreEmpty, resolveWeekGoals, previousWeekStart, isSprintClosingWeek } from './goalSpine.derive';
+import { weekGoalsFromReview, weekGoalsAreEmpty, resolveWeekGoals, previousWeekStart, isSprintClosingWeek, weekReviewKeys, pickWeekReviewRow } from './goalSpine.derive';
 
 const WEEK_GOAL_COLUMNS =
   'week_start, week_intention, week_commitment, week_goal_cialo, week_goal_duch, week_goal_konto' as const;
 
 async function loadWeekGoals(userId: string, weekStart: string): Promise<ResolvedWeekGoals> {
-  const { data: currentRow, error } = await supabase
+  const keys = weekReviewKeys(weekStart);
+  const { data: currentRows, error } = await supabase
     .from('weekly_reviews')
     .select(WEEK_GOAL_COLUMNS)
     .eq('user_id', userId)
-    .eq('week_start', weekStart)
-    .maybeSingle();
+    .in('week_start', keys);
 
   if (error) throw error;
+  const currentRow = pickWeekReviewRow(currentRows ?? [], keys);
 
   let fallbackRow: WeekReviewRow | null = null;
   const currentGoals = weekGoalsFromReview(currentRow);
   const needsFallback = weekGoalsAreEmpty(currentGoals) && isCurrentWeek(weekStart);
 
   if (needsFallback) {
-    const prevStart = previousWeekStart(weekStart);
+    const prevKeys = weekReviewKeys(previousWeekStart(weekStart));
     const { data, error: fbErr } = await supabase
       .from('weekly_reviews')
       .select(WEEK_GOAL_COLUMNS)
       .eq('user_id', userId)
-      .eq('week_start', prevStart)
-      .maybeSingle();
+      .in('week_start', prevKeys);
     if (fbErr) throw fbErr;
-    fallbackRow = data;
+    fallbackRow = pickWeekReviewRow(data ?? [], prevKeys);
   }
 
   return resolveWeekGoals(weekStart, currentRow, fallbackRow);

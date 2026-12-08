@@ -1,4 +1,4 @@
-import { getTodayWarsaw } from '../date';
+import { getTodayWarsaw, shiftDateStr } from '../date';
 import { getWeekStartWarsaw, shiftWeekStart } from '../growth/growth';
 import { primaryBhagLine } from './longTermBridge';
 import { calendarMonthStart, monthLabel } from '../growth/monthReview';
@@ -40,6 +40,20 @@ export function weekGoalsAreEmpty(goals: WeekDirectionGoals): boolean {
     goals.duch?.trim() ||
     goals.konto?.trim()
   );
+}
+
+/**
+ * Klucze `weekly_reviews.week_start` dla tygodnia od poniedziałku. Przegląd (reviewCycle) od listopada 2026
+ * zapisuje tygodnie od niedzieli, starsze wiersze mają poniedziałek: niedziela poprzedzająca jest pierwsza.
+ */
+export function weekReviewKeys(mondayWeekStart: string): [string, string] {
+  return [shiftDateStr(mondayWeekStart, -1), mondayWeekStart];
+}
+
+/** Wiersz tygodnia z celami według kolejności kluczy; bez celów pierwszy istniejący. */
+export function pickWeekReviewRow<T extends WeekReviewRow>(rows: readonly T[], keys: readonly string[]): T | null {
+  const ordered = keys.map((key) => rows.find((row) => row.week_start === key)).filter((row): row is T => !!row);
+  return ordered.find((row) => !weekGoalsAreEmpty(weekGoalsFromReview(row))) ?? ordered[0] ?? null;
 }
 
 export function resolveWeekGoals(
