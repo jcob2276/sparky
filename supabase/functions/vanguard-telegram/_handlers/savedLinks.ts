@@ -1,4 +1,4 @@
-import { inboxStepId, isInboxRetry } from "../../_shared/infra/telegram/inboxRun.ts";
+import { inboxStepId, inboxStepKey } from "../../_shared/infra/telegram/inboxRun.ts";
 import { safeSendTelegram } from "../_utils/helpers.ts";
 import { deepseekChat, parseJsonFromContent } from "../../_shared/deepseek.ts";
 import { LLM_TASKS } from "../../_shared/llm/tasks.ts";
@@ -208,7 +208,7 @@ export async function handleSavedLink(
   // by the existing idempotency guard in messages.ts (which checks telegram_message_id).
   if (messageId) {
     const existing = await getStreamByTelegramMessageId(supabase, messageId);
-    if (existing && !isInboxRetry()) {
+    if (existing && !inboxStepKey("link")) {
       console.log(`[savedLinks] Idempotency: message ${messageId} already processed — skipping retry`);
       return true;
     }

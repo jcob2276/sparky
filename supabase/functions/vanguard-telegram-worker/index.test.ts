@@ -160,9 +160,10 @@ for (const text of ['/todo kupić mleko jutro', '/poke 14:00 diale', '/keep pomy
   });
 }
 
-for (const answered of [true, false]) {
-  Deno.test(`retry with a saved stream row ${answered ? 'stops when the answer is queued' : 'resumes without a second stream row'}`, async () => {
-    await withWorker([claimed('? co dalej', 2)], async (call, requests) => {
+// attempts = 1: ręczne „Ponów” zeruje licznik, a stream z wcześniejszych prób już istnieje.
+for (const attempts of [1, 2]) for (const answered of [true, false]) {
+  Deno.test(`attempt ${attempts} with a saved stream row ${answered ? 'stops when the answer is queued' : 'resumes without a second stream row'}`, async () => {
+    await withWorker([claimed('? co dalej', attempts)], async (call, requests) => {
       await call({ record: { id: 'inbox-1' } });
       const paths = requests.map(r => r.path);
       assertEquals(paths.includes('POST vanguard_stream'), false);
@@ -176,3 +177,29 @@ for (const answered of [true, false]) {
     });
   });
 }
+
+Deno.test('a transient error while completing is retried instead of re-running the message', async () => {
+  await withWorker([claimed('/start')], async (call, requests) => {
+    const mocked = globalThis.fetch;
+    let failures = 1;
+    globalThis.fetch = (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.includes('complete_telegram_inbox') && failures-- > 0) {
+        return Promise.resolve(Response.json({ message: 'db down' }, { status: 500 }));
+      }
+      return mocked(input, init);
+    };
+    await call({ record: { id: 'inbox-1' } });
+    assertEquals(requests.filter(r => r.path.endsWith('rpc/complete_telegram_inbox')).length, 1);
+    assertEquals(requests.some(r => r.path.endsWith('rpc/fail_telegram_inbox')), false);
+  });
+});
+
+Deno.test('retrying an answered clarification does not answer the next question', async () => {
+  const reply = claimed('tak');
+  Object.assign(reply[0].payload.message, { reply_to_message: { text: 'Pytanie pogłębiające: czy lubisz kawę?' } });
+  await withWorker([reply], async (call, requests) => {
+    await call({ record: { id: 'inbox-1' } });
+    assertEquals(requests.some(r => r.path === 'PATCH oracle_clarification_requests'), false);
+  }, { oracle_clarification_requests: [{ id: 'answered' }] });
+});

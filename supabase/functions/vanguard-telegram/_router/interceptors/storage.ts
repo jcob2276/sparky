@@ -1,6 +1,7 @@
 import { insertStreamRecord } from "../messageHelpers.ts";
 import { runAntiAnalysisGuard } from "../../_handlers/antiAnalysis.ts";
 import { inferVaultCategory, safeSendTelegram } from "../../_utils/helpers.ts";
+import { inboxStepKey } from "../../../_shared/infra/telegram/inboxRun.ts";
 import { logAuditEvent } from "../../../_shared/audit.ts";
 import { MessageContext, MessageInterceptor } from "../interceptors.ts";
 
@@ -90,7 +91,7 @@ export class KnowledgeSaverInterceptor implements MessageInterceptor {
       await ctx.supabase.from("vanguard_preferences").upsert(
         {
           user_id: ctx.vanguardUserId,
-          key: "custom_style_" + Date.now(),
+          key: "custom_style_" + (inboxStepKey("style") ?? Date.now()),
           value: rawContent,
         },
         { onConflict: "user_id, key" },

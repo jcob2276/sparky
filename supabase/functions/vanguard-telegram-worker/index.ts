@@ -60,7 +60,7 @@ Deno.serve(serveJson(async (req, ctx) => {
     console.log(`[telegram-worker] started processing inbox id: ${recordId} (attempt ${inbox.attempts})`);
 
     const telegramCtx = { ...createTelegramContext(), inboxRecordId: inbox.id };
-    await withInboxRun({ id: inbox.id, attempt: inbox.attempts }, async () => {
+    await withInboxRun(inbox.id, async () => {
       if (inbox.payload.callback_query) {
         await handleCallbackQuery(inbox.payload.callback_query as never, telegramCtx);
       } else if (inbox.payload.message) {
@@ -69,8 +69,10 @@ Deno.serve(serveJson(async (req, ctx) => {
     });
 
     // 2. Zakończ; utracony lease nie cofa wykonanej pracy, więc tylko go odnotuj.
-    const { data: completed, error: endError } = await supabase
-      .rpc("complete_telegram_inbox", { p_id: recordId, p_token: leaseToken });
+    const complete = () => supabase.rpc("complete_telegram_inbox", { p_id: recordId, p_token: leaseToken });
+    let { data: completed, error: endError } = await complete();
+    // Nieodnotowane zakończenie ponowiłoby całą wiadomość, więc przejściowy błąd zasługuje na drugą próbę.
+    if (endError) ({ data: completed, error: endError } = await complete());
     if (endError || !completed) {
       console.error(`[telegram-worker] failed to complete ${recordId}:`, endError ?? "lease lost");
     }

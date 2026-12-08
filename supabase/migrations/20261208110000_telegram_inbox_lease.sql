@@ -115,7 +115,8 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- 3. Koniec prob: wyczerpany lease, stara nieudana proba albo rekord bez lease (edge > 90 s, vps > 300 s).
+  -- 3. Koniec prob: wyczerpany lease, stara nieudana proba, glosowka po trzech bledach (VPS sam nie powiadamia),
+  --    tekst, ktorego Edge nie przejal w 30 min, albo rekord bez lease (edge > 90 s, vps > 300 s).
   FOR v_rec IN
     UPDATE public.vanguard_telegram_inbox
     SET status = 'timeout', lease_token = NULL, leased_until = NULL, updated_at = now(),
@@ -124,6 +125,9 @@ BEGIN
         AND coalesce(leased_until, updated_at + interval '7 minutes') < now())
       OR (status = 'pending' AND attempts > 0
         AND created_at < now() - interval '30 minutes' AND updated_at < now() - interval '90 seconds')
+      OR (status = 'failed' AND worker_type = 'vps' AND attempts >= 3)
+      OR (status = 'pending' AND attempts = 0 AND coalesce(worker_type, 'edge') <> 'vps'
+        AND created_at BETWEEN now() - interval '2 hours' AND now() - interval '30 minutes')
       OR (status = 'processing' AND attempts = 0 AND (
         (coalesce(worker_type, 'edge') = 'edge' AND updated_at < now() - interval '90 seconds')
         OR (worker_type = 'vps' AND updated_at < now() - interval '300 seconds')))

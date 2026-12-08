@@ -136,6 +136,18 @@ test('old records are never replayed on deploy; records without a lease keep the
   assert.deepEqual(await t.dispatched(), []);
 }));
 
+test('a voice that failed three times alerts with a button, once; a text nobody claimed alerts too', () => withDb(async t => {
+  const voice = await t.add({ voice: { duration: 5 }, chat: { id: 1 } }, 'vps');
+  await t.set(voice, "status = 'failed', attempts = 3");
+  const text = await t.add();
+  await t.set(text, "created_at = now() - interval '40 minutes', updated_at = now() - interval '5 minutes'");
+  assert.equal(await t.watchdog(), 2);
+  assert.equal(await t.watchdog(), 0);
+  const [{ payload }] = (await t.db.query('select payload from public.outbound_messages')).rows;
+  assert.equal(payload.body.reply_markup.inline_keyboard[0][0].callback_data, `retry_inbox:${voice}`);
+  assert.equal((await t.row(text)).status, 'timeout');
+}));
+
 test('only server roles may call the RPCs', () => withDb(async ({ one }) => {
   const can = async (role, fn) => (await one('select has_function_privilege($1, $2, $3) ok', [role, fn, 'execute'])).ok;
   const fns = { claim: 'public.claim_telegram_inbox(uuid,uuid)', complete: 'public.complete_telegram_inbox(uuid,uuid)', fail: 'public.fail_telegram_inbox(uuid,uuid,text)' };

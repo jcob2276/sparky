@@ -5,21 +5,16 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
-type InboxRun = { id: string; attempt: number };
-const runs = new AsyncLocalStorage<InboxRun>();
+const runs = new AsyncLocalStorage<string>();
 
-export function withInboxRun<T>(run: InboxRun, fn: () => Promise<T>): Promise<T> {
-  return runs.run(run, fn);
-}
-
-export function isInboxRetry(): boolean {
-  return (runs.getStore()?.attempt ?? 1) > 1;
+export function withInboxRun<T>(inboxId: string, fn: () => Promise<T>): Promise<T> {
+  return runs.run(inboxId, fn);
 }
 
 /** `tg:<inbox_id>:<krok>` albo null poza przebiegiem inboxu. */
 export function inboxStepKey(step: string): string | null {
-  const run = runs.getStore();
-  return run ? `tg:${run.id}:${step}` : null;
+  const inboxId = runs.getStore();
+  return inboxId ? `tg:${inboxId}:${step}` : null;
 }
 
 async function sha256(text: string): Promise<Uint8Array> {
