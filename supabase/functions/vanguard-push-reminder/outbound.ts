@@ -1,6 +1,30 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { callTelegramMethod } from "../_shared/telegram.ts";
 
+/** Wiersz outbound_messages zgodny ze schematem: chat_id bigint, payload jsonb, priority integer (brak kolumny content). */
+export function telegramOutboxRow(opts: {
+  userId: string;
+  chatId: string | number;
+  text: string;
+  priority: number;
+  dedupeKey: string;
+  sendAfter: string;
+  markdown?: boolean;
+}) {
+  const chatId = Number(opts.chatId);
+  const body: Record<string, unknown> = { chat_id: chatId, text: opts.text };
+  if (opts.markdown) body.parse_mode = "Markdown";
+  return {
+    user_id: opts.userId,
+    chat_id: chatId,
+    payload: { method: "sendMessage", body },
+    status: "pending",
+    send_after: opts.sendAfter,
+    priority: opts.priority,
+    dedupe_key: opts.dedupeKey,
+  };
+}
+
 interface OutboundMessageRow {
   id: string;
   chat_id: number | string;

@@ -1,88 +1,86 @@
-import { HEALTH_THRESHOLDS } from '@vanguard/domain';
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getWarsawDateString } from '../time.ts';
 
+/**
+ * Weryfikacja wzorców po fakcie. Każdy wzorzec w `vanguard_behavioral_patterns` jest negatywny
+ * (bloker, wczesne ostrzeżenie, rozbieżność narracji z biometrią), więc "sprawdził się", gdy
+ * metryka w 9 dniach po wystąpieniu była gorsza od bazowej średniej użytkownika.
+ *
+ * Wynik trafia do `metadata.outcome` i do `vanguard_predictions` (Brier w przeglądzie tygodnia).
+ * `confidence` i `evidence_text` należą do detektora i zostają nietknięte.
+ */
 
-const mapCatalogMetricToColumn = (metric: string | null): string => {
-  if (!metric) return 'execution_score';
-  switch (metric) {
-    case 'sleep_h':
-    case 'sleep_hours':
-      return 'sleep_hours';
-    case 'readiness':
-    case 'readiness_score':
-      return 'readiness_score';
-    case 'execution_score':
-      return 'execution_score';
-    case 'identity_score':
-      return 'identity_score';
-    case 'screen_time_min':
-      return 'screen_time_min';
-    case 'dopamine_load_index':
-      return 'dopamine_load_index';
-    case 'fragmentation_index':
-      return 'fragmentation_index';
-    case 'hrv':
-    case 'hrv_avg':
-      return 'hrv_avg';
-    case 'rhr':
-    case 'rhr_avg':
-      return 'rhr_avg';
-    case 'temp_deviation':
-      return 'temp_deviation';
-    default:
-      return 'execution_score';
-  }
+const WINDOW_DAYS = 9;
+const BASELINE_DAYS = 120;
+
+const METRIC_COLUMNS = new Set([
+  'sleep_hours', 'readiness_score', 'execution_score', 'identity_score', 'screen_time_min',
+  'dopamine_load_index', 'fragmentation_index', 'hrv_avg', 'rhr_avg', 'temp_deviation',
+]);
+const METRIC_ALIASES: Record<string, string> = {
+  sleep_h: 'sleep_hours',
+  readiness: 'readiness_score',
+  hrv: 'hrv_avg',
+  rhr: 'rhr_avg',
+};
+/** Metryki, w których mniej znaczy lepiej. `temp_deviation` liczymy jako odchylenie od zera. */
+const LOWER_IS_BETTER = new Set([
+  'screen_time_min', 'dopamine_load_index', 'fragmentation_index', 'rhr_avg', 'temp_deviation',
+]);
+
+export function outcomeMetricColumn(metric: string | null | undefined): string {
+  const key = metric?.trim() ?? '';
+  const column = METRIC_ALIASES[key] ?? key;
+  return METRIC_COLUMNS.has(column) ? column : 'execution_score';
+}
+
+function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+const mean = (values: number[]): number | null =>
+  values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+
+export type OutcomeWindow = {
+  occurredOn: string;
+  endDate: string;
+  resolved: boolean;
+  windowAvg: number | null;
+  /** true = metryka po wystąpieniu gorsza od bazowej, czyli wzorzec się sprawdził. */
+  held: boolean | null;
 };
 
-const isMetricSuccessful = (metric: string, value: number): boolean => {
-  switch (metric) {
-    case 'sleep_hours':
-      return value >= 7.0;
-    case 'readiness_score':
-      return value >= HEALTH_THRESHOLDS.READINESS_SUCCESS;
-    case 'execution_score':
-      return value >= 0.80;
-    case 'identity_score':
-      return value >= 0.70;
-    case 'screen_time_min':
-      return value <= 150.0; // lower is better
-    case 'dopamine_load_index':
-      return value <= 0.40; // lower is better
-    case 'fragmentation_index':
-      return value <= 0.40; // lower is better
-    case 'hrv_avg':
-      return value >= 50.0;
-    case 'rhr_avg':
-      return value <= 65.0; // lower is better
-    case 'temp_deviation':
-      return Math.abs(value) <= 0.5; // deviation close to 0 is good
-    default:
-      return value >= 0.80;
-  }
-};
+export function scorePatternWindows(
+  eventDates: readonly string[],
+  facts: ReadonlyArray<{ date: string; value: number | null }>,
+  metric: string,
+  today: string,
+): { baseline: number | null; windows: OutcomeWindow[] } {
+  const norm = (v: number) => (metric === 'temp_deviation' ? Math.abs(v) : v);
+  const values = facts
+    .filter((f): f is { date: string; value: number } => f.value != null && Number.isFinite(f.value))
+    .map((f) => ({ date: f.date, value: norm(f.value) }));
+  const baseline = mean(values.map((f) => f.value));
+  const lowerIsBetter = LOWER_IS_BETTER.has(metric);
 
-const formatAvg = (m: string, val: number): string => {
-  if (m === 'sleep_hours') return `${val.toFixed(1)}h`;
-  if (m === 'dopamine_load_index' || m === 'fragmentation_index' || m === 'temp_deviation') return val.toFixed(2);
-  if (m === 'execution_score' || m === 'identity_score') return `${Math.round(val * 100)}%`;
-  return val.toFixed(1);
-};
+  const windows = [...new Set(eventDates)].sort().map((occurredOn) => {
+    const endDate = addDays(occurredOn, WINDOW_DAYS);
+    const windowAvg = mean(values.filter((f) => f.date >= occurredOn && f.date <= endDate).map((f) => f.value));
+    const held = windowAvg == null || baseline == null
+      ? null
+      : lowerIsBetter ? windowAvg > baseline : windowAvg < baseline;
+    return { occurredOn, endDate, resolved: endDate < today, windowAvg, held };
+  });
+  return { baseline, windows };
+}
 
-const thresholdLabel = (m: string): string => {
-  switch (m) {
-    case 'sleep_hours': return '>= 7.0h';
-    case 'readiness_score': return `>= ${HEALTH_THRESHOLDS.READINESS_SUCCESS}`;
-    case 'execution_score': return '>= 80%';
-    case 'identity_score': return '>= 70%';
-    case 'screen_time_min': return '<= 150m';
-    case 'dopamine_load_index': return '<= 0.40';
-    case 'fragmentation_index': return '<= 0.40';
-    case 'hrv_avg': return '>= 50';
-    case 'rhr_avg': return '<= 65';
-    case 'temp_deviation': return '<= 0.5';
-    default: return '>= 80%';
-  }
+const fmt = (metric: string, v: number | null): string => {
+  if (v == null) return '—';
+  if (metric === 'execution_score' || metric === 'identity_score') return `${Math.round(v * 100)}%`;
+  if (metric === 'sleep_hours') return `${v.toFixed(1)} h`;
+  return Number.isInteger(v) ? String(v) : v.toFixed(2);
 };
 
 export const runPatternOutcomes = async (
@@ -92,131 +90,101 @@ export const runPatternOutcomes = async (
   console.log('[pattern-outcomes] Starting windowed join analysis');
   const { data: patterns, error: patternsError } = await supabase
     .from('vanguard_behavioral_patterns')
-    .select('id, title, status, user_id, signature, confidence, outcome_metric')
-    .eq('user_id', userId);
+    .select('id, status, signature, confidence, outcome_metric, metadata')
+    .eq('user_id', userId)
+    .neq('status', 'user_rejected');
   if (patternsError) throw patternsError;
-  if (!patterns) return;
+  if (!patterns?.length) return;
 
-  const todayStr = getWarsawDateString();
+  const { data: events, error: eventsError } = await supabase
+    .from('pattern_events')
+    .select('pattern_id, occurred_on')
+    .in('pattern_id', patterns.map((p) => p.id));
+  if (eventsError) throw eventsError;
+  const datesByPattern = new Map<string, string[]>();
+  for (const ev of events ?? []) {
+    datesByPattern.set(ev.pattern_id, [...(datesByPattern.get(ev.pattern_id) ?? []), ev.occurred_on]);
+  }
+  if (!datesByPattern.size) return;
+
+  const today = getWarsawDateString();
+  const earliestEvent = [...datesByPattern.values()].flat().sort()[0];
+  const from = [earliestEvent, addDays(today, -BASELINE_DAYS)].sort()[0];
+  const metrics = [...new Set(patterns.map((p) => outcomeMetricColumn(p.outcome_metric)))];
+  const { data: facts, error: factsError } = await supabase
+    .from('vanguard_daily_aggregates')
+    .select(['date', ...metrics].join(', '))
+    .eq('user_id', userId)
+    .gte('date', from)
+    .lte('date', today);
+  if (factsError) throw factsError;
+  const rows = (facts ?? []) as unknown as Array<Record<string, unknown> & { date: string }>;
 
   for (const pattern of patterns) {
-    if (pattern.status === 'user_rejected') continue;
-    
-    // Get all events for this pattern
-    const { data: events, error: eventsError } = await supabase
-      .from('pattern_events')
-      .select('occurred_on')
-      .eq('pattern_id', pattern.id);
-    if (eventsError) throw eventsError;
-    if (!events || events.length === 0) continue;
+    const dates = datesByPattern.get(pattern.id);
+    if (!dates?.length) continue;
+    const metric = outcomeMetricColumn(pattern.outcome_metric);
+    const { baseline, windows } = scorePatternWindows(
+      dates,
+      rows.map((r) => ({ date: r.date, value: typeof r[metric] === 'number' ? (r[metric] as number) : null })),
+      metric,
+      today,
+    );
 
-    let successfulWindows = 0;
-    let globalSumAdherence = 0;
-    let globalCountAdherence = 0;
-    let resolvedCountForPattern = 0;
-    let successfulResolvedCountForPattern = 0;
-
-    const metricColumn = mapCatalogMetricToColumn(pattern.outcome_metric);
-
-    for (const ev of events) {
-      const start = new Date(ev.occurred_on + 'T12:00:00Z');
-      const end = new Date(start);
-      end.setUTCDate(end.getUTCDate() + 9);
-
-      const startStr = ev.occurred_on;
-      const endStr = end.toISOString().split('T')[0];
-
-      // Rozstrzygamy prognozę, jeśli pełne 9-dniowe okno się zakończyło (endStr < dzisiaj)
-      const isResolved = endStr < todayStr;
-
-      const { data: facts, error: factsError } = await supabase
-        .from('vanguard_daily_aggregates')
-        .select(`date, ${metricColumn}`)
-        .eq('user_id', pattern.user_id)
-        .gte('date', startStr)
-        .lte('date', endStr);
-      if (factsError) throw factsError;
-      
-      let windowSum = 0;
-      let windowCount = 0;
-      if (facts && facts.length > 0) {
-        for (const f of facts) {
-          const val = f[metricColumn as keyof typeof f] as number | null;
-          if (val != null) {
-            windowSum += val;
-            windowCount++;
-            globalSumAdherence += val;
-            globalCountAdherence++;
-          }
-        }
-      }
-
-      let held = false;
-      if (windowCount > 0) {
-        const windowAvg = windowSum / windowCount;
-        if (isMetricSuccessful(metricColumn, windowAvg)) {
-          successfulWindows++;
-          held = true;
-        }
-      }
-
-      if (isResolved) {
-        resolvedCountForPattern++;
-        if (held) {
-          successfulResolvedCountForPattern++;
-        }
-
-        // Zapisujemy pojedynczą prognozę do vanguard_predictions
-        const predConfidence = pattern.confidence ?? 0.65;
-        const actualVal = held ? 1.0 : 0.0;
-        const brierScore = Math.pow(predConfidence - actualVal, 2);
-
-        const { error: predictionError } = await supabase
-          .from('vanguard_predictions')
-          .upsert({
-            user_id: pattern.user_id,
-            prediction_date: endStr,
+    const predicted = pattern.confidence ?? 0.65;
+    const resolved = windows.filter((w) => w.resolved && w.held != null);
+    if (resolved.length) {
+      const { error: predictionError } = await supabase.from('vanguard_predictions').upsert(
+        resolved.map((w) => {
+          const actual = w.held ? 1 : 0;
+          return {
+            user_id: userId,
+            prediction_date: w.endDate,
             prediction_type: 'pattern',
             metric: pattern.signature,
-            predicted_value: predConfidence,
-            actual_value: actualVal,
-            error_value: brierScore,
+            predicted_value: predicted,
+            actual_value: actual,
+            error_value: (predicted - actual) ** 2,
             status: 'resolved',
-            updated_at: new Date().toISOString()
-          }, {
-            onConflict: 'user_id,prediction_date,prediction_type,metric'
-          });
-        if (predictionError) throw predictionError;
-      }
+            updated_at: new Date().toISOString(),
+          };
+        }),
+        { onConflict: 'user_id,prediction_date,prediction_type,metric' },
+      );
+      if (predictionError) throw predictionError;
     }
 
-    if (events.length > 0) {
-      const totalAvgAdherence = globalCountAdherence > 0 
-        ? (globalSumAdherence / globalCountAdherence)
-        : 0;
-      
-      const metricLabel = pattern.outcome_metric || 'execution_score';
-      const evidence_text = `Wystąpił ${events.length}×, w ${successfulWindows}/${events.length} przypadków średnia ${metricLabel} w 9-dniowym oknie po wystąpieniu wynosiła ${thresholdLabel(metricColumn)} (średnia w oknach: ${formatAvg(metricColumn, totalAvgAdherence)}).`;
-      
-      // Obliczamy nową pewność empiryczną na podstawie rozstrzygniętych prognoz
-      let newConfidence = pattern.confidence ?? 0.65;
-      if (resolvedCountForPattern > 0) {
-        newConfidence = successfulResolvedCountForPattern / resolvedCountForPattern;
-        // Ograniczamy pewność w przedziale 0.1 - 0.98, by uniknąć absolutnej pewności
-        newConfidence = Math.max(0.1, Math.min(0.98, parseFloat(newConfidence.toFixed(2))));
-      }
+    const scored = windows.filter((w) => w.held != null);
+    const heldCount = scored.filter((w) => w.held).length;
+    const windowMean = mean(scored.map((w) => w.windowAvg as number));
+    const summary = scored.length
+      ? `W ${heldCount}/${scored.length} oknach ${WINDOW_DAYS}-dniowych po wystąpieniu ${metric} był gorszy niż zwykle (okna: ${fmt(metric, windowMean)}, bazowo: ${fmt(metric, baseline)}).`
+      : `Brak danych ${metric} w oknach po wystąpieniu.`;
+    const metadata = (pattern.metadata && typeof pattern.metadata === 'object' && !Array.isArray(pattern.metadata))
+      ? pattern.metadata as Record<string, unknown>
+      : {};
 
-      const { error: patternUpdateError } = await supabase
-        .from('vanguard_behavioral_patterns')
-        .update({
-          evidence_text,
-          confidence: newConfidence,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', pattern.id);
-      if (patternUpdateError) throw patternUpdateError;
-      
-      console.log(`[pattern-outcomes] Updated pattern ${pattern.id} (${pattern.signature}): confidence=${newConfidence}, evidence: ${evidence_text}`);
-    }
+    const { error: patternUpdateError } = await supabase
+      .from('vanguard_behavioral_patterns')
+      .update({
+        metadata: {
+          ...metadata,
+          outcome: {
+            metric,
+            window_days: WINDOW_DAYS,
+            windows: scored.length,
+            held: heldCount,
+            hit_rate: scored.length ? Number((heldCount / scored.length).toFixed(2)) : null,
+            baseline,
+            window_avg: windowMean,
+            summary,
+            evaluated_on: today,
+          },
+        },
+      })
+      .eq('id', pattern.id);
+    if (patternUpdateError) throw patternUpdateError;
+
+    console.log(`[pattern-outcomes] ${pattern.signature}: ${summary}`);
   }
 };

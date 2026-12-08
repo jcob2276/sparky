@@ -1,13 +1,11 @@
 import { getSprintInfo } from '../growth/sprintUtils';
 import { listProjects } from '../projects/projects';
-import { getTodayWarsaw } from '../date';
+import { getTodayWarsaw, shiftDateStr } from '../date';
 import { isCurrentWeek } from '../growth/growth';
 import { lifeGoalDisplayRowsFromProjects } from '../projects/lifeGoals';
 import { supabase } from '../supabase';
 import {
   calendarMonthStart,
-  closingMonthStartForReview,
-  isMonthlyReviewDue,
   monthLabel,
   monthThemeSourceStart,
 } from '../growth/monthReview';
@@ -24,35 +22,35 @@ import type {
 } from './goalSpine.types';
 import { queryClient } from '../queryClient';
 import { goalSpineKeys } from '../queryKeys';
-import { weekGoalsFromReview, weekGoalsAreEmpty, resolveWeekGoals, previousWeekStart, isSprintClosingWeek } from './goalSpine.derive';
+import { weekGoalsFromReview, weekGoalsAreEmpty, resolveWeekGoals, previousWeekStart, isSprintClosingWeek, weekReviewKeys, pickWeekReviewRow } from './goalSpine.derive';
 
 const WEEK_GOAL_COLUMNS =
   'week_start, week_intention, week_commitment, week_goal_cialo, week_goal_duch, week_goal_konto' as const;
 
 async function loadWeekGoals(userId: string, weekStart: string): Promise<ResolvedWeekGoals> {
-  const { data: currentRow, error } = await supabase
+  const keys = weekReviewKeys(weekStart);
+  const { data: currentRows, error } = await supabase
     .from('weekly_reviews')
     .select(WEEK_GOAL_COLUMNS)
     .eq('user_id', userId)
-    .eq('week_start', weekStart)
-    .maybeSingle();
+    .in('week_start', keys);
 
   if (error) throw error;
+  const currentRow = pickWeekReviewRow(currentRows ?? [], keys);
 
   let fallbackRow: WeekReviewRow | null = null;
   const currentGoals = weekGoalsFromReview(currentRow);
   const needsFallback = weekGoalsAreEmpty(currentGoals) && isCurrentWeek(weekStart);
 
   if (needsFallback) {
-    const prevStart = previousWeekStart(weekStart);
+    const prevKeys = weekReviewKeys(previousWeekStart(weekStart));
     const { data, error: fbErr } = await supabase
       .from('weekly_reviews')
       .select(WEEK_GOAL_COLUMNS)
       .eq('user_id', userId)
-      .eq('week_start', prevStart)
-      .maybeSingle();
+      .in('week_start', prevKeys);
     if (fbErr) throw fbErr;
-    fallbackRow = data;
+    fallbackRow = pickWeekReviewRow(data ?? [], prevKeys);
   }
 
   return resolveWeekGoals(weekStart, currentRow, fallbackRow);
@@ -84,24 +82,38 @@ export async function loadMonthlySlice(
   today?: string,
 ): Promise<MonthlySpineSlice> {
   const t = today ?? getTodayWarsaw();
-  const closingMonthStart = closingMonthStartForReview(t);
   const currentMonthStart = calendarMonthStart(t);
   const themeSourceStart = monthThemeSourceStart(t);
 
-  const [closingReview, themeReview] = await Promise.all([
-    closingMonthStart ? fetchMonthlyReview(userId, closingMonthStart) : Promise.resolve(null),
+  const [themeReview, latestTheme] = await Promise.all([
     fetchMonthlyReview(userId, themeSourceStart),
+    loadLatestClosedMonthTheme(userId, t),
   ]);
 
-  const activeTheme = themeReview?.month_theme?.trim() || null;
+  // Cykl przeglądu (bloki 28 dni od niedzieli) zapisuje motyw następnego bloku w wierszu zamykanego bloku,
+  // więc wiersz poprzedniego miesiąca kalendarzowego często go nie ma.
+  const activeTheme = themeReview?.month_theme?.trim() || latestTheme;
 
   return {
-    closingMonthStart,
-    review: closingReview,
-    due: closingMonthStart ? isMonthlyReviewDue(t, closingReview) : false,
     activeTheme,
     activeMonthLabel: monthLabel(currentMonthStart),
   };
+}
+
+async function loadLatestClosedMonthTheme(userId: string, today: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('monthly_reviews')
+    .select('month_theme')
+    .eq('user_id', userId)
+    .not('completed_at', 'is', null)
+    .not('month_theme', 'is', null)
+    .lte('month_start', today)
+    .gte('month_start', shiftDateStr(today, -70))
+    .order('month_start', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.month_theme?.trim() || null;
 }
 
 async function loadMonthlyReview(userId: string, monthStart: string): Promise<MonthlyReviewRow | null> {

@@ -45,9 +45,6 @@ export function factsToPrompt(f: any): string {
   const reconBlock = f.reconciliationList.length
     ? f.reconciliationList.map((r: any) => {
         const parts = [`- Samopoczucie/Ocena: ${r.score != null ? `${r.score}/10` : "brak oceny"} [Tryb: ${r.mode ?? "brak"}]`];
-        if (r.morningAction) parts.push(`  Intencja poranna: ${r.morningAction}`);
-        if (r.middayStatus || r.middayBlocker) parts.push(`  Midday Check-in: Status=${r.middayStatus ?? "brak"}${r.middayBlocker ? `, Blocker=${r.middayBlocker}` : ""}`);
-        if (r.summary) { const textSummary = typeof r.summary === "object" ? JSON.stringify(r.summary) : String(r.summary); parts.push(`  Podsumowanie wieczorne AI: ${textSummary}`); }
         if (r.userResponse) parts.push(`  Tekst wieczorny Jakuba (raw): ${r.userResponse}`);
         return `--- ${r.date} ---\n${parts.join("\n")}`;
       }).join("\n\n")

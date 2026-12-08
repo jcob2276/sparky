@@ -33,6 +33,15 @@ describe('computeDueReviews', () => {
     expect(due[0].nextEnd).toBe('2026-12-05');
   });
 
+  it('krótki sprint 5 na końcu roku osobistego zamyka 4 tygodnie, nie 12', () => {
+    const due = computeDueReviews(state('2027-03-01', { weeksDone: ['2027-02-21'] }));
+    const sprint = due.find((d) => d.kind === 'sprint')!;
+    expect(sprint.key).toBe('sprint:2026-5');
+    expect(sprint.periodStart).toBe('2027-01-31');
+    expect(sprint.periodEnd).toBe('2027-02-27');
+    expect(sprint.nextStart).toBe('2027-02-28');
+  });
+
   it('po zamknięciu wszystkiego nic nie jest zaległe', () => {
     const due = computeDueReviews(state('2026-11-08', {
       sprintsDone: ['2026-3'],

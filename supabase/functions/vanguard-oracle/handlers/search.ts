@@ -1,13 +1,18 @@
 import { resolveUserScope } from "../../_shared/supabase.ts";
 import { getEmbedding } from "../../_shared/openai.ts";
 
+/** Fraza bezpieczna w filtrze `or()` PostgREST: przecinki, nawiasy i cudzysłowy psują składnię, `%_*` to wildcardy. */
+export function ilikeTerm(query: string): string {
+  return query.replace(/[%_,()*\\:."]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
 export async function handleSearch(req: Request, body: any, db: any): Promise<unknown> {
   const { userId: scopeId } = await resolveUserScope(req, body.userId ?? null);
   const userId = scopeId || body.userId;
   if (!userId) throw new Error("userId required");
 
   const query = String(body.query || "").trim();
-  const safeQuery = query.replace(/[%_,]/g, '').slice(0, 200);
+  const safeQuery = ilikeTerm(query);
   if (!query) {
     return { graph: [], todos: [], projects: [], notes: [] };
   }
@@ -66,25 +71,26 @@ export async function handleSearch(req: Request, body: any, db: any): Promise<un
     }
   }
 
-  const { data: todos } = sources.tasks ? await db
+  const { data: todos } = sources.tasks && safeQuery ? await db
     .from("todo_items")
     .select("id, title, notes, status, priority, due_date")
     .eq("user_id", userId)
     .or(`title.ilike.%${safeQuery}%,notes.ilike.%${safeQuery}%`)
     .limit(10) : { data: [] };
 
-  const { data: projects } = sources.projects ? await db
+  const { data: projects } = sources.projects && safeQuery ? await db
     .from("projects")
     .select("id, name, goal, status, color")
     .eq("user_id", userId)
     .or(`name.ilike.%${safeQuery}%,goal.ilike.%${safeQuery}%`)
     .limit(10) : { data: [] };
 
-  const { data: notes } = sources.notes ? await db
+  const { data: notes } = sources.notes && safeQuery ? await db
     .from("vanguard_notes")
     .select("id, title, content, tags, updated_at")
     .eq("user_id", userId)
     .eq("is_archived", false)
+    .is("deleted_at", null)
     .or(`title.ilike.%${safeQuery}%,content.ilike.%${safeQuery}%`)
     .limit(10) : { data: [] };
 

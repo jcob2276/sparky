@@ -12,7 +12,6 @@ export function buildSystemPrompt(params: {
   fundament: { identity?: string | null; philosophy?: string | null; vision?: string | null; targets?: string | null };
   responsePrefs: string;
   todayPlan: any;
-  recentPlanQuality: any;
   lastEveningReflection: any;
   ironRulesContext: string;
   behavioralPatternsContext: string;
@@ -43,7 +42,6 @@ export function buildSystemPrompt(params: {
     fundament,
     responsePrefs,
     todayPlan,
-    recentPlanQuality,
     lastEveningReflection, ironRulesContext, behavioralPatternsContext, intent,
     clarificationsContext, healthSummaryText, strainText, medicalContextText, healthspanContextText,
     semanticContext, graphContext, wikiContext, localTimeString, safeUserConf, safeStateVector,
@@ -169,16 +167,6 @@ Minimum viable day: ${String(todayPlan.minimum_viable_day || '—')}
 Ryzyko: ${String(todayPlan.biggest_risk || todayPlan.ryzyko || '—')}
 Kontrplan: ${String(todayPlan.counterplan || todayPlan.kontrplan || '—')}${Array.isArray(todayPlan.open_loops) && todayPlan.open_loops.length ? '\nOtwarte petle: ' + (todayPlan.open_loops as string[]).join(', ') : ''}
 ZASADA: Gdy Jakub opisuje działania wyraźnie niezgodne z Top 3 — odnotuj, bez moralizowania.
-` : ''}
-
-${recentPlanQuality ? `
-[JAKOŚĆ OSTATNIEGO PLANU — WAŻNE]:
-plan_quality: ${recentPlanQuality.quality || 'unknown'}
-mode: ${recentPlanQuality.mode || 'unknown'}
-failure_reason: ${recentPlanQuality.failureReason || 'none'}
-was_fallback: ${recentPlanQuality.isFallback}
-parse_error: ${recentPlanQuality.parseError}
-Jeśli plan_quality jest 'minimum' lub 'rescue' albo jest failure_reason — traktuj ten plan jako słaby sygnał. Nie buduj na nim silnych założeń. Pytaj o korektę.
 ` : ''}
 
 ${dayLoopContextText ? `${dayLoopContextText}\n` : lastEveningReflection ? `

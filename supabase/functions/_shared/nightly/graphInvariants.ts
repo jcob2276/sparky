@@ -56,7 +56,15 @@ export async function runGraphInvariantCheck(
     }
   }
 
-  // ─── 2. Duplicate active claims for same entity+relation ───
+  // ─── 2. Duplicate active claims for a singleton relation ───
+  // Most relations hold many objects (posiada, chce, czuje); only is_singleton ones allow one active claim.
+  const { data: singletonRelations, error: singletonError } = await supabase
+    .from("relations")
+    .select("id")
+    .eq("is_singleton", true);
+  if (singletonError) throw singletonError;
+  const singletonIds = new Set((singletonRelations || []).map((r: { id: string }) => r.id));
+
   const { data: claims, error: claimsError } = await supabase
     .from("claims")
     .select("id, subject_id, relation_id, object_id, status")
@@ -67,6 +75,7 @@ export async function runGraphInvariantCheck(
   if (claims && claims.length > 0) {
     const claimMap = new Map<string, Array<{ id: string; subject_id: string; relation_id: string; object_id: string }>>();
     for (const c of claims) {
+      if (!singletonIds.has(c.relation_id)) continue;
       const key = `${c.subject_id}:${c.relation_id}`;
       const existing = claimMap.get(key) || [];
       existing.push(c);
@@ -113,14 +122,7 @@ export async function runGraphInvariantCheck(
 
     for (const alias of aliases) {
       const entity = entityMap.get(alias.entity_id) as { id: string; merged_into: string | null } | undefined;
-      if (!entity) {
-        violations.push({
-          invariant: "alias_without_entity",
-          severity: "error",
-          message: `Alias "${alias.alias}" references non-existent entity ${alias.entity_id}`,
-          metadata: { alias_id: alias.id, entity_id: alias.entity_id, alias: alias.alias },
-        });
-      } else if (entity.merged_into) {
+      if (entity?.merged_into) {
         violations.push({
           invariant: "alias_points_to_merged_entity",
           severity: "warning",

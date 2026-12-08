@@ -1,6 +1,7 @@
 import { createServiceClient } from "./supabase.ts";
 import { fetchWithRetry } from "./httpClient.ts";
 import type { OpenAIChatParams, OpenAIChatResult } from "./openai.ts";
+import { callerFeature } from "./llm/callerFeature.ts";
 
 export const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta";
 const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
@@ -169,7 +170,7 @@ export async function geminiChat(params: OpenAIChatParams): Promise<OpenAIChatRe
             completion_tokens: completionTokens,
             total_tokens: totalTokens,
             cost_est: costEst,
-            feature: params.feature || null,
+            feature: params.feature || callerFeature(),
           });
         }
       } catch (err) {

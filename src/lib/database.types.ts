@@ -6668,51 +6668,6 @@ export type Database = {
         }
         Relationships: []
       }
-      vanguard_context_caches: {
-        Row: {
-          cache_name: string
-          created_at: string
-          expires_at: string
-          id: string
-          metadata: Json
-          model_name: string
-          status: string
-          token_count: number
-          updated_at: string
-          user_id: string | null
-          window_end: string
-          window_start: string
-        }
-        Insert: {
-          cache_name: string
-          created_at?: string
-          expires_at: string
-          id?: string
-          metadata?: Json
-          model_name: string
-          status?: string
-          token_count?: number
-          updated_at?: string
-          user_id?: string | null
-          window_end: string
-          window_start: string
-        }
-        Update: {
-          cache_name?: string
-          created_at?: string
-          expires_at?: string
-          id?: string
-          metadata?: Json
-          model_name?: string
-          status?: string
-          token_count?: number
-          updated_at?: string
-          user_id?: string | null
-          window_end?: string
-          window_start?: string
-        }
-        Relationships: []
-      }
       vanguard_core_memory_revisions: {
         Row: {
           changed_at: string

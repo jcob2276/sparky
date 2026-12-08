@@ -1,10 +1,8 @@
 /**
  * Pierwszy prosty Early Warning (Etap 1)
  *
- * Wykrywa wczesne sygnały wchodzenia w znany zły reżim:
- * "Niski sen + powtarzający się blocker" → wysokie ryzyko unikania / niskiego wykonania w najbliższych dniach.
- *
- * Na razie tylko jeden reżim, bardzo konserwatywnie.
+ * Wykrywa wczesne sygnały wchodzenia w znany zły reżim (niski sen + blocker, fragmentacja + niski sen,
+ * przeniesienie unikania z weekendu). Zwraca najwyżej jedno ostrzeżenie, bardzo konserwatywnie.
  */
 
 import { HEALTH_THRESHOLDS } from '@vanguard/domain';
@@ -29,6 +27,21 @@ export async function detectEarlyWarningSignals(
   const cutoff = getWarsawDateString(new Date(Date.now() - 8 * 24 * 3600 * 1000));
 
   const cooldownCutoff = getWarsawDateString(new Date(Date.now() - cooldownDays * 24 * 3600 * 1000));
+
+  /** Cooldown: to samo ostrzeżenie (także odrzucone przez użytkownika) nie wraca przez `cooldownDays`. */
+  const warnedRecently = async (regime: string): Promise<boolean> => {
+    const rows = await safeExecute(
+      supabase
+        .from('vanguard_behavioral_patterns')
+        .select('last_seen')
+        .eq('user_id', userId)
+        .eq('pattern_type', 'early_warning')
+        .eq('metadata->>regime', regime)
+        .gte('last_seen', cooldownCutoff)
+        .limit(1)
+    );
+    return !!rows?.length;
+  };
 
   // 2. Sprawdź czy był niski sen/fragmentacja/słaby stan w ostatnich dniach (S3 + nowości)
   const recentAggs = await safeExecute(
@@ -67,24 +80,7 @@ export async function detectEarlyWarningSignals(
   if (hasActiveRecurringBlocker) riskSignals.push('aktywny powtarzający się blocker');
 
   if (riskSignals.length >= 2) {
-    // Cooldown + user rejection check
-    const recentWarning = await safeExecute(
-      supabase
-        .from('vanguard_behavioral_patterns')
-        .select('last_seen, status')
-        .eq('user_id', userId)
-        .eq('pattern_type', 'early_warning')
-        .eq('metadata->>regime', 'sleep_blocker')
-        .gte('last_seen', cooldownCutoff)
-        .order('last_seen', { ascending: false })
-        .limit(1)
-    );
-
-    const shouldSuppress = recentWarning?.some((w: any) =>
-      w.status === 'user_rejected' || w.last_seen >= cooldownCutoff
-    );
-
-    if (!shouldSuppress) {
+    if (!(await warnedRecently('sleep_blocker'))) {
       return [{
         type: 'early_warning',
         title: 'Wczesny sygnał wejścia w zły schemat',
@@ -101,52 +97,7 @@ export async function detectEarlyWarningSignals(
     }
   }
 
-  // Reżim 2 (drugi prosty): Powtarzające się problemy z plan adherence
-  const recentAdherenceWarnings = await safeExecute(
-    supabase
-      .from('vanguard_behavioral_patterns')
-      .select('last_seen, confidence')
-      .eq('user_id', userId)
-      .eq('pattern_type', 'plan_adherence_gap')
-      .in('status', ['visible', 'user_confirmed'])
-      .gte('last_seen', cutoff)
-      .order('last_seen', { ascending: false })
-      .limit(5)
-  );
-
-  const recentAdherenceCount = recentAdherenceWarnings ? recentAdherenceWarnings.length : 0;
-
-  if (recentAdherenceCount >= 2) {
-    // Cooldown check for second regime
-    const recentWarning = await safeExecute(
-      supabase
-        .from('vanguard_behavioral_patterns')
-        .select('last_seen')
-        .eq('user_id', userId)
-        .eq('pattern_type', 'early_warning')
-        .eq('metadata->>regime', 'repeated_adherence_failures')
-        .gte('last_seen', cooldownCutoff)
-        .order('last_seen', { ascending: false })
-        .limit(1)
-    );
-
-    if (!recentWarning || recentWarning.length === 0) {
-      return [{
-        type: 'early_warning',
-        title: 'Wczesny sygnał: powtarzające się rozjazdy plan vs wykonanie',
-        evidenceText: `W ostatnich dniach miałeś ${recentAdherenceCount} wyraźne rozjazdy między planem a rzeczywistością. U Ciebie takie serie często poprzedzały dłuższy okres niskiego wykonania i unikania.`,
-        confidence: 0.68,
-        sampleSize: recentAdherenceCount,
-        lastSeenDate: recentAdherenceWarnings?.[0]?.last_seen || null,
-        metadata: {
-          regime: 'repeated_adherence_failures',
-          adherenceGapDays: recentAdherenceCount,
-        },
-      }];
-    }
-  }
-
-  // Reżim 3: Wysoka fragmentacja + niski sen
+  // Reżim 2: Wysoka fragmentacja + niski sen
   let fragmentationSleepDays = 0;
   let lastFragSleepDate = '';
   if (recentAggs) {
@@ -159,21 +110,7 @@ export async function detectEarlyWarningSignals(
   }
 
   if (fragmentationSleepDays >= 2) {
-    const recentWarning = await safeExecute(
-      supabase
-        .from('vanguard_behavioral_patterns')
-        .select('last_seen, status')
-        .eq('user_id', userId)
-        .eq('pattern_type', 'early_warning')
-        .eq('metadata->>regime', 'fragmentation_sleep')
-        .gte('last_seen', cooldownCutoff)
-        .order('last_seen', { ascending: false })
-        .limit(1)
-    );
-    const shouldSuppress = recentWarning?.some((w: any) =>
-      w.status === 'user_rejected' || w.last_seen >= cooldownCutoff
-    );
-    if (!shouldSuppress) {
+    if (!(await warnedRecently('fragmentation_sleep'))) {
       return [{
         type: 'early_warning',
         title: 'Wczesny sygnał: wysoka fragmentacja + niski sen',
@@ -189,7 +126,7 @@ export async function detectEarlyWarningSignals(
     }
   }
 
-  // Reżim 4: Przeniesienie unikania z weekendu na tydzień roboczy (Weekend Avoidance Spillover)
+  // Reżim 3: Przeniesienie unikania z weekendu na tydzień roboczy (Weekend Avoidance Spillover)
   let weekendAvoidance = false;
   let weekendDate = '';
   if (recentAggs) {
@@ -221,21 +158,7 @@ export async function detectEarlyWarningSignals(
   }
 
   if (weekendAvoidance && mondayTuesdayDrift) {
-    const recentWarning = await safeExecute(
-      supabase
-        .from('vanguard_behavioral_patterns')
-        .select('last_seen, status')
-        .eq('user_id', userId)
-        .eq('pattern_type', 'early_warning')
-        .eq('metadata->>regime', 'weekend_spillover')
-        .gte('last_seen', cooldownCutoff)
-        .order('last_seen', { ascending: false })
-        .limit(1)
-    );
-    const shouldSuppress = recentWarning?.some((w: any) =>
-      w.status === 'user_rejected' || w.last_seen >= cooldownCutoff
-    );
-    if (!shouldSuppress) {
+    if (!(await warnedRecently('weekend_spillover'))) {
       return [{
         type: 'early_warning',
         title: 'Wczesny sygnał: przeniesienie unikania z weekendu',

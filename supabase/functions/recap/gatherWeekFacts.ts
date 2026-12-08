@@ -37,8 +37,9 @@ export async function gatherWeekFacts(db: SupabaseClient<Database>, userId: stri
     db.from("todo_items").select("title, status, section_id, updated_at").eq("user_id", userId).in("status", ["done", "dropped"]).gte("updated_at", weekFrom).lte("updated_at", weekTo),
     db.from("projects").select("id, name, goal, status").eq("user_id", userId).eq("status", "active"),
     db.from("goal_kpis").select("id, name, unit, target, project_id, higher_is_better").eq("user_id", userId),
-    db.from("kpi_entries").select("kpi_id, value").eq("user_id", userId).eq("week_start", weekStart),
-    db.from("daily_reconciliations").select("date, day_score, mode, morning_action, midday_status, midday_blocker, planning_summary, user_response").eq("user_id", userId).gte("date", weekStart).lte("date", weekEnd).order("date"),
+    // KPI liczą tydzień od poniedziałku, przegląd od niedzieli: tydzień od niedzieli pokrywa KPI z dnia następnego.
+    db.from("kpi_entries").select("kpi_id, value").eq("user_id", userId).in("week_start", [weekStart, addDaysStr(weekStart, 1)]),
+    db.from("daily_reconciliations").select("date, day_score, mode, user_response").eq("user_id", userId).gte("date", weekStart).lte("date", weekEnd).order("date"),
     db.from("vanguard_behavioral_patterns").select("pattern_type, title, evidence_text, status, confidence, occurrence_count").eq("user_id", userId).neq("status", "archived").neq("status", "user_rejected").order("confidence", { ascending: false }),
     db.from("vanguard_curiosity_queue").select("hypothesis, provocation, category, confidence_score").eq("user_id", userId).eq("status", "pending").order("confidence_score", { ascending: false }).limit(5),
     db.from("claims").select("fact_text, epistemic_status, status, learned_at").eq("user_id", userId).gte("learned_at", weekFrom).lte("learned_at", weekTo),
@@ -205,9 +206,7 @@ export async function gatherWeekFacts(db: SupabaseClient<Database>, userId: stri
 
   const reconciliations = reconciliationsRes.data ?? [];
   const reconciliationList = reconciliations.map((r: any) => ({
-    date: r.date, score: r.day_score, mode: r.mode, morningAction: r.morning_action,
-    middayStatus: r.midday_status, middayBlocker: r.midday_blocker,
-    summary: r.planning_summary, userResponse: r.user_response,
+    date: r.date, score: r.day_score, mode: r.mode, userResponse: r.user_response,
   }));
 
   return {

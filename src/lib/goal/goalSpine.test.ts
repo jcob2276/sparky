@@ -135,7 +135,7 @@ describe('goalSpine week goals', () => {
       sprint: { weekInSprint: 3, isClosingWeek: false } as GoalSpine['sprint'],
       week: { intention: null, commitment: null, cialo: null, duch: null, konto: null, weekStart: '2026-06-23', source: 'empty', fallbackWeekStart: null },
       sprintReview: null,
-      month: { closingMonthStart: null, review: null, due: false, activeTheme: null, activeMonthLabel: null },
+      month: { activeTheme: null, activeMonthLabel: null },
       longTerm: {
         declarations: {
           goal_cialo: 'BHAG ciało', goal_duch: null, goal_konto: null,

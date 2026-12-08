@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getWarsawClockMinutes, getWarsawDateString } from "@vanguard/domain";
+import { telegramOutboxRow } from "./outbound.ts";
 
 interface CalendarEventRow {
   id: string;
@@ -112,23 +113,15 @@ export async function processAmbientSignals(
 
         const text = `📅 *PRZYGOTOWANIE DO SPOTKANIA (za ${minutesLeft} min):*\n👉 *${event.summary}*\nGodzina: ${timeStr}\n\n🎯 *Zdefiniuj pożądany rezultat:* z jakim konkretnym efektem lub decyzją chcesz zakończyć to spotkanie?`;
 
-        const { error: insErr } = await supabase.from("outbound_messages").insert({
-          user_id: event.user_id,
-          chat_id: tgChatId,
-          content: text,
-          payload: {
-            method: "sendMessage",
-            body: {
-              chat_id: tgChatId,
-              text,
-              parse_mode: "Markdown",
-            },
-          },
-          status: "pending",
-          send_after: nowIso,
+        const { error: insErr } = await supabase.from("outbound_messages").insert(telegramOutboxRow({
+          userId: event.user_id,
+          chatId: tgChatId,
+          text,
           priority: 15,
-          dedupe_key: dedupeKey,
-        });
+          dedupeKey,
+          sendAfter: nowIso,
+          markdown: true,
+        }));
 
         if (!insErr) {
           meetingBriefsCount++;
@@ -164,22 +157,14 @@ export async function processAmbientSignals(
           if (hoursSinceLast >= 48) {
             const text = `Jakub, od 48 godzin brak nowych wpisów w Strumieniu.\nCzy pojawiło się tarcie lub bloker, czy działasz poza systemem?`;
 
-            const { error: silenceErr } = await supabase.from("outbound_messages").insert({
-              user_id: latestStream.user_id,
-              chat_id: tgChatId,
-              content: text,
-              payload: {
-                method: "sendMessage",
-                body: {
-                  chat_id: tgChatId,
-                  text,
-                },
-              },
-              status: "pending",
-              send_after: nowIso,
+            const { error: silenceErr } = await supabase.from("outbound_messages").insert(telegramOutboxRow({
+              userId: latestStream.user_id,
+              chatId: tgChatId,
+              text,
               priority: 12,
-              dedupe_key: silenceDedupeKey,
-            });
+              dedupeKey: silenceDedupeKey,
+              sendAfter: nowIso,
+            }));
 
             if (!silenceErr) {
               patternInterventionsCount++;

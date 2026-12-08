@@ -1,25 +1,38 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { shiftDateStr } from './date';
-
-interface DailySnapshot {
-  mode?: string;
-  one_clear_move?: string;
-  top3?: string[];
-  tension_action?: { action?: string };
-  day_score?: number | null;
-  date?: string;
-  [key: string]: unknown;
-}
+import { upsertDailyReconciliationScore } from './shutdownApi';
 
 export interface DailySnapshotData {
-  snap: DailySnapshot | null;
+  /** Data wiersza z Domknięcia dnia, z którego pochodzi kronika (dziś albo wczoraj). */
+  date: string | null;
+  /** Ocena dzisiejszego dnia; wczorajsza nie udaje dzisiejszej. */
   dayScore: number | null;
-  strainState: { daily_status: string | null; main_limiter: string | null } | null;
-  midday: { status: string | null; blocker: string | null } | null;
-  rescueStreak: number;
   weekDays: { date: string; scored: boolean }[];
   eveningExtraction: string | null;
+}
+
+const EXTRACTION_SECTIONS: Array<[key: string, label: string]> = [
+  ['went_well', 'Dobre ruchy'],
+  ['went_wrong', 'Co poszło nie tak'],
+  ['could_be_better', 'Do poprawy'],
+  ['tensions', 'Napięcia'],
+  ['gratitude', 'Wdzięczność'],
+  ['open_questions', 'Otwarte pytania'],
+];
+
+/** Kronika dnia bywa tekstem (starsze wpisy) albo obiektem refleksji z Telegrama (`reflection-v1`). */
+export function formatEveningExtraction(raw: unknown): string | null {
+  if (typeof raw === 'string') return raw.trim() || null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const extraction = raw as Record<string, unknown>;
+  const lines = EXTRACTION_SECTIONS.flatMap(([key, label]) => {
+    const items = Array.isArray(extraction[key])
+      ? (extraction[key] as unknown[]).filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+      : [];
+    return items.length ? [`${label}: ${items.join(', ')}`] : [];
+  });
+  return lines.length ? lines.join('\n') : null;
 }
 
 const dailySnapshotKeys = {
@@ -27,63 +40,46 @@ const dailySnapshotKeys = {
   forUser: (userId: string, today: string) => [...dailySnapshotKeys.all, userId, today] as const,
 };
 
-async function fetchDailySnapshot(userId: string, today: string): Promise<DailySnapshotData> {
+export async function fetchDailySnapshot(userId: string, today: string): Promise<DailySnapshotData> {
   const yesterday = shiftDateStr(today, -1);
   const ago14 = shiftDateStr(today, -14);
 
-  const [recRes, strainRes, historyRes] = await Promise.all([
+  const [recRes, historyRes] = await Promise.all([
     supabase
       .from('daily_reconciliations')
-      .select('date, planning_summary, day_score, midday_status, midday_blocker, evening_extraction')
+      .select('date, day_score, evening_extraction')
       .eq('user_id', userId)
       .in('date', [today, yesterday])
       .order('date', { ascending: false })
       .limit(1)
       .maybeSingle(),
     supabase
-      .from('daily_strain')
-      .select('date, daily_status, main_limiter')
-      .eq('user_id', userId)
-      .eq('date', today)
-      .maybeSingle(),
-    supabase
       .from('daily_reconciliations')
-      .select('date, planning_summary, day_score')
+      .select('date, day_score')
       .eq('user_id', userId)
       .gte('date', ago14)
       .order('date', { ascending: false }),
   ]);
+  if (recRes.error) throw recRes.error;
+  if (historyRes.error) throw historyRes.error;
 
   const rec = recRes.data;
-  const strain = strainRes.data;
-  const history = historyRes.data;
+  const history = historyRes.data ?? [];
 
-  const snap = rec?.planning_summary
-    ? { ...(rec.planning_summary as Record<string, unknown>), day_score: rec.day_score, date: rec.date }
-    : null;
-  const dayScore = rec?.day_score ?? null;
-  const strainState = strain ? { daily_status: strain.daily_status, main_limiter: strain.main_limiter } : null;
-  const midday = (rec?.midday_status || rec?.midday_blocker)
-    ? { status: rec.midday_status, blocker: rec.midday_blocker }
-    : null;
-
-  let rescueStreak = 0;
-  for (const row of history ?? []) {
-    const mode = (row.planning_summary as { mode?: string })?.mode;
-    if (mode === 'rescue') rescueStreak++;
-    else break;
-  }
-
-  const scoredDates = new Set((history ?? []).filter(row => row.day_score != null).map(row => row.date));
+  const scoredDates = new Set(history.filter(row => row.day_score != null).map(row => row.date));
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const date = shiftDateStr(today, i - 6);
     return { date, scored: scoredDates.has(date) };
   });
 
-  const raw = rec?.evening_extraction ?? null;
-  const eveningExtraction: string | null = typeof raw === 'string' ? raw : null;
+  const eveningExtraction = formatEveningExtraction(rec?.evening_extraction);
 
-  return { snap, dayScore, strainState, midday, rescueStreak, weekDays, eveningExtraction };
+  return {
+    date: rec?.date ?? null,
+    dayScore: rec?.date === today ? rec.day_score ?? null : null,
+    weekDays,
+    eveningExtraction,
+  };
 }
 
 export function useDailySnapshotQuery(userId: string | undefined, today: string) {
@@ -101,11 +97,7 @@ export function useSaveDayScoreMutation(userId: string | undefined, today: strin
   return useMutation({
     mutationFn: async (score: number) => {
       if (!userId) throw new Error('Missing userId');
-      const { error } = await supabase.from('daily_reconciliations').upsert(
-        { user_id: userId, date: today, status: 'answered', mode: 'checkin', day_score: score },
-        { onConflict: 'user_id,date', ignoreDuplicates: false },
-      );
-      if (error) throw error;
+      await upsertDailyReconciliationScore(userId, today, score);
       return score;
     },
     onMutate: async (score) => {

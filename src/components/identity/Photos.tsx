@@ -15,6 +15,7 @@ import {
   deleteProgressPhoto,
   insertProgressPhoto,
   listProgressPhotos,
+  progressPhotoPath,
   removeProgressPhotoFiles,
   uploadProgressPhotoFile,
   type ProgressPhoto,
@@ -140,9 +141,7 @@ export default function Photos() {
 
   async function deletePhoto(id: string, url: string, thumbnailUrl: string | null) {
     if (!(await confirmDialog('Usunąć?'))) return;
-    const fileName = `${userId}/${url.split('/').pop()}`;
-    const paths = [fileName];
-    if (thumbnailUrl) paths.push(`${userId}/${thumbnailUrl.split('/').pop()}`);
+    const paths = [url, thumbnailUrl].map((u) => (u ? progressPhotoPath(u) : null)).filter((p): p is string => !!p);
     try {
       await removeProgressPhotoFiles(paths);
       await deleteProgressPhoto(userId!, id);

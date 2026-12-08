@@ -86,19 +86,6 @@ export async function getStreamContentInRange(
   return data ?? [];
 }
 
-/** Bi-temporal soft-close (sets valid_until) — used by closure-proposal approval flow. */
-export async function closeStreamRecords(
-  db: Client,
-  ids: string[],
-  validUntil: string,
-): Promise<void> {
-  const { error } = await db
-    .from("vanguard_stream")
-    .update({ valid_until: validUntil })
-    .in("id", ids);
-  if (error) throw error;
-}
-
 export async function getStreamForWeeklySynthesis(
   db: Client,
   userId: string,

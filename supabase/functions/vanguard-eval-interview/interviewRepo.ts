@@ -192,7 +192,7 @@ export async function fetchDeepeningContext(
       .limit(12),
     supabase
       .from("oura_daily_summary")
-      .select("date, sleep_start, sleep_end, total_sleep_hours, sleep_score, readiness_score")
+      .select("date, bedtime_timestamp, total_sleep_hours, sleep_score, readiness_score")
       .eq("user_id", userId)
       .order("date", { ascending: false })
       .limit(7),
@@ -212,8 +212,8 @@ export async function fetchDeepeningContext(
   const ouraRows = ouraRes.data || [];
   const ouraSleepSummary = ouraRows.length > 0
     ? ouraRows.map((r: any) => {
-        const bedtime = r.sleep_start
-          ? new Date(r.sleep_start).toLocaleTimeString("pl-PL", {
+        const bedtime = r.bedtime_timestamp
+          ? new Date(r.bedtime_timestamp).toLocaleTimeString("pl-PL", {
               timeZone: "Europe/Warsaw",
               hour: "2-digit",
               minute: "2-digit",

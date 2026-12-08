@@ -3,6 +3,7 @@ import {
   TODO_TOMORROW_ALIASES,
   TODO_DAY_AFTER_ALIASES,
   TODO_WEEKDAY_ALIASES,
+  TODO_PRIORITY_ALIASES,
   resolvePriorityAlias,
   type TodoPriority,
 } from "@vanguard/domain";
@@ -18,6 +19,19 @@ function escapeRegex(word: string): string {
   return word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// JS \b counts only ASCII letters as word characters, so it misses "dziś", "środę" or "!high".
+const L = '(?<![\\p{L}\\p{N}_])';
+const R = '(?![\\p{L}\\p{N}_])';
+const word = (source: string) => new RegExp(`${L}(?:${source})${R}`, 'iu');
+
+/** Short aliases (pt, sob) must be whole words; stems (piąt, sobot) may take an ending (piątek, sobotę). */
+function weekdayRegex(aliases: string[]): RegExp {
+  const alias = aliases
+    .map((a) => (a.length >= 4 ? `${escapeRegex(a)}\\p{L}*` : escapeRegex(a)))
+    .join('|');
+  return new RegExp(`${L}(?:w\\s+)?(?:${alias})${R}`, 'iu');
+}
+
 export function deterministicTodoParse(raw: string, todayStr: string): {
   title: string;
   due_date: string | null;
@@ -28,7 +42,7 @@ export function deterministicTodoParse(raw: string, todayStr: string): {
   let text = raw.trim();
   if (!text) return null;
 
-  if (/\b(jeśli|jeżeli|zanim|przed|po|gdy|kiedy|chyba|ale|wcześniej|pozniej|później|potem|wtedy)\b/i.test(text)) {
+  if (word('jeśli|jeżeli|zanim|przed|po|gdy|kiedy|chyba|ale|wcześniej|pozniej|później|potem|wtedy').test(text)) {
     return null;
   }
 
@@ -37,9 +51,9 @@ export function deterministicTodoParse(raw: string, todayStr: string): {
   let dueTime: string | null = null;
   const notes = '';
 
-  const priorityMatch = text.match(/\b(p[1-4]|!high|!low|pilne|niski)\b/i);
+  const priorityMatch = text.match(word(Object.keys(TODO_PRIORITY_ALIASES).map(escapeRegex).join('|')));
   if (priorityMatch) {
-    const resolved = resolvePriorityAlias(priorityMatch[1]);
+    const resolved = resolvePriorityAlias(priorityMatch[0]);
     if (resolved) {
       priority = resolved.value;
       text = text.replace(priorityMatch[0], '');
@@ -86,30 +100,28 @@ export function deterministicTodoParse(raw: string, todayStr: string): {
   }
 
   const todayPattern = TODO_TODAY_ALIASES.map(escapeRegex).join('|');
-  const todayRegex = new RegExp(`\\b(${todayPattern})\\b`, 'i');
+  const todayRegex = word(todayPattern);
   if (todayRegex.test(text)) {
     dueDate = todayStr;
     text = text.replace(todayRegex, '');
   }
 
   const tomorrowPattern = TODO_TOMORROW_ALIASES.map(escapeRegex).join('|');
-  const tomorrowRegex = new RegExp(`\\b(${tomorrowPattern})\\b`, 'i');
+  const tomorrowRegex = word(tomorrowPattern);
   if (tomorrowRegex.test(text)) {
     dueDate = tomorrowStr;
     text = text.replace(tomorrowRegex, '');
   }
 
   const dayAfterPattern = TODO_DAY_AFTER_ALIASES.map(escapeRegex).join('|');
-  const pojutrzeRegex = new RegExp(`\\b(${dayAfterPattern})\\b`, 'i');
+  const pojutrzeRegex = word(dayAfterPattern);
   if (pojutrzeRegex.test(text)) {
     dueDate = pojutrzeStr;
     text = text.replace(pojutrzeRegex, '');
   }
 
   for (let dayIndex = 0; dayIndex < TODO_WEEKDAY_ALIASES.length; dayIndex++) {
-    const aliases = TODO_WEEKDAY_ALIASES[dayIndex];
-    const anyAlias = aliases.map(escapeRegex).join('|');
-    const groupRegex = new RegExp(`\\bw\\s+(?:${anyAlias})\\w*|\\b(?:${anyAlias})\\w*`, 'i');
+    const groupRegex = weekdayRegex(TODO_WEEKDAY_ALIASES[dayIndex]);
     if (groupRegex.test(text)) {
       dueDate = getNextDayOfWeek(dayIndex);
       text = text.replace(groupRegex, '');

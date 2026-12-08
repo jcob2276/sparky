@@ -10,9 +10,6 @@ import type { PatternInsight, BehavioralPattern } from './types.ts';
  * Helper: czy warto pokazać insight w danym kontekście (bridge / brief).
  */
 function shouldSurfaceInsight(insight: PatternInsight, minConfidence = 0.55, minSample = 3): boolean {
-  if (insight.type === 'plan_adherence_gap') {
-    return insight.confidence >= 0.6; // dla adherence nawet pojedynczy mocny dzień ma wartość
-  }
   return insight.confidence >= minConfidence && insight.sampleSize >= minSample;
 }
 

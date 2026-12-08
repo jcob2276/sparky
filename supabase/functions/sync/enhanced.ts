@@ -68,7 +68,7 @@ export const runEnhanced = async (req: Request) => {
         fetchOura(`${OURA_BASE}/daily_resilience?${range}`, headers),
         fetchOura(`${OURA_BASE}/daily_spo2?${range}`, headers),
         fetchOura(`${OURA_BASE}/daily_cardiovascular_age?${range}`, headers),
-        fetchOura(`${OURA_BASE}/vo2_max?${range}`, headers),
+        fetchOura(`${OURA_BASE}/vO2_max?${range}`, headers),
       ])
 
       // `raw` previously stored the full per-endpoint Oura JSON response (9 endpoints,
