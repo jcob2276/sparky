@@ -82,17 +82,3 @@ export function calculatePlates(
     remainder: remaining,
   };
 }
-
-/**
- * Zwraca czytelne tekstowe podsumowanie rozkładu talerzy na stronę.
- * Np. "Gryf 20 kg · 40 kg na stronę (25 kg, 15 kg)"
- */
-export function formatPlateBreakdownSummary(result: PlateCalculationResult): string {
-  if (result.weightPerSide <= 0) {
-    return result.barWeight > 0 ? `Sam gryf (${result.barWeight} kg)` : 'Brak obciążenia';
-  }
-
-  const plateList = result.plates.flatMap((p) => Array(p.count).fill(`${p.plate} kg`)).join(' + ');
-
-  return `Gryf ${result.barWeight} kg · ${result.weightPerSide} kg na stronę: [ ${plateList} ]`;
-}

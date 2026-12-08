@@ -1,4 +1,4 @@
-import { HEALTH_THRESHOLDS } from '@vanguard/domain';
+
 import { formatDayLabel, formatWarsawDate, getTodayWarsaw, shiftDateStr, warsawDayBoundsISO, TIMEZONE } from './date';
 import { getSaunaStats, isWellnessOnlySession, sessionDateKey } from './health/workoutSauna';
 import { isRunSport } from './runSports';
@@ -247,33 +247,3 @@ export function formatSleepDayLabel(day: SleepDay | null, today: string): string
   if (day.score != null) return `${day.score} · ${label}`;
   return label;
 }
-
-export function bodyPulseHeadline(data: WeeklyBodyPulseData): string {
-  if (data.sleepAvgHours != null && data.sleepAvgHours < HEALTH_THRESHOLDS.SLEEP_WARNING_H) return 'Sen ciągnie w dół ostatnie 7 dni';
-  if (data.gymCount === 0 && data.runCount === 0) return 'Mało ruchu w ostatnich 7 dniach';
-  if (data.gymCount + data.runCount >= 4) return 'Aktywność trzyma kierunek';
-  return 'Przebieg ostatnich 7 dni';
-}
-
-export const EMPTY_WEEKLY_BODY_PULSE: WeeklyBodyPulseData = {
-  since: '',
-  gymCount: 0,
-  runCount: 0,
-  runKm: 0,
-  saunaCount: 0,
-  saunaMinutes: 0,
-  sleepAvgHours: null,
-  sleepAvgScore: null,
-  sleepBest: null,
-  sleepWorst: null,
-  avgBedtime: null,
-  avgWake: null,
-  avgDeepHours: null,
-  avgRemHours: null,
-  avgEfficiency: null,
-  avgHrv: null,
-  avgLatencyMin: null,
-  avgReadiness: null,
-  averageRecovery: null,
-  warningDays: 0,
-};

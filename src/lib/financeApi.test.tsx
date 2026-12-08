@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useFinanceBundle, useFinanceMutations, type FinanceIncomeSource, type FinanceWishlistItem, type FinanceTransaction, type FinanceSnapshot } from './financeApi';
 import { useFinanceMetrics } from '../components/finance/useFinanceMetrics';
-import { buildTodayContext, buildTodayHeadline } from '../components/finance/financeNarrative';
+import { buildTodayContext } from '../components/finance/financeNarrative';
 import { FinanceTabContent, type FinanceTabKey } from '../components/finance/FinanceTabContent';
 import { useHoldingMutations } from './finance/holdingsApi';
 
@@ -74,28 +74,6 @@ function renderBudget() {
   });
 }
 
-it('does not invent income, expenses or a spending allowance before a budget profile exists', async () => {
-  const { result } = renderBudget();
-  await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-  expect(result.current.query.data?.profile.monthly_income).toBe(0);
-  expect(result.current.query.data?.profile.monthly_expenses).toBe(0);
-  expect(buildTodayHeadline(result.current.metrics!)).toBe('—');
-  expect(buildTodayContext(result.current.metrics!)).toMatch(/Wpisz plan wydatków/);
-});
-
-it('keeps the saved budget values and shows the calculated allowance when a profile exists', async () => {
-  source.profile = {
-    user_id: 'owner', monthly_income: 9000, monthly_expenses: 4500,
-    expected_return_pct: 7, inflation_pct: 3, safe_withdrawal_rate_pct: 4,
-    emergency_target_months: 6, years_to_retirement: 20, updated_at: '2026-10-17T10:00:00Z',
-  };
-  const { result } = renderBudget();
-  await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-  expect(result.current.metrics?.effectiveIncome).toBe(9000);
-  expect(result.current.metrics?.effectiveExpenses).toBe(4500);
-  expect(buildTodayHeadline(result.current.metrics!)).not.toBe('—');
-});
-
 function BudgetTab({ tab }: { tab: FinanceTabKey }) {
   const { query, metrics } = useBudget();
   const mutations = useFinanceMutations('owner');
@@ -106,6 +84,26 @@ function BudgetTab({ tab }: { tab: FinanceTabKey }) {
     mutations={mutations} holdingMutations={holdingMutations}
     run={async (fn) => fn()} saveProfilePatch={() => {}} onNavigate={() => {}} />;
 }
+
+it('does not invent income, expenses or a spending allowance before a budget profile exists', async () => {
+  const { result } = renderBudget();
+  await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+  expect(result.current.query.data?.profile.monthly_income).toBe(0);
+  expect(result.current.query.data?.profile.monthly_expenses).toBe(0);
+  expect(buildTodayContext(result.current.metrics!)).toMatch(/Wpisz plan wydatków/);
+});
+
+it('keeps the saved budget values when a profile exists', async () => {
+  source.profile = {
+    user_id: 'owner', monthly_income: 9000, monthly_expenses: 4500,
+    expected_return_pct: 7, inflation_pct: 3, safe_withdrawal_rate_pct: 4,
+    emergency_target_months: 6, years_to_retirement: 20, updated_at: '2026-10-17T10:00:00Z',
+  };
+  const { result } = renderBudget();
+  await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+  expect(result.current.metrics?.effectiveIncome).toBe(9000);
+  expect(result.current.metrics?.effectiveExpenses).toBe(4500);
+});
 
 it('keeps saved income and the budget input in finance tools without inventing plan results', async () => {
   source.income = [{ id: 'pay', user_id: 'owner', name: 'Pensja', amount_monthly: 7000,

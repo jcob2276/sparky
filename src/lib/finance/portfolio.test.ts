@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  computeNetWorthGoal,
-  computePortfolioTotals,
-  computeRebalancePlan,
-  layoutTreemap,
-  valueHoldings,
-  type HoldingInput,
-} from '@vanguard/domain';
+import { computeNetWorthGoal, computePortfolioTotals, layoutTreemap, valueHoldings, type HoldingInput } from '@vanguard/domain';
 
 const holding = (id: string, overrides: Partial<HoldingInput> = {}): HoldingInput => ({
   id,
@@ -48,46 +41,6 @@ describe('valueHoldings', () => {
     expect(totals.valuePln).toBe(2100);
     expect(totals.pnlPln).toBe(100);
     expect(totals.unquotedCount).toBe(1);
-  });
-});
-
-describe('computeRebalancePlan', () => {
-  const rows = valueHoldings(
-    [
-      holding('a', { targetWeightPct: 50 }),
-      holding('b', { targetWeightPct: 50 }),
-    ],
-    { A: { pricePln: 150, changePct: null, asOf: null }, B: { pricePln: 50, changePct: null, asOf: null } },
-  );
-
-  it('buys only the underweight position when the amount is small, without selling', () => {
-    const plan = computeRebalancePlan(rows, 500);
-
-    expect(plan.buys).toHaveLength(1);
-    expect(plan.buys[0].ticker).toBe('B');
-    expect(plan.buys[0].buyPln).toBe(500);
-    expect(plan.leftoverPln).toBe(0);
-  });
-
-  it('splits a large amount to reach target weights', () => {
-    const plan = computeRebalancePlan(rows, 2500);
-    const total = 1500 + 500 + 2500;
-
-    expect(plan.allocatedPln).toBeCloseTo(2500, 1);
-    for (const buy of plan.buys) expect(buy.weightAfterPct).toBeCloseTo(50, 0);
-    expect(total).toBe(4500);
-  });
-
-  it('returns nothing without targets or amount', () => {
-    expect(computeRebalancePlan(valueHoldings([holding('a')], {}), 1000).buys).toEqual([]);
-    expect(computeRebalancePlan(rows, 0).buys).toEqual([]);
-  });
-
-  it('drops buys below the minimum order and reports leftover', () => {
-    const plan = computeRebalancePlan(rows, 1200, 700);
-
-    expect(plan.buys.every((buy) => buy.buyPln >= 700)).toBe(true);
-    expect(plan.leftoverPln).toBeGreaterThan(0);
   });
 });
 

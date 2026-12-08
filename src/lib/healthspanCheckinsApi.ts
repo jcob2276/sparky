@@ -28,7 +28,7 @@ export interface HealthspanCheckinPayload {
 }
 
 
-export interface HealthspanLeverRow {
+interface HealthspanLeverRow {
   id: string;
   contributor_key: string;
   title: string;

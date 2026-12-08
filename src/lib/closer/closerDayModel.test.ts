@@ -1,17 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CloserDailyLogRow } from './closerApi';
-import {
-  EMPTY_DRAFT,
-  daysLeftInWeek,
-  draftToNumbers,
-  hasEnteredNumbers,
-  isDraftComplete,
-  parseCount,
-  rowToDraft,
-  sanitizeCountInput,
-  sumWeek,
-  weekPace,
-} from './closerDayModel';
+import { EMPTY_DRAFT, daysLeftInWeek, draftToNumbers, hasEnteredNumbers, parseCount, rowToDraft, sanitizeCountInput, sumWeek, weekPace } from './closerDayModel';
 
 const row = (patch: Partial<CloserDailyLogRow>): CloserDailyLogRow => ({
   id: 'x',
@@ -31,6 +20,10 @@ const row = (patch: Partial<CloserDailyLogRow>): CloserDailyLogRow => ({
 });
 
 describe('parseCount / sanitizeCountInput', () => {
+  it('nie zwraca liczb z niepełnego formularza', () => {
+    expect(draftToNumbers({ ...EMPTY_DRAFT, appointments: '3', conversations: '40' })).toBeNull();
+  });
+
   it('rozróżnia puste pole od zera', () => {
     expect(parseCount('')).toBeNull();
     expect(parseCount('  ')).toBeNull();
@@ -47,10 +40,6 @@ describe('parseCount / sanitizeCountInput', () => {
 });
 
 describe('draftToNumbers', () => {
-  it('wymaga wszystkich czterech liczb', () => {
-    expect(draftToNumbers({ ...EMPTY_DRAFT, appointments: '3', conversations: '40' })).toBeNull();
-    expect(isDraftComplete({ ...EMPTY_DRAFT, appointments: '3', conversations: '40', salesCalls: '2', salesClosed: '1' })).toBe(true);
-  });
   it('zero wpisane świadomie jest kompletne', () => {
     expect(draftToNumbers({ ...EMPTY_DRAFT, appointments: '0', conversations: '0', salesCalls: '0', salesClosed: '0' }))
       .toEqual({ appointments: 0, dials: 0, salesCalls: 0, salesClosed: 0, note: null });

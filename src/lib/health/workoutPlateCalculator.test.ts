@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  calculatePlates,
-  resolveBarWeight,
-  formatPlateBreakdownSummary,
-} from './workoutPlateCalculator';
+import { calculatePlates, resolveBarWeight } from './workoutPlateCalculator';
 
 describe('workoutPlateCalculator', () => {
   it('returns empty plates if weight is less than or equal to bar', () => {
@@ -11,18 +7,13 @@ describe('workoutPlateCalculator', () => {
     expect(res.weightPerSide).toBe(0);
     expect(res.plates).toEqual([]);
     expect(res.remainder).toBe(0);
-    expect(formatPlateBreakdownSummary(res)).toBe('Sam gryf (20 kg)');
   });
 
   it('calculates plates correctly for 100 kg on 20 kg bar (40 kg per side: 25 + 15)', () => {
     const res = calculatePlates(100, 20);
     expect(res.weightPerSide).toBe(40);
-    expect(res.plates).toEqual([
-      { plate: 25, count: 1 },
-      { plate: 15, count: 1 },
-    ]);
+    expect(res.plates).toEqual([{ plate: 25, count: 1 }, { plate: 15, count: 1 }]);
     expect(res.remainder).toBe(0);
-    expect(formatPlateBreakdownSummary(res)).toBe('Gryf 20 kg · 40 kg na stronę: [ 25 kg + 15 kg ]');
   });
 
   it('calculates plates correctly for 82.5 kg on 20 kg bar (31.25 kg per side: 25 + 5 + 1.25)', () => {

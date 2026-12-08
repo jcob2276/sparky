@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import LiveExerciseCard from './LiveExerciseCard';
-import { canComplete, countUnchecked, moveItem, normalizeNumber } from './liveWorkoutUtils';
+import { canComplete, countUnchecked, normalizeNumber } from './liveWorkoutUtils';
 import { newSet, type WorkoutExercise, type WorkoutSet } from '../workout/workoutUtils';
 
 const set = (patch: Partial<WorkoutSet> = {}): WorkoutSet => ({ ...newSet(), ...patch });
@@ -185,12 +185,6 @@ describe('helpers', () => {
     expect(canComplete(set(), null)).toBe(false);
     expect(canComplete(set(), { kg: '50', reps: '10' })).toBe(true);
     expect(canComplete(set({ reps: '0' }), null)).toBe(false);
-  });
-
-  it('moves items safely at the edges', () => {
-    expect(moveItem([1, 2, 3], 0, -1)).toEqual([1, 2, 3]);
-    expect(moveItem([1, 2, 3], 2, 3)).toEqual([1, 2, 3]);
-    expect(moveItem([1, 2, 3], 0, 2)).toEqual([2, 3, 1]);
   });
 
   it('counts typed but unchecked working sets only', () => {

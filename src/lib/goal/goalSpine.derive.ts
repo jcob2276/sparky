@@ -5,19 +5,7 @@ import type {
   WeekReviewRow,
   ResolvedWeekGoals,
   SprintContext,
-  GoalSpine,
-  StrategicGaps,
 } from './goalSpine.types';
-
-export function formatSprintWeekBridge(
-  sprintGoal: string | null | undefined,
-  weekStep: string | null | undefined,
-): string | null {
-  const goal = sprintGoal?.trim();
-  if (!goal) return null;
-  const step = weekStep?.trim() || '—';
-  return `Sprint: ${goal} — ten tydzień jeden krok: ${step}`;
-}
 
 export function weekGoalsFromReview(row: WeekReviewRow | null | undefined): WeekDirectionGoals {
   return {
@@ -94,32 +82,4 @@ export function previousWeekStart(fromWeekStart?: string): string {
 
 export function isSprintClosingWeek(sprint: Pick<SprintContext, 'weekInSprint'>): boolean {
   return sprint.weekInSprint === 12;
-}
-
-export function strategicGapsFromSpine(
-  spine: GoalSpine,
-  openDreams: { id: string; title: string }[] = [],
-  activeProjectDreamIds: Set<string> = new Set(),
-): StrategicGaps {
-  const projectRows = spine.longTerm.projects.filter((p) => p.projectId);
-  const projectsWithoutKpi = projectRows
-    .filter((p) => !p.kpis?.length)
-    .map((p) => p.title);
-
-  const pillars: Array<'cialo' | 'duch' | 'konto'> = ['cialo', 'duch', 'konto'];
-  const pillarsWithDeclNoProject = pillars.filter((pillar) => {
-    const decl = spine.longTerm.declarations?.[`goal_${pillar}`]?.trim();
-    if (!decl) return false;
-    return !projectRows.some((p) => p.id === pillar);
-  });
-
-  const dreamsWithoutActiveProject = openDreams
-    .filter((d) => !activeProjectDreamIds.has(d.id))
-    .map((d) => d.title);
-
-  return {
-    projects_without_kpi: projectsWithoutKpi,
-    pillars_with_declaration_no_active_project: pillarsWithDeclNoProject,
-    dreams_without_active_project: dreamsWithoutActiveProject,
-  };
 }

@@ -1,12 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildMealPlan, mealShoppingList, resizePlannedMeal } from '@vanguard/domain';
-import {
-  fetchMealPlanProducts,
-  fetchMealPlannerState,
-  approveMealPlan,
-  toggleShoppingItem,
-  resizeMealInPlanState,
-} from './mealPlanApi';
+import { fetchMealPlannerState, approveMealPlan, toggleShoppingItem, resizeMealInPlanState } from './mealPlanApi';
 import { supabase } from '../supabase';
 
 vi.mock('../supabase', () => ({
@@ -65,42 +59,6 @@ describe('mealPlanApi client', () => {
   });
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  it('fetches products from reference and user library, deduplicating case-insensitively', async () => {
-    vi.mocked(supabase.from).mockImplementation(((table: string) => {
-      if (table === 'food_reference_pl') {
-        return {
-          select: () => ({
-            limit: () => Promise.resolve({
-              data: [{ id: 'ref-1', name: 'Jajko kurze', calories: 143, protein: 12.5, carbs: 0.7, fat: 9.5, fiber: 0 }],
-            }),
-          }),
-        };
-      }
-      if (table === 'food_library') {
-        return {
-          select: () => ({
-            eq: () => ({
-              limit: () => Promise.resolve({
-                data: [
-                  { id: 'lib-1', name: 'jajko kurze', calories: 140, protein: 12, carbs: 1, fat: 9, fiber: 0, source: 'manual' },
-                  { id: 'lib-2', name: 'Oliwa z oliwek', calories: 884, protein: 0, carbs: 0, fat: 100, fiber: 0, brand: 'Monini', barcode: '123' },
-                ],
-              }),
-            }),
-          }),
-        };
-      }
-      return { select: () => ({}) };
-    }) as never);
-
-    const result = await fetchMealPlanProducts('u1');
-    expect(result.length).toBe(2);
-    expect(result[0].name).toBe('Jajko kurze');
-    expect(result[0].verified).toBe(true);
-    expect(result[1].name).toBe('Oliwa z oliwek');
-    expect(result[1].verified).toBe(false);
   });
 
   it('appends a later selection onto the same day instead of replacing approved meals', async () => {

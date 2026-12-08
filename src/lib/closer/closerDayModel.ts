@@ -80,10 +80,6 @@ export function draftToNumbers(draft: DayNumbersDraft): DayNumbers | null {
   return { appointments, dials, salesCalls, salesClosed, note };
 }
 
-export function isDraftComplete(draft: DayNumbersDraft): boolean {
-  return draftToNumbers(draft) !== null;
-}
-
 /** Wiersz istnieje w bazie, ale może być zerowym szkieletem z samych godzin pracy. */
 export function hasEnteredNumbers(row: CloserDailyLogRow | null | undefined): boolean {
   if (!row) return false;

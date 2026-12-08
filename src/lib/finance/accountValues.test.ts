@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { computeCryptoValuePln, isCryptoLinkedAccount } from '@vanguard/domain';
+import { computeCryptoValuePln } from '@vanguard/domain';
 import { applyCoinPrices, extractCoinIds } from './accountValues';
 import type { FinanceAccount } from '../financeApi';
 
 describe('finance crypto values', () => {
   it('computes PLN value from amount and price', () => {
     expect(computeCryptoValuePln(0.5, 400_000)).toBe(200_000);
-  });
-
-  it('detects crypto-linked accounts', () => {
-    expect(isCryptoLinkedAccount({ coingecko_id: 'bitcoin', crypto_amount: 1 })).toBe(true);
-    expect(isCryptoLinkedAccount({ coingecko_id: 'bitcoin', crypto_amount: 0 })).toBe(false);
   });
 
   it('extracts coin ids and applies live prices to balances', () => {

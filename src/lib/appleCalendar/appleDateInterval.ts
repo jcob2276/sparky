@@ -30,39 +30,10 @@ export function createDateInterval(start: Date | string, end: Date | string): Da
 }
 
 /**
- * Calculates duration in milliseconds of a DateInterval.
- */
-export function intervalDuration(interval: DateInterval): number {
-  return interval.end.getTime() - interval.start.getTime();
-}
-
-/**
- * Checks if a date falls strictly or inclusively within a DateInterval.
- */
-export function intervalContains(interval: DateInterval, date: Date | string): boolean {
-  const d = typeof date === 'string' ? new Date(date) : date;
-  const t = d.getTime();
-  return t >= interval.start.getTime() && t <= interval.end.getTime();
-}
-
-/**
  * Checks if two DateIntervals overlap (Apple `DateInterval.intersects`).
  */
 export function intervalsIntersect(a: DateInterval, b: DateInterval): boolean {
   return a.start.getTime() < b.end.getTime() && a.end.getTime() > b.start.getTime();
-}
-
-/**
- * Computes the overlapping DateInterval between two intervals (Apple `DateInterval.intersection`).
- * Returns null if they do not intersect.
- */
-export function intervalIntersection(a: DateInterval, b: DateInterval): DateInterval | null {
-  if (!intervalsIntersect(a, b)) return null;
-
-  const start = a.start.getTime() > b.start.getTime() ? a.start : b.start;
-  const end = a.end.getTime() < b.end.getTime() ? a.end : b.end;
-
-  return { start, end };
 }
 
 /**
@@ -91,26 +62,4 @@ export function dateIntervalOfWeekend(date: Date | string): DateInterval {
   const sun = new Date(sat.getFullYear(), sat.getMonth(), sat.getDate() + 1, 23, 59, 59, 999);
 
   return { start: sat, end: sun };
-}
-
-/**
- * Calculates date component differences between two dates.
- * (Apple `Calendar.dateComponents(from:to:)`).
- */
-export function dateComponentsDiff(from: Date | string, to: Date | string): {
-  days: number;
-  hours: number;
-  minutes: number;
-  totalMinutes: number;
-} {
-  const fromDate = typeof from === 'string' ? new Date(from) : from;
-  const toDate = typeof to === 'string' ? new Date(to) : to;
-
-  const diffMs = toDate.getTime() - fromDate.getTime();
-  const totalMinutes = Math.floor(diffMs / (1000 * 60));
-  const days = Math.floor(totalMinutes / (24 * 60));
-  const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
-  const minutes = totalMinutes % 60;
-
-  return { days, hours, minutes, totalMinutes };
 }

@@ -158,8 +158,3 @@ export function useExerciseVisual(name: string): ExerciseVisual | null {
   }, []);
   return ready ? findExerciseVisual(name) : null;
 }
-
-export function polishNamesMissingFromIndex(rows: ReadonlyArray<ReadonlyArray<string>>): string[] {
-  const known = new Set(rows.map((row) => normalize(row[1])));
-  return Object.values(POLISH_TO_ENGLISH).filter((english) => !known.has(normalize(english)));
-}

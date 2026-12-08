@@ -26,14 +26,6 @@ export interface FireResults {
   freedomMonthsForAmount: (amount: number) => number;
 }
 
-export interface FinancialScoreInputs {
-  runwayMonths: number;
-  emergencyTargetMonths: number;
-  savingsRatePct: number;
-  fireProgressPct: number;
-  monthlyCashFlow: number;
-}
-
 export interface ScenarioResult {
   label: string;
   yearsToFire: number | null;
@@ -114,18 +106,6 @@ export function computeFireMetrics(input: FireInputs): FireResults {
   };
 }
 
-export function computeFinancialScore(input: FinancialScoreInputs): number {
-  const emergencyRatio = input.emergencyTargetMonths > 0
-    ? Math.min(1, input.runwayMonths / input.emergencyTargetMonths)
-    : 0;
-  const savingsScore = Math.min(1, input.savingsRatePct / 30);
-  const fireScore = Math.min(1, input.fireProgressPct / 100);
-  const cashFlowScore = input.monthlyCashFlow >= 0 ? 1 : 0;
-
-  const raw = emergencyRatio * 25 + savingsScore * 25 + fireScore * 25 + cashFlowScore * 25;
-  return Math.round(Math.max(0, Math.min(100, raw)));
-}
-
 export function computeScenarios(
   base: FireInputs,
   scenarios: { label: string; patch: Partial<FireInputs> }[],
@@ -135,21 +115,4 @@ export function computeScenarios(
     const metrics = computeFireMetrics(merged);
     return { label, yearsToFire: metrics.yearsToFire, fireNumber: metrics.fireNumber };
   });
-}
-
-/** Monthly contribution needed to hit FIRE in N years. */
-export function monthlyContributionForTarget(
-  present: number,
-  target: number,
-  years: number,
-  expectedReturnPct: number,
-): number {
-  const months = Math.max(1, Math.round(years * 12));
-  const r = monthlyRateFromAnnual(expectedReturnPct);
-  if (target <= present) return 0;
-  if (r <= 0) return (target - present) / months;
-  const factor = ((1 + r) ** months - 1) / r;
-  const futureValueOfPresent = present * (1 + r) ** months;
-  const gap = target - futureValueOfPresent;
-  return gap <= 0 ? 0 : gap / factor;
 }

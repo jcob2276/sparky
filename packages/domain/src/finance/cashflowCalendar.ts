@@ -72,8 +72,3 @@ export function buildCashflowMonth(
     projectedEndBalance: startingBalance + totalIn - totalOut,
   };
 }
-
-export function parseMonthKey(monthKey: string): { year: number; month: number } {
-  const [y, m] = monthKey.split('-').map(Number);
-  return { year: y, month: m };
-}

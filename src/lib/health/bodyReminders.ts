@@ -1,4 +1,4 @@
-import { shiftDateStr } from '../date';
+
 
 export type BodyReminderKind = 'weight' | 'tape';
 type BodyReminderState = 'ok' | 'due' | 'overdue';
@@ -67,11 +67,6 @@ export function bodyReminders(rows: BodyReminderRow[], today: string): BodyRemin
     reminder('weight', latestDate(rows, (r) => has(r.weight)), today, WEIGHT_EVERY_DAYS),
     reminder('tape', latestDate(rows, isTapeComplete), today, TAPE_EVERY_DAYS),
   ];
-}
-
-/** Kiedy kolejny pomiar przestaje być „w terminie”: ostatni dzień bez obowiązku. */
-export function nextDueDate(reminderItem: BodyReminder): string | null {
-  return reminderItem.lastDate ? shiftDateStr(reminderItem.lastDate, reminderItem.everyDays) : null;
 }
 
 export const isActionable = (item: BodyReminder): boolean => item.state !== 'ok';

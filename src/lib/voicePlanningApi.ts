@@ -1,6 +1,5 @@
 import { invokeEdge } from './supabase';
 import type { DailyPlanInterviewResponse } from './edgeTypes';
-import { submitMorningPlanRpc, type MorningPlanSlotInput } from './morningPlanApi';
 
 export interface PlanSlotItem {
   slot: number;
@@ -58,24 +57,4 @@ export async function converseDailyPlan({
   }
 
   return response;
-}
-
-/**
- * Atomically saves the 5 planned priority slots into daily_wins + daily_win_tasks.
- */
-export async function saveInterviewPlan(
-  userId: string,
-  planningDate: string,
-  slots: PlanSlotItem[],
-): Promise<string> {
-  const formattedSlots: MorningPlanSlotInput[] = slots
-    .filter((s) => Boolean(s.title.trim()))
-    .map((s) => ({
-      slot: s.slot,
-      title: s.title.trim(),
-      category: s.category || (s.slot === 1 ? 'cialo' : s.slot === 2 ? 'duch' : s.slot === 3 ? 'konto' : 'general'),
-      todo_id: null,
-    }));
-
-  return await submitMorningPlanRpc(userId, planningDate, formattedSlots, []);
 }

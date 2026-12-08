@@ -8,10 +8,7 @@
 import { normalizeMuscleTag } from './bodyMuscles';
 import { epley } from './workout';
 
-export const FATIGUE_HALF_LIFE_MS = 36 * 60 * 60 * 1000; // 36h half-life zmęczenia
-export const STRENGTH_FULL_MS = 14 * 24 * 60 * 60 * 1000; // 14 dni pełnej retencji siły
-export const STRENGTH_HALF_LIFE_MS = 28 * 24 * 60 * 60 * 1000; // 28 dni rozpadu do podłogi detreningu
-export const STRENGTH_FLOOR = 0.5; // Podłoga 50% siły dla mięśni nietrenowanych/detrenowanych
+export const FATIGUE_HALF_LIFE_MS = 36 * 60 * 60 * 1000; // Podłoga 50% siły dla mięśni nietrenowanych/detrenowanych
 const FATIGUE_REF_VOLUME = 2000; // Referencyjny tonaż sesji dla 1 partii (kg)
 
 export const MUSCLE_GROUPS = [
@@ -198,80 +195,4 @@ export function calculateMuscleFatigue(
   }
 
   return result;
-}
-
-/**
- * Oblicza retencję siły (0.5 do 1.0) dla poszczególnych partii.
- * 1.0 = pełna siła (trening w ciągu ostatnich 14 dni).
- * Poniżej 1.0 = detrening postępujący z half-life = 28 dni do podłogi 0.5.
- */
-export function calculateMuscleStrengthRetention(
-  sessions: WorkoutSessionInput[],
-  nowMs: number = Date.now()
-): Record<string, number> {
-  const latestByMuscle: Record<string, number> = {};
-  for (const mg of MUSCLE_GROUPS) {
-    latestByMuscle[mg] = -Infinity;
-  }
-
-  for (const session of sessions) {
-    const timestamp = parseSessionTimestamp(session.date);
-    if (timestamp > nowMs) continue;
-
-    for (const ex of session.exercises) {
-      const hasCompletedSet = ex.sets.some((s) => !s.isWarmup && s.done !== false);
-      if (!hasCompletedSet) continue;
-
-      for (const raw of ex.muscleTags || []) {
-        const tag = normalizeMuscleTag(raw);
-        if (timestamp > (latestByMuscle[tag] ?? -Infinity)) {
-          latestByMuscle[tag] = timestamp;
-        }
-      }
-    }
-  }
-
-  const result: Record<string, number> = {};
-
-  for (const [muscle, lastTime] of Object.entries(latestByMuscle)) {
-    if (!Number.isFinite(lastTime)) {
-      result[muscle] = STRENGTH_FLOOR;
-      continue;
-    }
-
-    const age = nowMs - lastTime;
-    if (age <= STRENGTH_FULL_MS) {
-      result[muscle] = 1.0;
-    } else {
-      const decayAge = age - STRENGTH_FULL_MS;
-      const decayed = halfLifeDecay(decayAge, STRENGTH_HALF_LIFE_MS);
-      result[muscle] = Math.round(Math.max(STRENGTH_FLOOR, decayed) * 100) / 100;
-    }
-  }
-
-  return result;
-}
-
-/**
- * Zwraca partie mięśniowe w stanie zmęczenia (wartość > 0.5).
- */
-export function getFatiguedMuscles(
-  fatigueMap: Record<string, number>,
-  threshold = 0.5
-): string[] {
-  return Object.entries(fatigueMap)
-    .filter(([, val]) => val > threshold)
-    .map(([m]) => m);
-}
-
-/**
- * Zwraca partie mięśniowe dotknięte detreningiem (retencja siły < 1.0).
- */
-export function getDetrainedMuscles(
-  strengthMap: Record<string, number>,
-  threshold = 1.0
-): string[] {
-  return Object.entries(strengthMap)
-    .filter(([, val]) => val < threshold)
-    .map(([m]) => m);
 }

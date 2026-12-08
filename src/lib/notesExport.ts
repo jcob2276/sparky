@@ -12,17 +12,6 @@ const safeName = (value: string) => (
   value.normalize('NFKD').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) || 'notatka'
 );
 
-export const noteAsText = (note: Note, folderName?: string): string => [
-  note.title || 'Bez tytułu',
-  '',
-  folderName ? `Folder: ${folderName}` : null,
-  note.tags.length ? `Tagi: ${note.tags.join(', ')}` : null,
-  `Utworzono: ${note.created_at}`,
-  `Zmieniono: ${note.updated_at}`,
-  '',
-  getPlainText(note.content),
-].filter(line => line !== null).join('\n');
-
 export const noteAsMarkdown = (note: Note, folderName?: string, drawingPath?: string, paths?: Map<string, { title: string; path: string }>): string => [
   `# ${note.title || 'Bez tytułu'}`,
   '',

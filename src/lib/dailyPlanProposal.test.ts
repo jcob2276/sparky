@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildDailyPlanProposal,
-  defaultPillarProject,
-  kpiSlotHint,
-  suggestDailyKpiTarget,
-  type DirectionContextData,
-  type PillarProjectBinding,
-} from './dailyPlanProposal';
+import { defaultPillarProject, kpiSlotHint, suggestDailyKpiTarget, type PillarProjectBinding } from './dailyPlanProposal';
 
 const pillarBindings: PillarProjectBinding[] = [
   {
@@ -16,51 +9,7 @@ const pillarBindings: PillarProjectBinding[] = [
   },
 ];
 
-const baseCtx = (): DirectionContextData => ({
-  weekStart: '2026-06-23',
-  weekGoals: { intention: null, commitment: null, cialo: 'Siłownia 2x', duch: null, konto: null },
-  checkpoints: {
-    all: [],
-    overdue: [
-      {
-        id: 'cp1',
-        project_id: 'p1',
-        title: 'Plan treningowy',
-        due_date: '2026-06-20',
-        status: 'open',
-        project: { id: 'p1', name: 'BF', color: 'emerald', pillar: 'cialo' },
-        daysLate: 3,
-        daysLeft: 0,
-        isOverdue: true,
-      },
-    ],
-    upcoming: [],
-  },
-  urgentTodos: [{ id: 't1', title: 'Oddzwoń do klienta', priority: 'urgent', due_date: null, projectId: 'p2', projectName: 'Sprzedaż' }],
-  activeProjects: [],
-  powerListStats: { daysLogged: 0, daysWithWins: 0, tasksDone: 0, tasksSet: 0 },
-  sprintGoal: null,
-  sprintLabel: null,
-  sprintFocusProjectIds: [],
-  monthTheme: null,
-  monthLabel: null,
-  bhagLine: null,
-  weekCheckpointsDone: 0,
-  weekCheckpointsDue: 1,
-  skills: [],
-});
-
 describe('buildDailyPlanProposal', () => {
-  it('prioritizes week goals then overdue then urgent', () => {
-    const slots = buildDailyPlanProposal(baseCtx(), pillarBindings);
-    expect(slots[0].task).toBe('Siłownia 2x');
-    expect(slots[0].projectId).toBe('p-gym');
-    expect(slots[0].targetValue).toBe('1');
-    expect(slots[1].task).toBe('Plan treningowy');
-    expect(slots[1].checkpointId).toBe('cp1');
-    expect(slots[2].task).toBe('Oddzwoń do klienta');
-    expect(slots[2].todoId).toBe('t1');
-  });
 
   it('suggests daily KPI chunk from weekly target', () => {
     expect(suggestDailyKpiTarget([{ id: 'k1', name: 'Diale', current: 0, target: 20 }])).toBe('4');

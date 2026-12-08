@@ -95,15 +95,3 @@ export function computeExerciseSuggestion(
   const weight = computeWeightSuggestion(lastSession, exerciseName, muscleTags);
   return weight ? { mode: 'weight', weight } : null;
 }
-
-export function formatSuggestionShort(suggestion: ExerciseSuggestion): string {
-  if (suggestion.mode === 'reps') {
-    const { reps } = suggestion;
-    const arrow = reps.action === 'progress' ? ' ↑' : reps.action === 'regress' ? ' ↓' : '';
-    return `→ ${reps.suggestedReps} powt.${arrow}`;
-  }
-  const w = suggestion.weight;
-  const arrow = w.action === 'progress' ? ' ↑' : w.action === 'regress' ? ' ↓' : '';
-  const belt = suggestion.mode === 'belt' ? ' belt' : '';
-  return `→ ${w.suggestedWeight}kg${belt}${arrow}`;
-}

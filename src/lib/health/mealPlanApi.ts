@@ -2,24 +2,12 @@ import { supabase } from '../supabase';
 import type { Json } from '../database.types';
 import {fetchMealPreferences} from './mealPreferencesApi';
 import {
-  type MealPlanProduct,
   type MealPlanState,
   resizePlannedMeal,
   appendPlannedMeals,
   selectPlannedMeals,
   mealShoppingList,
-  readMealCatalog,
 } from '@vanguard/domain';
-
-export async function fetchMealPlanProducts(userId: string): Promise<MealPlanProduct[]> {
-  const [refRes, libRes] = await Promise.all([
-    supabase.from('food_reference_pl').select('id, name, calories, protein, carbs, fat, fiber').limit(150),
-    supabase.from('food_library').select('id, name, calories, protein, carbs, fat, fiber, source, validation_status').eq('user_id', userId).limit(150),
-  ]);
-
-  for (const result of [refRes,libRes]) if (result.error) throw result.error;
-  return readMealCatalog(refRes.data ?? [],libRes.data ?? []);
-}
 
 async function fetchMealPlanState(userId: string, date: string): Promise<MealPlanState | null> {
   const { data, error } = await supabase

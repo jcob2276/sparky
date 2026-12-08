@@ -35,15 +35,3 @@ export async function saveCloserDayNumbers(
     notes: numbers.note,
   });
 }
-
-/** Context-only upsert: omitted numeric fields are not overwritten on conflict. */
-export async function saveCloserWorkContext(userId: string, date: string, context: import('./closerWorkContext').WorkContext): Promise<CloserDailyLogRow> {
-  const validRating = (value: number | null) => value === null || (Number.isInteger(value) && value >= 1 && value <= 5);
-  if (!validRating(context.work_energy) || !validRating(context.work_pressure)) throw new Error('Ocena musi mieścić się w skali 1–5.');
-  if (context.notes.length > 10000) throw new Error('Notatka jest za długa.');
-  const { data, error } = await supabase.from('closer_daily_logs').upsert({
-    user_id: userId, date, ...context, updated_at: new Date().toISOString(),
-  }, { onConflict: 'user_id,date' }).select().single();
-  if (error) throw error;
-  return data;
-}

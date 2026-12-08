@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeFireMetrics, computeFinancialScore } from '@vanguard/domain';
+import { computeFireMetrics } from '@vanguard/domain';
 
 describe('fireCalculator', () => {
   it('computes FIRE number at 4% SWR', () => {
@@ -14,16 +14,5 @@ describe('fireCalculator', () => {
     expect(r.fireNumber).toBe(6000 * 12 / 0.04);
     expect(r.monthlySavings).toBe(9000);
     expect(r.savingsRatePct).toBeCloseTo(60, 0);
-  });
-
-  it('computes financial score', () => {
-    const score = computeFinancialScore({
-      runwayMonths: 6,
-      emergencyTargetMonths: 6,
-      savingsRatePct: 30,
-      fireProgressPct: 50,
-      monthlyCashFlow: 1000,
-    });
-    expect(score).toBeGreaterThan(50);
   });
 });

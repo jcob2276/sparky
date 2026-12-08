@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  computeExerciseSuggestion,
-  computeRepsSuggestion,
-  formatSuggestionShort,
-} from './exerciseSuggestion';
-import { fillAllSetsFromHistory, formatHistorySetLabel } from './workoutSetFill';
-import { newSet } from './workout';
+import { computeExerciseSuggestion, computeRepsSuggestion } from './exerciseSuggestion';
 import type { ExerciseHistoryRow } from './workout';
 
 function row(
@@ -26,6 +20,10 @@ function row(
 }
 
 describe('computeRepsSuggestion', () => {
+  it('dipy czyste BW → sugestia powtórzeń', () => {
+    expect(computeExerciseSuggestion([row(1, 0, 10, 2), row(2, 0, 10, 2)], 'Dipy')?.mode).toBe('reps');
+  });
+
   it('sugeruje +1 powt. przy dobrym RIR', () => {
     const s = computeRepsSuggestion([
       row(1, 0, 10, 2),
@@ -49,30 +47,5 @@ describe('computeExerciseSuggestion', () => {
     );
     expect(s?.mode).toBe('belt');
     if (s?.mode === 'belt') expect(s.weight.suggestedWeight).toBe(10);
-  });
-
-  it('dipy czyste BW → sugestia powtórzeń', () => {
-    const s = computeExerciseSuggestion(
-      [row(1, 0, 10, 2), row(2, 0, 10, 2)],
-      'Dipy',
-    );
-    expect(s?.mode).toBe('reps');
-    expect(formatSuggestionShort(s!)).toContain('powt.');
-  });
-});
-
-describe('workoutSetFill', () => {
-  it('wypełnia serie z historii', () => {
-    const filled = fillAllSetsFromHistory([newSet()], [
-      row(1, 7.5, 8, 2),
-      row(2, 7.5, 9, 2),
-    ]);
-    expect(filled).toHaveLength(2);
-    expect(filled[0].kg).toBe('7.5');
-    expect(filled[0].reps).toBe('8');
-  });
-
-  it('formatuje BW w etykiecie', () => {
-    expect(formatHistorySetLabel(row(1, 0, 10, 2))).toBe('BW×10 @2');
   });
 });

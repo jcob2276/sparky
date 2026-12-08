@@ -1,16 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  halfLifeDecay,
-  calculateSetTonnage,
-  calculateMuscleFatigue,
-  calculateMuscleStrengthRetention,
-  getFatiguedMuscles,
-  getDetrainedMuscles,
-  FATIGUE_HALF_LIFE_MS,
-  STRENGTH_FULL_MS,
-  STRENGTH_HALF_LIFE_MS,
-  STRENGTH_FLOOR,
-} from './muscleRecovery';
+import { halfLifeDecay, calculateSetTonnage, calculateMuscleFatigue, FATIGUE_HALF_LIFE_MS } from './muscleRecovery';
 
 describe('muscleRecovery', () => {
   describe('halfLifeDecay', () => {
@@ -86,60 +75,6 @@ describe('muscleRecovery', () => {
       // After 36 hours (one half-life), fatigue should decay significantly
       const later = calculateMuscleFatigue(sessions, baseTime + FATIGUE_HALF_LIFE_MS);
       expect(later['klatka']).toBeLessThan(immediate['klatka']);
-    });
-  });
-
-  describe('calculateMuscleStrengthRetention and detraining', () => {
-    const baseTime = 1700000000000;
-
-    it('returns 1.0 within the 14-day retention window', () => {
-      const sessions = [
-        {
-          date: baseTime,
-          exercises: [
-            {
-              name: 'Przysiad',
-              muscleTags: ['czworogłowe'],
-              sets: [{ weightKg: 100, reps: 5 }],
-            },
-          ],
-        },
-      ];
-
-      // Day 10 after workout (inside 14-day window)
-      const day10 = baseTime + 10 * 24 * 3600 * 1000;
-      const strengthDay10 = calculateMuscleStrengthRetention(sessions, day10);
-      expect(strengthDay10['czworogłowe']).toBe(1.0);
-      expect(strengthDay10['klatka']).toBe(STRENGTH_FLOOR); // Never trained starts at 0.5
-    });
-
-    it('decays strength after 14 days toward floor', () => {
-      const sessions = [
-        {
-          date: baseTime,
-          exercises: [
-            {
-              name: 'Przysiad',
-              muscleTags: ['czworogłowe'],
-              sets: [{ weightKg: 100, reps: 5 }],
-            },
-          ],
-        },
-      ];
-
-      // Day 14 + 28 days = day 42 -> 1 half life past full retention window -> strength ≈ 0.5
-      const day42 = baseTime + STRENGTH_FULL_MS + STRENGTH_HALF_LIFE_MS;
-      const strengthDay42 = calculateMuscleStrengthRetention(sessions, day42);
-      expect(strengthDay42['czworogłowe']).toBeCloseTo(0.5, 1);
-
-      const detrained = getDetrainedMuscles(strengthDay42);
-      expect(detrained).toContain('czworogłowe');
-    });
-
-    it('identifies fatigued muscles correctly', () => {
-      const fatigueMap = { klatka: 0.72, plecy: 0.15, nogi: 0.55 };
-      const fatigued = getFatiguedMuscles(fatigueMap, 0.5);
-      expect(fatigued).toEqual(['klatka', 'nogi']);
     });
   });
 });

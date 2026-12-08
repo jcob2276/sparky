@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  formatSprintWeekBridge,
   isSprintClosingWeek,
   resolveWeekGoals,
-  strategicGapsFromSpine,
   weekGoalsAreEmpty,
   weekGoalsFromReview,
 } from './goalSpine.queries';
@@ -129,58 +127,8 @@ describe('goalSpine week goals', () => {
     expect(result.source).toBe('empty');
   });
 
-  it('strategic gaps from spine projects and declarations', () => {
-    const spine: GoalSpine = {
-      weekStart: '2026-06-23',
-      sprint: { weekInSprint: 3, isClosingWeek: false } as GoalSpine['sprint'],
-      week: { intention: null, commitment: null, cialo: null, duch: null, konto: null, weekStart: '2026-06-23', source: 'empty', fallbackWeekStart: null },
-      sprintReview: null,
-      month: { activeTheme: null, activeMonthLabel: null },
-      longTerm: {
-        declarations: {
-          goal_cialo: 'BHAG ciało', goal_duch: null, goal_konto: null,
-          date_cialo: null, date_duch: null, date_konto: null,
-          anti_goal_cialo: null, anti_goal_duch: null, anti_goal_konto: null,
-          bhag_pillar: null,
-        },
-        projects: [
-          {
-            id: 'duch',
-            goalKey: 'goal_duch',
-            dateKey: 'date_duch',
-            label: 'Duch',
-            title: 'Projekt bez KPI',
-            icon: {} as never,
-            card: '',
-            text: '',
-            badge: '',
-            source: 'project',
-            projectId: 'p1',
-            kpis: [],
-            days: null,
-          },
-        ],
-      },
-    };
-    const gaps = strategicGapsFromSpine(
-      spine,
-      [{ id: 'd1', title: 'Sen marzeń' }],
-      new Set(),
-    );
-    expect(gaps.projects_without_kpi).toEqual(['Projekt bez KPI']);
-    expect(gaps.pillars_with_declaration_no_active_project).toEqual(['cialo']);
-    expect(gaps.dreams_without_active_project).toEqual(['Sen marzeń']);
-  });
-
   it('detects sprint closing week', () => {
     expect(isSprintClosingWeek({ weekInSprint: 12 })).toBe(true);
     expect(isSprintClosingWeek({ weekInSprint: 11 })).toBe(false);
-  });
-
-  it('formats sprint-week bridge line', () => {
-    expect(formatSprintWeekBridge('Zbudować pipeline', '3 rozmowy sprzedażowe')).toBe(
-      'Sprint: Zbudować pipeline — ten tydzień jeden krok: 3 rozmowy sprzedażowe',
-    );
-    expect(formatSprintWeekBridge(null, 'krok')).toBeNull();
   });
 });

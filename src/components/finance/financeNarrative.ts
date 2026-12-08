@@ -7,11 +7,6 @@ export function formatMonthLabel(monthKey: string): string {
   return new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
 }
 
-export function buildTodayHeadline(metrics: FinanceMetrics): string {
-  if (!metrics.hasBudget) return '—';
-  return formatPln(metrics.safeToSpend.safeToday);
-}
-
 export function buildTodayContext(metrics: FinanceMetrics): string {
   if (!metrics.hasBudget) return 'Wpisz plan wydatków w Przepływach, żeby obliczyć kwotę do wydania.';
   const { safeToSpend, runway, incomeBreakdown, effectiveExpenses } = metrics;

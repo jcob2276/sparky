@@ -67,13 +67,6 @@ export type MonthlySpineSlice = {
 
 
 
-export type StrategicGaps = {
-  projects_without_kpi: string[];
-  pillars_with_declaration_no_active_project: Array<'cialo' | 'duch' | 'konto'>;
-  dreams_without_active_project: string[];
-};
-
-
 export type ProjectRow = Pick<
   Tables<'projects'>,
   'id' | 'name' | 'goal' | 'deadline' | 'color' | 'dream_id' | 'status'

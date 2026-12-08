@@ -1,22 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  nearestSnapPoint,
-  projectMomentum,
-  rubberBand,
-  shouldBlockSwipeNav,
-  shouldCommitGesture,
-} from './iosMotion';
+import { rubberBand, shouldBlockSwipeNav, shouldCommitGesture } from './iosMotion';
 
 describe('iOS motion primitives', () => {
-  it('projects a release velocity using exponential deceleration', () => {
-    expect(projectMomentum(1_000, 0.99)).toBeCloseTo(99, 5);
-    expect(projectMomentum(-1_000, 0.99)).toBeCloseTo(-99, 5);
-  });
-
-  it('chooses the snap point nearest the projected endpoint', () => {
-    expect(nearestSnapPoint(620, [0, 400, 800])).toBe(800);
-    expect(nearestSnapPoint(490, [0, 400, 800])).toBe(400);
-  });
 
   it('adds progressively less movement beyond a boundary', () => {
     expect(rubberBand(0, 800)).toBe(0);

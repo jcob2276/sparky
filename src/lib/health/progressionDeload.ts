@@ -6,7 +6,7 @@
 import { epley } from './workout';
 
 const DELOAD_FACTOR_DEFAULT = 0.9;
-export const DEFAULT_INCREMENT_KG = 2.5;
+const DEFAULT_INCREMENT_KG = 2.5;
 
 export interface PastSessionResult {
   weight: number;

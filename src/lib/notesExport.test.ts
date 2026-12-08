@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { describe, expect, it, vi } from 'vitest';
 import type { Note } from './notesApi';
-import { buildNotesArchive, exportSingleNotePdf, noteAsMarkdown, noteAsText } from './notesExport';
+import { buildNotesArchive, exportSingleNotePdf, noteAsMarkdown } from './notesExport';
 
 vi.mock('./noteAttachmentsApi', () => ({
   listUserNoteAttachments: vi.fn().mockResolvedValue([]),
@@ -32,10 +32,6 @@ const note: Note = {
 };
 
 describe('notes export', () => {
-  it('creates readable text without HTML markup', () => {
-    expect(noteAsText(note)).toContain('Lot do Gdańska');
-    expect(noteAsText(note)).not.toContain('<p>');
-  });
 
   it('creates a ZIP with a manifest and note text', async () => {
     const blob = await buildNotesArchive('user-1', [note], []);

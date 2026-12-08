@@ -29,8 +29,3 @@ export function resolveFixedMacros(profile: FixedMacrosInput | null | undefined)
   const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
   return carbs >= 0 ? { kcal, protein, fat, carbs } : null;
 }
-
-/** Cel tygodniowy to siedem dziennych. */
-export function weeklyFixedMacros(macros: FixedMacros): FixedMacros {
-  return { kcal: macros.kcal * 7, protein: macros.protein * 7, fat: macros.fat * 7, carbs: macros.carbs * 7 };
-}

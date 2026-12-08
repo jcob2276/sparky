@@ -109,19 +109,3 @@ export async function searchOpenGymCatalog(query: string, limit = 10): Promise<O
   const catalog = await loadOpenGymCatalog();
   return rankCatalogHits(catalog, query, limit);
 }
-
-/**
- * Pobiera ćwiczenie po ID.
- */
-export async function findExerciseById(id: string): Promise<OpenGymExercise | undefined> {
-  const catalog = await loadOpenGymCatalog();
-  return catalog.find((e) => e.id === id);
-}
-
-/**
- * Łączna liczba ćwiczeń w bazie.
- */
-export async function getCatalogTotalCount(): Promise<number> {
-  const catalog = await loadOpenGymCatalog();
-  return catalog.length;
-}

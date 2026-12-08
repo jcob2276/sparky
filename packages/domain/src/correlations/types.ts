@@ -86,63 +86,12 @@ export const CATEGORY_LABELS: Record<CorrelationCategory, string> = {
   otoczenie: 'Otoczenie & pogoda',
 };
 
-export const METHOD_LABELS: Record<CorrelationMethod, string> = {
-  pearson: 'Pearson (liniowa)',
-  spearman: 'Spearman (monotoniczna)',
-};
-
-export const CONFIDENCE_LABELS: Record<ConfidenceTier, string> = {
-  calibrating: 'Kalibracja',
-  building: 'Budowanie',
-  solid: 'Solid',
-};
-
 export function rColor(r: number): string {
   const a = Math.abs(r);
   if (a >= 0.5) return r > 0 ? '#059669' : '#e11d48';
   if (a >= 0.3) return r > 0 ? '#10b981' : '#f43f5e';
   if (a >= 0.1) return '#6366f1';
   return '#9ca3af';
-}
-
-export function formatLag(lag: number): string {
-  if (lag === 0) return 'tego samego dnia';
-  if (lag === 1) return 'następnego dnia';
-  return `+${lag} dni`;
-}
-
-export function isInterestingCorrelationClient(item: CorrelationResult): boolean {
-  if (!item.has_enough_data || item.n < 5) return false;
-  if (item.significant && item.n >= 8) return true;
-  if (item.r_abs >= 0.28 && item.n >= 8) return true;
-  if (item.r_abs >= 0.38 && item.n >= 6 && item.p < 0.08) return true;
-  return item.r_abs >= 0.22 && item.n >= 12;
-}
-
-const BEHAVIOR_LABELS: Record<string, string> = {
-  alcohol: 'Alkohol',
-  alkohol: 'Alkohol',
-  alcohol_units: 'Alkohol',
-  travel: 'Podróż',
-  podroz: 'Podróż',
-  stress: 'Stres',
-  stres: 'Stres',
-  illness: 'Choroba',
-  choroba: 'Choroba',
-  caffeine: 'Kofeina',
-  kofeina: 'Kofeina',
-};
-
-export function behaviorLabel(key: string): string {
-  const lower = key.toLowerCase();
-  if (BEHAVIOR_LABELS[lower]) return BEHAVIOR_LABELS[lower];
-  return key.replace(/_/g, ' ');
-}
-
-const SLEEP_STAGE_OUTCOMES = ['deep_sleep_h', 'rem_sleep_h'] as const;
-
-export function isSleepStageDriver(item: CorrelationResult): boolean {
-  return (SLEEP_STAGE_OUTCOMES as readonly string[]).includes(item.y_metric);
 }
 
 // ── Backend calculation engine logic ──

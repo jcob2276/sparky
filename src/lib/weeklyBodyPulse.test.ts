@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  avgClockLabel,
-  bodyPulseHeadline,
-  buildWeeklyBodyPulse,
-  EMPTY_WEEKLY_BODY_PULSE,
-  formatDurationHours,
-  formatSleepDayLabel,
-} from './weeklyBodyPulse';
+import { avgClockLabel, buildWeeklyBodyPulse, formatDurationHours, formatSleepDayLabel } from './weeklyBodyPulse';
 
 describe('buildWeeklyBodyPulse', () => {
   it('excludes dates outside the seven-day window from activity and sleep totals', () => {
@@ -161,22 +154,6 @@ describe('buildWeeklyBodyPulse date bounds', () => {
     expect(data.runCount).toBe(1);
     expect(data.runKm).toBe(5);
     expect(data.sleepAvgHours).toBe(8);
-  });
-});
-
-describe('bodyPulseHeadline', () => {
-  it('flags low sleep before activity praise', () => {
-    expect(bodyPulseHeadline({
-      ...EMPTY_WEEKLY_BODY_PULSE,
-      gymCount: 4,
-      runCount: 2,
-      runKm: 20,
-      saunaCount: 1,
-      saunaMinutes: 15,
-      sleepAvgHours: 6.0,
-      sleepAvgScore: 60,
-      averageRecovery: 70,
-    })).toBe('Sen ciągnie w dół ostatnie 7 dni');
   });
 });
 

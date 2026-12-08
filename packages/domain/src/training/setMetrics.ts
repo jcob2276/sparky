@@ -23,21 +23,3 @@ export function rirAdjustedE1rm(
   const bonus = rir != null && !Number.isNaN(rir) ? Math.max(0, rir) : 0;
   return epley1rm(weight, reps + bonus);
 }
-
-/** Load × reps × RIR effectiveness. BW (weight=0) → reps × effectiveness. */
-export function effectiveVolume(
-  weight: number,
-  reps: number,
-  rir?: number | null,
-): number {
-  if (!reps || reps <= 0) return 0;
-  const factor = rirEffectiveness(rir);
-  if (!weight || weight <= 0) return reps * factor;
-  return weight * reps * factor;
-}
-
-/** Hard set = at or within ~2 reps of failure (or RIR unknown). */
-export function isHardSet(rir: number | null | undefined, threshold = 2): boolean {
-  if (rir == null || Number.isNaN(rir)) return true;
-  return rir <= threshold;
-}

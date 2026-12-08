@@ -121,16 +121,6 @@ export function formatWarsawDate(date: Date | string | number): string {
   }
 }
 
-export function getPastWeekStarts(current: string, n: number): string[] {
-  const result: string[] = [];
-  const d = new Date(current + 'T12:00:00Z');
-  for (let i = 0; i < n; i++) {
-    result.unshift(formatWarsawDate(d));
-    d.setUTCDate(d.getUTCDate() - 7);
-  }
-  return result;
-}
-
 // ── Backend (time.ts) equivalents ──
 
 export function getWarsawDateString(now: Date = new Date()): string {

@@ -30,12 +30,6 @@ export const TODO_TODAY_ALIASES = ['dziś', 'dzisiaj', 'dzis'] as const;
 export const TODO_TOMORROW_ALIASES = ['jutro'] as const;
 export const TODO_DAY_AFTER_ALIASES = ['pojutrze'] as const;
 
-/** Flat map: lowercase alias → weekday index (0=Sun). */
-export function weekdayIndexFromAlias(alias: string): number {
-  const needle = alias.toLocaleLowerCase('pl-PL');
-  return TODO_WEEKDAY_ALIASES.findIndex((group) => group.includes(needle));
-}
-
 export function resolvePriorityAlias(raw: string): { value: TodoPriority; label: string } | null {
   const key = raw.toLocaleLowerCase('pl-PL');
   return TODO_PRIORITY_ALIASES[key] ?? null;
