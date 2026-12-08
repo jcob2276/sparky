@@ -1,6 +1,7 @@
 import { safeSendTelegram } from "../_utils/helpers.ts";
 import { answerCallbackQuery, editMessageText } from "../../_shared/telegram.ts";
 import { getWarsawDateString } from "../../_shared/time.ts";
+import { inboxStepId } from "../../_shared/infra/telegram/inboxRun.ts";
 
 type SupplementItem = {
   id: string;
@@ -117,14 +118,15 @@ export async function handleSupplementCallback(
     }
 
     const today = getWarsawDateString();
-    const rows = itemsToLog.map((s: SupplementItem) => ({
+    const rows = await Promise.all(itemsToLog.map(async (s: SupplementItem) => ({
+      id: await inboxStepId(`supplement:${s.id}`),
       user_id: vanguardUserId,
       supplement_id: s.id,
       quantity: state[s.slug] || 1,
       date: today,
-    }));
+    })));
 
-    const { error: insertErr } = await supabase.from('supplement_logs').insert(rows);
+    const { error: insertErr } = await supabase.from('supplement_logs').upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
     if (insertErr) {
       console.error('[supplements] batch insert failed:', insertErr.message);
       await answerCallbackQuery(telegramToken, callbackId, { text: '❌ Błąd zapisu' });
@@ -265,12 +267,13 @@ async function handleLegacyCallback(
     }
 
     const today = getWarsawDateString();
-    await supabase.from('supplement_logs').insert({
+    await supabase.from('supplement_logs').upsert({
+      id: await inboxStepId(`supplement:${supl.id}`),
       user_id: vanguardUserId,
       supplement_id: supl.id,
       quantity: 1,
       date: today,
-    });
+    }, { onConflict: 'id', ignoreDuplicates: true });
     await answerCallbackQuery(telegramToken, callbackId, { text: 'Zalogowano!' });
     await editMessageText(
       telegramToken,

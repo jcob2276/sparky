@@ -9,7 +9,7 @@ try {
   Object.defineProperty(Deno, 'serve', serveDescriptor);
 }
 
-async function requestWebhook(kind: 'message' | 'callback_query', failure: boolean, secret = 'test-secret') {
+async function requestWebhook(kind: 'message' | 'callback_query', failure: boolean | 'duplicate', secret = 'test-secret') {
   const settings = {
     SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'test-service-key', SB_SECRET_KEY: '',
     VANGUARD_USER_ID: '11111111-1111-4111-8111-111111111111', TELEGRAM_CHAT_ID: '123', TELEGRAM_WEBHOOK_SECRET: 'test-secret',
@@ -27,6 +27,7 @@ async function requestWebhook(kind: 'message' | 'callback_query', failure: boole
     assertEquals(url.hostname, 'example.supabase.co');
     if (url.pathname === '/rest/v1/vanguard_telegram_inbox') {
       writes.push(await req.json());
+      if (failure === 'duplicate') return Response.json({ code: '23505', message: 'duplicate key' }, { status: 409 });
       if (failure) return Response.json({ message: 'inbox unavailable' }, { status: 503 });
     }
     return new Response(null, { status: 201 });
@@ -54,6 +55,10 @@ for (const kind of ['message', 'callback_query'] as const) {
     const response = await requestWebhook(kind, false);
     assertEquals(response.status, 200);
     assertEquals(await response.text(), 'OK');
+  });
+  Deno.test(`webhook acknowledges a repeated ${kind} already in the inbox`, async () => {
+    const response = await requestWebhook(kind, 'duplicate');
+    assertEquals(response.status, 200);
   });
   Deno.test(`webhook leaves ${kind} retryable when its inbox write fails`, async () => {
     const response = await requestWebhook(kind, true);

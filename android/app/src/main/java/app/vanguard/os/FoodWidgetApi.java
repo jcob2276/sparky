@@ -52,6 +52,7 @@ final class FoodWidgetApi {
             InputStream stream = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
             String text = stream == null ? "{}" : readAll(stream);
             JSONObject json = text.isEmpty() ? new JSONObject() : new JSONObject(text);
+            if (status == 401) FoodWidgetStore.forgetCredentials(context);
             if (status >= 400) {
                 throw new ApiException(status, json.optString("error", "Błąd połączenia (" + status + ")"));
             }

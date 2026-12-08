@@ -13,7 +13,6 @@ export const OracleResponseSchema = z.object({
   intent_confirmed: z.string().optional(),
   claims: z.array(z.any()).optional(),
   clarification_request: z.any().optional(),
-  schedule_mutation: z.any().optional(),
   insight_cards_mutation: z.any().optional(),
   mint_fact_id: z.boolean().optional()
 }).catchall(z.any());

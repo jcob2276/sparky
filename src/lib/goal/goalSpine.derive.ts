@@ -1,14 +1,11 @@
-import { getTodayWarsaw } from '../date';
+import { getTodayWarsaw, shiftDateStr } from '../date';
 import { getWeekStartWarsaw, shiftWeekStart } from '../growth/growth';
-import { primaryBhagLine } from './longTermBridge';
-import { calendarMonthStart, monthLabel } from '../growth/monthReview';
 import type { WeekDirectionGoals } from '../growth/growthWeek';
 import type {
   WeekReviewRow,
   ResolvedWeekGoals,
   SprintContext,
   GoalSpine,
-  GoalSpineAiSnapshot,
   StrategicGaps,
 } from './goalSpine.types';
 
@@ -40,6 +37,20 @@ export function weekGoalsAreEmpty(goals: WeekDirectionGoals): boolean {
     goals.duch?.trim() ||
     goals.konto?.trim()
   );
+}
+
+/**
+ * Klucze `weekly_reviews.week_start` dla tygodnia od poniedziałku. Przegląd (reviewCycle) od listopada 2026
+ * zapisuje tygodnie od niedzieli, starsze wiersze mają poniedziałek: niedziela poprzedzająca jest pierwsza.
+ */
+export function weekReviewKeys(mondayWeekStart: string): [string, string] {
+  return [shiftDateStr(mondayWeekStart, -1), mondayWeekStart];
+}
+
+/** Wiersz tygodnia z celami według kolejności kluczy; bez celów pierwszy istniejący. */
+export function pickWeekReviewRow<T extends WeekReviewRow>(rows: readonly T[], keys: readonly string[]): T | null {
+  const ordered = keys.map((key) => rows.find((row) => row.week_start === key)).filter((row): row is T => !!row);
+  return ordered.find((row) => !weekGoalsAreEmpty(weekGoalsFromReview(row))) ?? ordered[0] ?? null;
 }
 
 export function resolveWeekGoals(
@@ -83,58 +94,6 @@ export function previousWeekStart(fromWeekStart?: string): string {
 
 export function isSprintClosingWeek(sprint: Pick<SprintContext, 'weekInSprint'>): boolean {
   return sprint.weekInSprint === 12;
-}
-
-function _goalSpineAiSnapshot(spine: GoalSpine): GoalSpineAiSnapshot {
-  return {
-    week_start: spine.weekStart,
-    week_goals: {
-      intention: spine.week.intention,
-      commitment: spine.week.commitment,
-      cialo: spine.week.cialo,
-      duch: spine.week.duch,
-      konto: spine.week.konto,
-    },
-    week_source: spine.week.source,
-    fallback_week_start: spine.week.fallbackWeekStart,
-    sprint: {
-      label: spine.sprint.label,
-      goal: spine.sprint.goalText,
-      number: spine.sprint.sprintNumber,
-      personal_year: spine.sprint.personalYear,
-      week_in_sprint: spine.sprint.weekInSprint,
-      pct: spine.sprint.pct,
-      is_closing_week: spine.sprint.isClosingWeek,
-      review_completed: Boolean(spine.sprintReview?.completed_at),
-      focus_project_ids: spine.sprint.focusProjectIds,
-    },
-    sprint_review: spine.sprintReview
-      ? {
-          reflection: spine.sprintReview.reflection,
-          completed: Boolean(spine.sprintReview.completed_at),
-        }
-      : null,
-    long_term: {
-      declarations: spine.longTerm.declarations,
-      projects: spine.longTerm.projects.map((p) => ({
-        title: p.title,
-        pillar: p.id,
-        project_id: p.projectId ?? null,
-        kpis: (p.kpis ?? []).map((k) => ({
-          name: k.name,
-          current: k.current,
-          target: k.target,
-          unit: k.unit ?? null,
-        })),
-      })),
-    },
-    month: {
-      label: spine.month.activeMonthLabel ?? monthLabel(calendarMonthStart()),
-      theme: spine.month.activeTheme,
-      review_due: spine.month.due,
-    },
-    long_term_bhag: primaryBhagLine(spine.longTerm),
-  };
 }
 
 export function strategicGapsFromSpine(

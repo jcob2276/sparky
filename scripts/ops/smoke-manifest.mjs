@@ -44,7 +44,6 @@ export const NO_VERIFY_JWT_FUNCTIONS = [
   "parse-food-nl",
   "parse-workout-nl",
   "parse-todo-braindump",
-  "vanguard-kpi-suggest",
   "vanguard-mcp-server",
   "week-insight",
   "telegram-day-summary",
@@ -89,7 +88,6 @@ export const SMOKE_TARGETS = [
   { name: "parse-food-nl", post: "skip", sideEffects: "Natural language food parser — OPTIONS only" },
   { name: "parse-todo-braindump", post: "skip", sideEffects: "Todo brain dump parser — OPTIONS only" },
   { name: "parse-workout-nl", post: "skip", sideEffects: "Natural language workout parser — OPTIONS only" },
-  { name: "vanguard-kpi-suggest", post: "skip", sideEffects: "AI KPI suggestions — OPTIONS only" },
   { name: "vanguard-mcp-server", post: "skip", sideEffects: "MCP server — OPTIONS only" },
 ];
 

@@ -259,7 +259,7 @@ def h_transcribe_telegram_voice(payload):
     1. Pobiera rekord z vanguard_telegram_inbox.
     2. Pobiera plik audio z Telegram Bot API.
     3. Transkrybuje przez Gemini Audio API (lub Groq Whisper fallback).
-    4. Aktualizuje treść w vanguard_telegram_inbox.
+    4. Aktualizuje treść w vanguard_telegram_inbox (ponowienie z gotową transkrypcją pomija kroki 2-3).
     5. Wywołuje vanguard-telegram-worker, aby dokończyć logikę biznesową (zapis do bazy, Wyrocznia).
     """
     inbox_id = str(payload.get("inbox_id", ""))
@@ -267,26 +267,44 @@ def h_transcribe_telegram_voice(payload):
         raise ValueError(f"niepoprawny inbox_id: {inbox_id}")
 
     with psycopg.connect(DSN, autocommit=True, row_factory=dict_row) as conn:
-        # Atomowe przejecie rekordu: worker_type='vps' (watchdog liczy wtedy 300 s), pomija ukonczone.
         row = conn.execute(
-            "UPDATE vanguard_telegram_inbox SET status = 'processing', worker_type = 'vps', updated_at = now() "
-            "WHERE id = %s AND status <> 'completed' RETURNING id, payload",
-            (inbox_id,)
+            "SELECT payload, lease_token FROM public.claim_telegram_inbox(%s::uuid)", (inbox_id,)
         ).fetchone()
-        if not row:
-            log.info("inbox_id=%s nie istnieje albo jest ukończony, pomijam", inbox_id)
-            return {"status": "skipped"}
+    if not row:
+        log.info("inbox_id=%s nie istnieje, jest w toku albo zakończony, pomijam", inbox_id)
+        return {"status": "skipped"}
 
+    inbox_payload, lease_token = row["payload"] or {}, str(row["lease_token"])
+    try:
+        msg = inbox_payload.get("message") or {}
+        transcription = msg.get("text") or transcribe_voice_message(inbox_id, msg)
+        if not msg.get("text"):
+            msg["text"] = transcription
+            with psycopg.connect(DSN, autocommit=True, row_factory=dict_row) as conn:
+                conn.execute(
+                    "UPDATE vanguard_telegram_inbox SET payload = %s, updated_at = now() WHERE id = %s",
+                    (json.dumps(inbox_payload), inbox_id)
+                )
+        hand_off_to_edge(inbox_id, inbox_payload, lease_token)
+    except Exception as e:
+        # Po udanym przekazaniu token należy już do Edge, więc fail nic nie zmieni.
+        with psycopg.connect(DSN, autocommit=True, row_factory=dict_row) as conn:
+            conn.execute(
+                "SELECT public.fail_telegram_inbox(%s::uuid, %s::uuid, %s)", (inbox_id, lease_token, str(e))
+            )
+        raise
+    return {"status": "ok", "transcription": transcription[:100], "len": len(transcription)}
+
+
+def transcribe_voice_message(inbox_id, msg):
+    """Pobiera audio z Telegrama i zwraca transkrypcję (Gemini, zapasowo Groq)."""
     gemini_key, tg_token, groq_key = GEMINI_API_KEY, TELEGRAM_BOT_TOKEN, GROQ_API_KEY
     if not tg_token:
         raise RuntimeError("Brak TELEGRAM_BOT_TOKEN w /etc/sparky-worker.env")
 
-    inbox_payload = row["payload"] or {}
-    msg = inbox_payload.get("message") or {}
     voice = msg.get("voice") or msg.get("audio") or {}
     file_id = voice.get("file_id")
     chat_id = msg.get("chat", {}).get("id")
-    message_id = msg.get("message_id")
 
     if not file_id:
         raise ValueError("Brak file_id w wiadomości głosowej")
@@ -349,30 +367,18 @@ def h_transcribe_telegram_voice(payload):
             err_msg += f" | Groq: {e}"
 
     if not transcription:
-        with psycopg.connect(DSN, autocommit=True, row_factory=dict_row) as conn:
-            conn.execute(
-                "UPDATE vanguard_telegram_inbox SET status = 'failed', error_log = %s, updated_at = now() WHERE id = %s",
-                (f"Transcription failure: {err_msg}", inbox_id)
-            )
         raise RuntimeError(f"Błąd transkrypcji audio: {err_msg}")
+    return transcription
 
-    # 4. Save transcribed text into payload
-    inbox_payload["message"]["text"] = transcription
-    with psycopg.connect(DSN, autocommit=True, row_factory=dict_row) as conn:
-        conn.execute(
-            "UPDATE vanguard_telegram_inbox SET payload = %s, updated_at = now() WHERE id = %s",
-            (json.dumps(inbox_payload), inbox_id)
-        )
-        updated_row = conn.execute(
-            "SELECT * FROM vanguard_telegram_inbox WHERE id = %s",
-            (inbox_id,)
-        ).fetchone()
 
-    # 5. Hand off to vanguard-telegram-worker to process downstream logic (Oracle, stream, notes)
+def hand_off_to_edge(inbox_id, inbox_payload, lease_token):
+    """Przekazuje rekord razem z lease do vanguard-telegram-worker (Oracle, stream, notatki)."""
     log.info("Przekazywanie do vanguard-telegram-worker (inbox_id=%s)...", inbox_id)
     worker_url = f"{SUPABASE_URL}/functions/v1/vanguard-telegram-worker"
-    worker_body = json.dumps({"record": dict(updated_row)}, default=str).encode("utf-8")
-    
+    worker_body = json.dumps({
+        "record": {"id": inbox_id, "payload": inbox_payload}, "lease_token": lease_token,
+    }).encode("utf-8")
+
     # Uwierzytelnienie wylacznie waskim sekretem (bez klucza serwisowego).
     if len(ARCHIVE_SECRET) < 32:
         raise RuntimeError("brak ARCHIVE_SECRET w /etc/sparky-worker.env")
@@ -390,8 +396,6 @@ def h_transcribe_telegram_voice(payload):
     with urllib.request.urlopen(req, timeout=120) as resp:
         resp_data = resp.read().decode("utf-8", errors="replace")
         log.info("vanguard-telegram-worker odpowiedział: %s", resp_data[:200])
-
-    return {"status": "ok", "transcription": transcription[:100], "len": len(transcription)}
 
 
 def process(conn, msg):

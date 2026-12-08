@@ -8,7 +8,6 @@
  *   3. oura_daily_summary    → recent data (last 3 days)
  *   4. vanguard-nightly      → reachable (OPTIONS — full pipeline has LLM/Telegram side-effects, no POST here)
  *   5. vanguard_daily_aggregates → DB row exists (populated by the 20:00 UTC vanguard-nightly cron)
- *   6. planning_summary      → DB row exists (last 7 days)
  *   7. daily_reconciliations → DB row exists (last 7 days)
  *   8. vanguard-telegram      → reachable (OPTIONS, no POST side-effect)
  *
@@ -207,21 +206,6 @@ await step('vanguard_daily_aggregates row in DB (last 7 days)', async () => {
   if (error) throw new Error(error.message)
   if (!data) throw new Error('No aggregate row in 7 days — check vanguard-nightly cron logs (runs 20:00 UTC)')
   return `date=${data.date} sleep=${data.sleep_hours}h hrv=${data.hrv_avg}ms readiness=${data.readiness_score}`
-}, { optional: true })
-
-// 6. planning_summary freshness (optional — table may not be in PostgREST schema cache)
-await step('planning_summary — row exists (last 7 days)', async () => {
-  const { data, error } = await db
-    .from('planning_summary')
-    .select('date, status, summary')
-    .eq('user_id', USER_ID)
-    .gte('date', ago(7))
-    .order('date', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  if (error) throw new Error(error.message)
-  if (!data) throw new Error('No planning_summary in last 7 days — run daily reconciliation')
-  return `date=${data.date} status=${data.status}`
 }, { optional: true })
 
 // 7. daily_reconciliations freshness

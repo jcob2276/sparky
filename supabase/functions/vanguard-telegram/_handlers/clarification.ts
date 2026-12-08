@@ -1,6 +1,7 @@
 import { deepseekChat, parseJsonFromContent } from "../../_shared/deepseek.ts";
 import { LLM_TASKS } from "../../_shared/llm/tasks.ts";
 import { safeSendTelegram } from "../_utils/helpers.ts";
+import { inboxStepKey } from "../../_shared/infra/telegram/inboxRun.ts";
 import type { TelegramRouterContext } from "../_router/config.ts";
 
 export async function handleClarificationReply(
@@ -17,7 +18,20 @@ export async function handleClarificationReply(
     .replace(/Odpowiedz\s*głosem\s*lub\s*tekstem\.?/gi, "")
     .trim();
 
+  const inboxKey = inboxStepKey("clarification");
   try {
+    // Ponowienie po zapisie odpowiedzi trafiłoby w następne pytanie z kolejki, czyli potwierdziło nie ten fakt.
+    if (inboxKey) {
+      const { data: answered, error: answeredErr } = await supabase
+        .from("oracle_clarification_requests")
+        .select("id")
+        .eq("user_id", vanguardUserId)
+        .eq("answer->>inbox_key", inboxKey)
+        .maybeSingle();
+      if (answeredErr) throw answeredErr;
+      if (answered) return true;
+    }
+
     // 2. Fetch pending clarification requests for this user
     const { data: pendingRequests, error: findErr } = await supabase
       .from("oracle_clarification_requests")
@@ -91,6 +105,7 @@ Zwróć TYLKO poprawny obiekt JSON: {"classification": "yes" | "no" | "uncertain
       text: responseText,
       is_custom_answer: false,
       is_uncertain: classification === "__uncertain__",
+      ...(inboxKey && { inbox_key: inboxKey }),
     };
 
     // Update the database. This runs in a transaction with the trigger, so if trigger fails, this will throw!

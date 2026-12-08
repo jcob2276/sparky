@@ -18,7 +18,7 @@ import {
   parseReminderClockMinutes,
   parseSentReminders,
 } from "@vanguard/domain";
-import { dispatchDueOutboundMessages } from "./outbound.ts";
+import { dispatchDueOutboundMessages, telegramOutboxRow } from "./outbound.ts";
 import { processAmbientSignals } from "./ambient.ts";
 import { processFinanceAlerts } from "./financeAlerts.ts";
 import { loadReminderData } from "./loadReminderData.ts";
@@ -174,6 +174,7 @@ Deno.serve(serveJson(async (_req, ctx) => {
           tag: `obligation-${raw.id}-${hit.key}`,
         });
 
+        let queuedTelegram = false;
         // Also queue Telegram Oracle Ping for urgent obligations (<= 7 days)
         if (hit.offset >= -7 && hit.offset <= 0) {
           const isToday = hit.offset === 0;
@@ -181,16 +182,28 @@ Deno.serve(serveJson(async (_req, ctx) => {
             ? `🚨 *DZISIAJ UPŁYWA TERMIN:* ${raw.title}${who}\nZaloguj zrealizowanie w aplikacji!`
             : `⚠️ *TERMIN ZA ${Math.abs(hit.offset)} DNI:* ${raw.title}${who} (${hit.occurrence})`;
 
-          const { error: tgErr } = await supabase.from("outbound_messages").insert({
-            user_id: raw.user_id,
-            content: tgText,
-            priority: "high",
-            status: "pending",
-          });
-          if (tgErr) console.error("[push-reminder] telegram outbox insert failed", raw.id, tgErr);
+          const tgChatId = Deno.env.get("TELEGRAM_CHAT_ID");
+          if (tgChatId) {
+            // Klucz trzyma jedną wiadomość na termin i próg, także gdy push nie doszedł i krok wraca przy kolejnym przebiegu.
+            const { error: tgErr } = await supabase.from("outbound_messages").upsert(
+              telegramOutboxRow({
+                userId: raw.user_id,
+                chatId: tgChatId,
+                text: tgText,
+                priority: 10,
+                dedupeKey: `obligation:${raw.id}:${hit.key}`,
+                sendAfter: nowIso,
+                markdown: true,
+              }),
+              { onConflict: "dedupe_key", ignoreDuplicates: true },
+            );
+            if (tgErr) console.error("[push-reminder] telegram outbox insert failed", raw.id, tgErr);
+            else queuedTelegram = true;
+          }
         }
 
-        if (!result.delivered) continue;
+        // Martwy token FCM nie może ponawiać pusha co minutę, gdy przypomnienie już czeka na Telegramie.
+        if (!result.delivered && !queuedTelegram) continue;
 
         const nextSent = [...parseSentReminders(raw.sent_reminders), hit.key];
         raw.sent_reminders = nextSent;

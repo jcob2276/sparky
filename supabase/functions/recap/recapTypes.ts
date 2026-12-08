@@ -79,7 +79,6 @@ export interface ReconciliationRow {
   date: string;
   day_score?: number | null;
   mode?: string | null;
-  morning_action?: string | null;
   user_response?: string | null;
 }
 

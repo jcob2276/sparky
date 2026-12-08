@@ -1,3 +1,4 @@
+import { inboxStepId, inboxStepKey } from "../../_shared/infra/telegram/inboxRun.ts";
 import { safeSendTelegram } from "../_utils/helpers.ts";
 import { deepseekChat, parseJsonFromContent } from "../../_shared/deepseek.ts";
 import { LLM_TASKS } from "../../_shared/llm/tasks.ts";
@@ -207,14 +208,13 @@ export async function handleSavedLink(
   // by the existing idempotency guard in messages.ts (which checks telegram_message_id).
   if (messageId) {
     const existing = await getStreamByTelegramMessageId(supabase, messageId);
-    if (existing) {
+    if (existing && !inboxStepKey("link")) {
       console.log(`[savedLinks] Idempotency: message ${messageId} already processed — skipping retry`);
       return true;
     }
-    // A silently-failed anchor write defeats the whole point of this block — a Telegram
-    // retry of this same message would find no `existing` row and re-process the link.
+    // A failed anchor write would let a Telegram retry of this message re-process the link.
     try {
-      await insertStreamRecord(supabase, {
+      if (!existing) await insertStreamRecord(supabase, {
         user_id: vanguardUserId,
         source: 'telegram',
         content: url,
@@ -233,7 +233,8 @@ export async function handleSavedLink(
 
   // 4. Save to vanguard_links table
   try {
-    const { error: insertErr } = await supabase.from('vanguard_links').insert({
+    const { error: insertErr } = await supabase.from('vanguard_links').upsert({
+      id: await inboxStepId('link'),
       user_id: vanguardUserId,
       url: url,
       title: cleanTitle,
@@ -244,7 +245,7 @@ export async function handleSavedLink(
       status: "unread",
       ...(thumbnailUrl && { thumbnail_url: thumbnailUrl }),
       ...(channelName && { channel_name: channelName }),
-    });
+    }, { onConflict: 'id', ignoreDuplicates: true });
 
     if (insertErr) throw insertErr;
 

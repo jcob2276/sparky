@@ -1,6 +1,7 @@
 import { queryOracle } from "../messageHelpers.ts";
 import { DEFAULT_REPLY_KEYBOARD } from "../../_utils/constants.ts";
 import { safeSendTelegram } from "../../_utils/helpers.ts";
+import { inboxStepKey } from "../../../_shared/infra/telegram/inboxRun.ts";
 import { logCriticalError } from "../../../_shared/errorLogging.ts";
 import { MessageContext, MessageInterceptor } from "../interceptors.ts";
 
@@ -71,6 +72,7 @@ export class OracleResponseInterceptor implements MessageInterceptor {
     const isSent = await safeSendTelegram(ctx.chatId, responseText, ctx.telegramToken, {
       disable_notification: telegramPayload.disable_notification,
       reply_markup: telegramPayload.reply_markup,
+      dedupe_key: inboxStepKey("answer") ?? undefined,
     });
 
     if (!isSent) {

@@ -2,12 +2,13 @@
  * @function vanguard-telegram
  * @trigger HTTP POST / Telegram Webhook (wejście)
  * @role WEJŚCIE: Webhook od Telegrama, autoryzuje chat, odbiera wiadomości i wrzuca do vanguard_telegram_inbox.
- * @reads ai_chat_messages, audit_events, claims, daily_reconciliations, entities, fasting_logs, habit_logs, oracle_clarification_requests, supplement_logs, supplements, todo_items, user_fundament, vanguard_entity_links, vanguard_feedback, vanguard_links, vanguard_notes, vanguard_preferences, vanguard_stream, vanguard_stream_closure_proposals, vanguard_telegram_inbox, insider_trades, habits, vanguard_daily_aggregates, daily_wins, behavior_log
- * @writes ai_chat_messages, audit_events, daily_reconciliations, fasting_logs, habit_logs, oracle_clarification_requests, outbound_messages, supplement_logs, todo_items, user_fundament, vanguard_entity_links, vanguard_feedback, vanguard_links, vanguard_notes, vanguard_preferences, vanguard_stream, vanguard_stream_closure_proposals, vanguard_telegram_inbox
+ * @reads ai_chat_messages, audit_events, claims, daily_reconciliations, entities, fasting_logs, habit_logs, oracle_clarification_requests, supplement_logs, supplements, todo_items, user_fundament, vanguard_entity_links, vanguard_feedback, vanguard_links, vanguard_notes, vanguard_preferences, vanguard_stream, vanguard_telegram_inbox, insider_trades, habits, vanguard_daily_aggregates, daily_wins, behavior_log
+ * @writes ai_chat_messages, audit_events, daily_reconciliations, fasting_logs, habit_logs, oracle_clarification_requests, outbound_messages, supplement_logs, todo_items, user_fundament, vanguard_entity_links, vanguard_feedback, vanguard_links, vanguard_notes, vanguard_preferences, vanguard_stream, vanguard_telegram_inbox
  * @calls api.telegram.org (poprzez setMyCommands/setWebhook)
  * @consumer Kolejka wejściowa Telegrama (inbox)
  * @status active
  */
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createTelegramContext } from "./_router/config.ts";
 import { logCriticalError } from "../_shared/errorLogging.ts";
 import { resolveUserScope, getServiceRoleKey } from "../_shared/supabase.ts";
@@ -18,6 +19,12 @@ function verifyTelegramSecret(req: Request): boolean | "missing_config" {
   if (!expected) return "missing_config";
   const header = req.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
   return header === expected;
+}
+
+/** Telegram ponawia update po zgubionym ACK; unikalny update_id oznacza, że rekord już jest w inboxie. */
+async function enqueueUpdate(supabase: SupabaseClient, payload: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.from("vanguard_telegram_inbox").insert({ payload });
+  if (error && error.code !== "23505") throw error;
 }
 
 Deno.serve(serveJson(async (req, jsonCtx) => {
@@ -139,11 +146,7 @@ Deno.serve(serveJson(async (req, jsonCtx) => {
           return new Response("OK", { status: 200 });
         }
 
-        const supabase = jsonCtx.supabase;
-        const { error } = await supabase
-          .from("vanguard_telegram_inbox")
-          .insert({ payload });
-        if (error) throw error;
+        await enqueueUpdate(jsonCtx.supabase, payload);
         return new Response("OK", { status: 200 });
       }
 
@@ -166,11 +169,7 @@ Deno.serve(serveJson(async (req, jsonCtx) => {
         return new Response("OK", { status: 200 });
       }
 
-      const supabase = jsonCtx.supabase;
-      const { error } = await supabase
-        .from("vanguard_telegram_inbox")
-        .insert({ payload });
-      if (error) throw error;
+      await enqueueUpdate(jsonCtx.supabase, payload);
       return new Response("OK", { status: 200 });
     } catch (err) {
       await logCriticalError({

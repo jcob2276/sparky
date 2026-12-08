@@ -87,9 +87,11 @@ export function sprintFirstSunday(sprintStart: string): string {
   return weekStartOf(sprintStart);
 }
 
-function sprintReview(sprint: { personalYear: number; sprintNumber: number; sprintStart: string }): DueReview {
+function sprintReview(sprint: { personalYear: number; sprintNumber: number; sprintStart: string; sprintEnd: string }): DueReview {
   const periodStart = sprintFirstSunday(sprint.sprintStart);
-  const periodEnd = addDays(periodStart, 83);
+  // Krótki sprint na końcu roku osobistego kończy się w sobotę przed niedzielą otwierającą kolejny sprint.
+  const nextFirstSunday = sprintFirstSunday(addDays(sprint.sprintEnd, 1));
+  const periodEnd = [addDays(periodStart, 83), addDays(nextFirstSunday, -1)].sort()[0];
   return {
     kind: 'sprint',
     key: `sprint:${sprintKey(sprint.personalYear, sprint.sprintNumber)}`,

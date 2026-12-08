@@ -1,5 +1,6 @@
 import type { TelegramRouterContext } from "./config.ts";
 import { answerCallbackQuery, clearInlineKeyboard, editMessageText } from "../../_shared/telegram.ts";
+import { inboxStepKey } from "../../_shared/infra/telegram/inboxRun.ts";
 import { safeSendTelegram } from "../_utils/helpers.ts";
 import { FOOD_APP_ONLY_MESSAGE } from "../_utils/constants.ts";
 
@@ -11,10 +12,6 @@ import {
   handleFeedbackCallback,
   isFeedbackCallback,
 } from "../_handlers/feedback.ts";
-import {
-  handleClosureCallback,
-  isClosureCallback,
-} from "../_handlers/closureProposal.ts";
 import {
   handlePatternFeedbackCallback,
   isPatternFeedbackCallback,
@@ -68,6 +65,12 @@ export async function handleCallbackQuery(
     await answerCallbackQuery(telegramToken, callbackId, { text: "⏳ Przekazano do transkrypcji na VPS..." });
     await editMessageText(telegramToken, chatId, messageId, "🔄 Przekazano głosówkę do kolejki VPS (brak limitu czasu).");
 
+    // Ręczne ponowienie dostaje świeży komplet prób; trwającego ani ukończonego rekordu nie rusza.
+    const { error: resetErr } = await supabase.from("vanguard_telegram_inbox")
+      .update({ status: "pending", attempts: 0, updated_at: new Date().toISOString() })
+      .eq("id", targetId).in("status", ["timeout", "failed"]);
+    if (resetErr) console.error("[callbacks] failed to reset retry_inbox:", resetErr);
+
     const { error: rpcErr } = await supabase.rpc("enqueue_sparky_job", {
       p_type: "transcribe_telegram_voice",
       p_payload: { inbox_id: targetId },
@@ -87,7 +90,7 @@ export async function handleCallbackQuery(
       await answerCallbackQuery(telegramToken, callbackId, { text: "⏳ Przełożono o 1h" });
       await editMessageText(telegramToken, chatId, messageId, "🎯 Zobowiązanie: Przełożone o 1 godzinę.");
       const snoozeTarget = new Date(Date.now() + 60 * 60 * 1000);
-      await supabase.from("outbound_messages").insert({
+      await supabase.from("outbound_messages").upsert({
         user_id: vanguardUserId,
         chat_id: chatId,
         payload: {
@@ -109,8 +112,8 @@ export async function handleCallbackQuery(
         send_after: snoozeTarget.toISOString(),
         status: "pending",
         priority: 10,
-        dedupe_key: `contract_snooze_${chatId}_${Date.now()}`
-      });
+        dedupe_key: inboxStepKey("snooze") ?? `contract_snooze_${chatId}_${Date.now()}`
+      }, { onConflict: "dedupe_key", ignoreDuplicates: true });
     } else if (data === "contract_drop") {
       await answerCallbackQuery(telegramToken, callbackId, { text: "🛑 Świadomie odpuszczone" });
       await editMessageText(telegramToken, chatId, messageId, "🎯 Zobowiązanie: Świadomie odpuszczone. Zero poczucia winy.");
@@ -172,18 +175,6 @@ export async function handleCallbackQuery(
       chatId,
       callbackId,
       ctx,
-    );
-    return;
-  }
-
-  if (isClosureCallback(data)) {
-    await handleClosureCallback(
-      data,
-      chatId,
-      messageId,
-      callbackId,
-      supabase,
-      telegramToken,
     );
     return;
   }

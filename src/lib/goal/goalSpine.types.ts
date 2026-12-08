@@ -2,7 +2,6 @@ import { getSprintInfo } from '../growth/sprintUtils';
 import type { LifeGoalDisplayRow } from '../projects/lifeGoals';
 import type { WeekDirectionGoals } from '../growth/growthWeek';
 import type { Tables } from '../database.types';
-import type { MonthlyReviewRow } from '../growth/monthReview';
 
 export type { MonthlyReviewRow } from '../growth/monthReview';
 
@@ -61,9 +60,6 @@ export type GoalSpine = {
 };
 
 export type MonthlySpineSlice = {
-  closingMonthStart: string | null;
-  review: MonthlyReviewRow | null;
-  due: boolean;
   /** Theme for the live calendar month (from prior month's review). */
   activeTheme: string | null;
   activeMonthLabel: string | null;
@@ -77,37 +73,6 @@ export type StrategicGaps = {
   dreams_without_active_project: string[];
 };
 
-export type GoalSpineAiSnapshot = {
-  week_start: string;
-  week_goals: WeekDirectionGoals;
-  week_source: ResolvedWeekGoals['source'];
-  fallback_week_start: string | null;
-  sprint: {
-    label: string;
-    goal: string | null;
-    number: number;
-    personal_year: number;
-    week_in_sprint: number;
-    pct: number;
-    is_closing_week: boolean;
-    review_completed: boolean;
-    focus_project_ids: string[];
-  };
-  sprint_review: {
-    reflection: string | null;
-    completed: boolean;
-  } | null;
-  long_term: {
-    declarations: LifeGoalDeclarations | null;
-    projects: { title: string; pillar: string; project_id: string | null; kpis: { name: string; current: number | null; target: number | null; unit?: string | null }[] }[];
-  };
-  month: {
-    label: string;
-    theme: string | null;
-    review_due: boolean;
-  };
-  long_term_bhag: string | null;
-};
 
 export type ProjectRow = Pick<
   Tables<'projects'>,

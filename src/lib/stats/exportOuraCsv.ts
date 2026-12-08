@@ -1,6 +1,6 @@
 import type { Tables } from '../database.types';
 import { notify } from '../notify';
-import type { OuraDerivedRow, ExportOuraCsvParams } from './exportStatsTypes';
+import type { ExportOuraCsvParams } from './exportStatsTypes';
 import { downloadBlob } from './exportStatsHelpers';
 import { supabase as defaultSupabase } from '../supabase';
 
@@ -21,28 +21,11 @@ export async function exportOuraCsv({ supabase = defaultSupabase, session, dateR
     'vascular_age', 'vo2_max',
     'temperature_deviation', 'temperature_trend_deviation'
   ];
-  // Metryki pochodne z szeregów czasowych (oura_derived_daily)
-  const derivedCols = [
-    'sleep_hr_min', 'sleep_hr_avg', 'sleep_hr_max',
-    'sleep_hrv_min', 'sleep_hrv_avg', 'sleep_hrv_peak',
-    'awakenings', 'deep_blocks',
-    'met_peak', 'met_avg', 'vigorous_min', 'moderate_min', 'light_min',
-    'hr_min_day', 'hr_avg_day', 'hr_max_day',
-    'workout_count', 'workout_minutes', 'workout_calories'
-  ];
-
-  const [enhancedRes, derivedRes] = await Promise.all([
-    supabase.from('oura_enhanced')
-      .select(['date', ...enhancedCols].join(','))
-      .eq('user_id', session.user.id)
-      .gte('date', dateRange.from).lte('date', dateRange.to)
-      .order('date', { ascending: true }),
-    supabase.from('oura_derived_daily')
-      .select(['day', ...derivedCols].join(','))
-      .eq('user_id', session.user.id)
-      .gte('day', dateRange.from).lte('day', dateRange.to)
-      .order('day', { ascending: true }),
-  ]);
+  const enhancedRes = await supabase.from('oura_enhanced')
+    .select(['date', ...enhancedCols].join(','))
+    .eq('user_id', session.user.id)
+    .gte('date', dateRange.from).lte('date', dateRange.to)
+    .order('date', { ascending: true });
 
   if (enhancedRes.error) { notify('Błąd pobierania Oura: ' + enhancedRes.error.message, 'error'); return; }
   // .select() is built from a dynamic column-list string (not a literal), so the Supabase
@@ -50,20 +33,17 @@ export async function exportOuraCsv({ supabase = defaultSupabase, session, dateR
   // Bridge through an `unknown`-typed binding (not a blind type assertion, tracked by the
   // patternCount_asUnknown ratchet) since the columns are runtime-known to be safe.
   const enhancedRaw: unknown = enhancedRes.data ?? [];
-  const derivedRaw: unknown = derivedRes.data ?? [];
   const enhanced = enhancedRaw as Tables<'oura_enhanced'>[];
-  const derived = derivedRaw as OuraDerivedRow[];
-  if (enhanced.length === 0 && derived.length === 0) {
+  if (enhanced.length === 0) {
     notify('Brak danych Oura w wybranym zakresie dat.', 'error'); return;
   }
 
   // Scalanie po dacie — jeden wiersz na dzień
   const byDate: Record<string, Record<string, unknown> & { date: string }> = {};
   enhanced.forEach(r => { const { date: _d, ...rest } = r; byDate[r.date] = { date: r.date, ...rest }; });
-  derived.forEach(r => { const { day: _d, ...rest } = r; byDate[r.day] = { ...(byDate[r.day] || { date: r.day }), ...rest }; });
   const merged = Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
 
-  const columns = ['date', ...enhancedCols, ...derivedCols];
+  const columns = ['date', ...enhancedCols];
 
   const escape = (val: unknown) => {
     if (val === null || val === undefined) return '';

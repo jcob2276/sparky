@@ -90,7 +90,7 @@ export async function logOracleRun(supabase: any, params: {
   }
 }
 
-export async function saveClarificationRequest(supabase: any, user_id: string, cr: any) {
+async function saveClarificationRequest(supabase: any, user_id: string, cr: any) {
   if (cr.question && cr.response_type && cr.dedupe_key) {
     const { error: crErr } = await supabase
       .from('oracle_clarification_requests')
@@ -113,28 +113,7 @@ export async function saveClarificationRequest(supabase: any, user_id: string, c
   }
 }
 
-export async function createPendingAction(supabase: any, user_id: string, action_type: string, payload: any) {
-  try {
-    const { data: paData, error: paErr } = await supabase
-      .from('oracle_pending_actions')
-      .insert({
-        user_id,
-        action_type,
-        payload,
-        status: 'pending'
-      })
-      .select('id, action_type, payload')
-      .single();
-    if (paErr) throw paErr;
-    console.log('[oracle] created pending action:', paData.id);
-    return paData;
-  } catch (e: any) {
-    console.warn('[oracle] failed to create pending action:', e.message);
-    return null;
-  }
-}
-
-export async function applyInsightCardsMutation(supabase: any, user_id: string, mut: any) {
+async function applyInsightCardsMutation(supabase: any, user_id: string, mut: any) {
   try {
     if ((mut.action === 'add' || mut.action === 'update') && Array.isArray(mut.cards)) {
       for (const card of mut.cards) {
@@ -167,13 +146,10 @@ export async function processOracleMutations(
   supabase: any,
   user_id: string,
   structuredResponse: Record<string, any>,
-  agent_run_mode?: string,
-): Promise<any> {
+  agent_run_mode: string,
+): Promise<void> {
   if (structuredResponse.clarification_request) {
     await saveClarificationRequest(supabase, user_id, structuredResponse.clarification_request);
-  }
-  if (structuredResponse.schedule_mutation) {
-    console.log("[oracle] schedule_mutation emitted:", (structuredResponse.schedule_mutation as Record<string, unknown>)?.action);
   }
 
   if (structuredResponse.mint_fact_id) {
@@ -186,31 +162,12 @@ export async function processOracleMutations(
     }
   }
 
-  let pendingAction = null;
-  if (agent_run_mode === "confirm") {
-    if (structuredResponse.insight_cards_mutation || structuredResponse.schedule_mutation) {
-      pendingAction = await createPendingAction(
-        supabase, user_id,
-        structuredResponse.insight_cards_mutation ? "insight_cards_mutation" : "schedule_mutation",
-        {
-          insight_cards_mutation: structuredResponse.insight_cards_mutation || null,
-          schedule_mutation: structuredResponse.schedule_mutation || null,
-        },
-      );
-      delete structuredResponse.insight_cards_mutation;
-      delete structuredResponse.schedule_mutation;
-    }
-  } else if (agent_run_mode === "readOnly") {
-    if (structuredResponse.insight_cards_mutation || structuredResponse.schedule_mutation) {
-      console.log("[oracle] readOnly mode: ignoring mutations");
-      delete structuredResponse.insight_cards_mutation;
-      delete structuredResponse.schedule_mutation;
-    }
+  if (agent_run_mode !== "auto" && structuredResponse.insight_cards_mutation) {
+    console.log(`[oracle] ${agent_run_mode} mode: ignoring mutations`);
+    delete structuredResponse.insight_cards_mutation;
   }
 
   if (structuredResponse.insight_cards_mutation) {
     await applyInsightCardsMutation(supabase, user_id, structuredResponse.insight_cards_mutation);
   }
-
-  return pendingAction;
 }

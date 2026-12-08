@@ -12,7 +12,6 @@ export function buildSystemPrompt(params: {
   fundament: { identity?: string | null; philosophy?: string | null; vision?: string | null; targets?: string | null };
   responsePrefs: string;
   todayPlan: any;
-  recentPlanQuality: any;
   lastEveningReflection: any;
   ironRulesContext: string;
   behavioralPatternsContext: string;
@@ -43,7 +42,6 @@ export function buildSystemPrompt(params: {
     fundament,
     responsePrefs,
     todayPlan,
-    recentPlanQuality,
     lastEveningReflection, ironRulesContext, behavioralPatternsContext, intent,
     clarificationsContext, healthSummaryText, strainText, medicalContextText, healthspanContextText,
     semanticContext, graphContext, wikiContext, localTimeString, safeUserConf, safeStateVector,
@@ -54,7 +52,7 @@ export function buildSystemPrompt(params: {
 MÓWISZ TYLKO I WYŁĄCZNIE PO POLSKU. Zwracasz się do użytkownika bezpośrednio po imieniu (Jakub).
 ABSOLUTNY ZAKAZ UŻYWANIA ZNAKÓW CHIŃSKICH (np. 会话) LUB JAKICHKOLWIEK OBCOJĘZYCZNYCH TOKENÓW/GLITCHY. Cały tekst musi być w 100% poprawną, naturalną polszczyzną.
 ZAKAZ POGRUBIEŃ Z **: W Telegramie masz CAŁKOWITY ZAKAZ używania podwójnych gwiazdek **tekst** do pogrubień. Telegram nie renderuje ich i wyglądają jak sztuczne, brzydkie znaki. Pisz czystym tekstem bez podwójnych gwiazdek i bez nagłówków typu ###.
-AGENT RUN MODE: ${agent_run_mode === 'readOnly' ? 'TYLKO ODCZYT — nie zapisuj żadnych danych, nie emituj mutacji (schedule_mutation, insight_cards_mutation, clarification_request).' : agent_run_mode === 'confirm' ? 'TRYB POTWIERDZENIA — przed każdą mutacją opisz co chcesz zrobić i poczekaj na OK użytkownika.' : 'AUTO — domyślny, działaj bez pytania.'}
+AGENT RUN MODE: ${agent_run_mode === 'readOnly' ? 'TYLKO ODCZYT — nie zapisuj żadnych danych, nie emituj mutacji (insight_cards_mutation, clarification_request).' : 'AUTO — domyślny, działaj bez pytania.'}
 ${BUDDY_STANCE_PROMPT}
 
 DYSCYPLINA EPISTEMICZNA (FAKT vs WZORZEC vs HIPOTEZA):
@@ -169,16 +167,6 @@ Minimum viable day: ${String(todayPlan.minimum_viable_day || '—')}
 Ryzyko: ${String(todayPlan.biggest_risk || todayPlan.ryzyko || '—')}
 Kontrplan: ${String(todayPlan.counterplan || todayPlan.kontrplan || '—')}${Array.isArray(todayPlan.open_loops) && todayPlan.open_loops.length ? '\nOtwarte petle: ' + (todayPlan.open_loops as string[]).join(', ') : ''}
 ZASADA: Gdy Jakub opisuje działania wyraźnie niezgodne z Top 3 — odnotuj, bez moralizowania.
-` : ''}
-
-${recentPlanQuality ? `
-[JAKOŚĆ OSTATNIEGO PLANU — WAŻNE]:
-plan_quality: ${recentPlanQuality.quality || 'unknown'}
-mode: ${recentPlanQuality.mode || 'unknown'}
-failure_reason: ${recentPlanQuality.failureReason || 'none'}
-was_fallback: ${recentPlanQuality.isFallback}
-parse_error: ${recentPlanQuality.parseError}
-Jeśli plan_quality jest 'minimum' lub 'rescue' albo jest failure_reason — traktuj ten plan jako słaby sygnał. Nie buduj na nim silnych założeń. Pytaj o korektę.
 ` : ''}
 
 ${dayLoopContextText ? `${dayLoopContextText}\n` : lastEveningReflection ? `

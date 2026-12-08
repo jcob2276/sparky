@@ -2,6 +2,7 @@ import { safeSendTelegram } from "../_utils/helpers.ts";
 import { DEFAULT_REPLY_KEYBOARD } from "../_utils/constants.ts";
 import { getWarsawDateString } from "../../_shared/time.ts";
 import { fetchWorldState } from "../../_shared/worldState.ts";
+import { inboxStepId } from "../../_shared/infra/telegram/inboxRun.ts";
 import { buildNoteInsertRow } from "@vanguard/domain";
 
 export async function handleKeepCommand(
@@ -26,7 +27,9 @@ export async function handleKeepCommand(
       tags,
     });
 
-    const { data: note, error } = await supabase.from('vanguard_notes').insert(payload).select('id').single();
+    const noteId = await inboxStepId('note');
+    const { error } = await supabase.from('vanguard_notes')
+      .upsert({ ...payload, id: noteId }, { onConflict: 'id', ignoreDuplicates: true });
     if (error) throw error;
 
     const todayStr = getWarsawDateString();
@@ -40,11 +43,11 @@ export async function handleKeepCommand(
 
     const inlineKeyboard = fromVoice
       ? [[
-          { text: "Pokaż tekst", callback_data: `show_text:note:${note.id}` },
-          { text: "Cofnij", callback_data: `undo:note:${note.id}` }
+          { text: "Pokaż tekst", callback_data: `show_text:note:${noteId}` },
+          { text: "Cofnij", callback_data: `undo:note:${noteId}` }
         ]]
       : [[
-          { text: "Cofnij", callback_data: `undo:note:${note.id}` }
+          { text: "Cofnij", callback_data: `undo:note:${noteId}` }
         ]];
 
     await safeSendTelegram(chatId, messageText, telegramToken, {

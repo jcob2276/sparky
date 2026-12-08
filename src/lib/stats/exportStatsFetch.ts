@@ -4,6 +4,22 @@ import { fetchDailyWinTasks } from '../dailyWinTasksApi';
 import { warsawDayBoundsISO } from '../date';
 import type { ExportStatsMarkdownParams } from './exportStatsTypes';
 import { emptyRes } from './exportStatsHelpers';
+import { signProgressPhotos } from '../photosApi';
+
+const PAGE = 1000;
+
+/** PostgREST oddaje najwyżej 1000 wierszy; tabele z wieloma wpisami dziennie (lokalizacje ~90/dzień) czytamy stronami. */
+export async function fetchAllPages<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+): Promise<{ data: T[]; error: { message: string } | null }> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) return { data: rows, error };
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < PAGE) return { data: rows, error: null };
+  }
+}
 
 export interface ExportData {
   sessions: Tables<'workout_sessions'>[];
@@ -19,7 +35,6 @@ export interface ExportData {
   habitLogs: Tables<'habit_logs'>[];
   ouraData: Tables<'oura_daily_summary'>[];
   ouraEnhanced: Tables<'oura_enhanced'>[];
-  ouraDerived: { day: string; [key: string]: unknown }[];
   photos: Tables<'progress_photos'>[];
   locationHistory: Tables<'location_history'>[];
   fundament: Tables<'user_fundament'> | null;
@@ -54,7 +69,6 @@ export async function fetchExportData(
     { data: habitLogs },
     { data: ouraData },
     { data: ouraEnhanced },
-    { data: ouraDerived },
     { data: photos },
     { data: locationHistory },
     { data: fundament },
@@ -65,19 +79,18 @@ export async function fetchExportData(
   ] = await Promise.all([
     includeWorkouts ? supabase.from('workout_sessions').select('*, exercise_logs(*)').eq('user_id', session.user.id).or(`and(date.gte.${dateRange.from},date.lte.${dateRange.to}),and(start_time.gte.${exportStartIso},start_time.lte.${exportEndIso})`).order('date', { ascending: true }) : Promise.resolve(emptyRes()),
     includeBody ? supabase.from('body_metrics').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to).order('date', { ascending: true }) : Promise.resolve(emptyRes()),
-    includeNutrition ? supabase.from('daily_food_entries').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to).order('date', { ascending: true }) : Promise.resolve(emptyRes()),
+    includeNutrition ? fetchAllPages<Tables<'daily_food_entries'>>((from, to) => supabase.from('daily_food_entries').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to).order('date', { ascending: true }).order('id').range(from, to)) : Promise.resolve(emptyRes()),
     includeNutrition ? supabase.from('daily_nutrition').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to).order('date', { ascending: true }) : Promise.resolve(emptyRes()),
     includeJournal ? fetchDailyWinTasks(session.user.id, { from: dateRange.from, to: dateRange.to, ascending: true }, supabase) : Promise.resolve(emptyRes()),
-    includeJournal ? supabase.from('vanguard_stream').select('id, content, source, created_at, metadata').eq('user_id', session.user.id).eq('source', 'telegram').gte('created_at', exportStartIso).lte('created_at', exportEndIso).order('created_at', { ascending: true }) : Promise.resolve(emptyRes()),
+    includeJournal ? fetchAllPages<ExportData['telegramLogs'][number]>((from, to) => supabase.from('vanguard_stream').select('id, content, source, created_at, metadata').eq('user_id', session.user.id).eq('source', 'telegram').gte('created_at', exportStartIso).lte('created_at', exportEndIso).order('created_at', { ascending: true }).order('id').range(from, to)) : Promise.resolve(emptyRes()),
     supabase.from('weekly_reviews').select('*').eq('user_id', session.user.id).gte('week_start', dateRange.from).lte('week_start', dateRange.to),
     supabase.from('life_goals').select('*').eq('user_id', session.user.id).maybeSingle(),
     includeHabits ? supabase.from('habits').select('*').eq('user_id', session.user.id) : Promise.resolve(emptyRes()),
-    includeHabits ? supabase.from('habit_logs').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to) : Promise.resolve(emptyRes()),
+    includeHabits ? fetchAllPages<Tables<'habit_logs'>>((from, to) => supabase.from('habit_logs').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to).order('date').order('id').range(from, to)) : Promise.resolve(emptyRes()),
     includeOura ? supabase.from('oura_daily_summary').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to) : Promise.resolve(emptyRes()),
     includeOura ? supabase.from('oura_enhanced').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to) : Promise.resolve(emptyRes()),
-    includeOura ? supabase.from('oura_derived_daily').select('*').eq('user_id', session.user.id).gte('day', dateRange.from).lte('day', dateRange.to) : Promise.resolve(emptyRes()),
     supabase.from('progress_photos').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to),
-    supabase.from('location_history').select('*').eq('user_id', session.user.id).gte('created_at', exportStartIso).lte('created_at', exportEndIso),
+    fetchAllPages<Tables<'location_history'>>((from, to) => supabase.from('location_history').select('*').eq('user_id', session.user.id).gte('created_at', exportStartIso).lte('created_at', exportEndIso).order('created_at').order('id').range(from, to)),
     supabase.from('user_fundament').select('*').eq('user_id', session.user.id).maybeSingle(),
     includeWorkouts ? supabase.from('strava_activities_clean').select('strava_id,name,sport_type,start_date,elapsed_time,moving_time,distance,total_elevation_gain,pace_sec_per_km,cadence_spm,hr_avg,hr_max,hr_source,hr_frozen,splits_with_hr,gear_name,gear_distance_km,has_pr,pause_seconds,is_oura,perceived_exertion,workout_type,best_efforts,gc_hr_zones,gc_weather,gc_training_effect_aerobic,gc_training_effect_anaerobic,gc_vo2max,gc_enriched_at').eq('user_id', session.user.id).eq('is_oura', false).gte('start_date', exportStartIso).lte('start_date', exportEndIso).order('start_date', { ascending: true }) : Promise.resolve(emptyRes()),
     includeWorkouts ? supabase.from('strava_activities').select('strava_id,raw_data').eq('user_id', session.user.id).gte('start_date', exportStartIso).lte('start_date', exportEndIso) : Promise.resolve(emptyRes()),
@@ -103,8 +116,8 @@ export async function fetchExportData(
     habitLogs: (habitLogs ?? []) as Tables<'habit_logs'>[],
     ouraData: (ouraData ?? []) as Tables<'oura_daily_summary'>[],
     ouraEnhanced: (ouraEnhanced ?? []) as Tables<'oura_enhanced'>[],
-    ouraDerived: (ouraDerived ?? []) as ExportData['ouraDerived'],
-    photos: (photos ?? []) as Tables<'progress_photos'>[],
+    // Bucket jest prywatny: zapisany URL nie otwiera się bez podpisu.
+    photos: await signProgressPhotos((photos ?? []) as Tables<'progress_photos'>[], supabase).catch(() => (photos ?? []) as Tables<'progress_photos'>[]),
     locationHistory: (locationHistory ?? []) as Tables<'location_history'>[],
     fundament: (fundament ?? null) as Tables<'user_fundament'> | null,
     stravaData: (stravaData ?? []) as ExportData['stravaData'],

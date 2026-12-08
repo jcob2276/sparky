@@ -56,7 +56,7 @@ export async function safeSendTelegram(
   chatId: number,
   text: string,
   token: string,
-  options: { reply_markup?: unknown; disable_notification?: boolean; parse_mode?: string } = {},
+  options: { reply_markup?: unknown; disable_notification?: boolean; parse_mode?: string; dedupe_key?: string } = {},
 ): Promise<boolean> {
   const sanitized = cleanLanguageGlitches(text);
   // Safe SPLIT: only split on [SPLIT] that is surrounded by whitespace (or at string edges).
@@ -64,6 +64,7 @@ export async function safeSendTelegram(
   // where [SPLIT] would never appear with surrounding spaces.
   const parts = sanitized.split(/[ \t]*\[SPLIT\][ \t]*/).map(p => p.trim()).filter(Boolean);
   let allOk = true;
+  let messageNo = 0;
 
   for (let pIdx = 0; pIdx < parts.length; pIdx++) {
     const partText = parts[pIdx];
@@ -81,7 +82,10 @@ export async function safeSendTelegram(
     for (let i = 0; i < chunks.length; i++) {
       const isLast = isLastPart && (i === chunks.length - 1);
 
+      const dedupeKey = options.dedupe_key ? `${options.dedupe_key}:${messageNo++}` : undefined;
+
       const result = await sendMessageParsed(token, chatId, chunks[i], {
+        dedupeKey,
         parseMode: options.parse_mode,
         disableNotification: options.disable_notification,
         replyMarkup: isLast ? options.reply_markup : undefined,
@@ -93,6 +97,7 @@ export async function safeSendTelegram(
       if (options.parse_mode) {
         console.warn('[telegram] send with parse_mode failed, retrying as plain text:', result.description);
         const retry = await sendMessageParsed(token, chatId, chunks[i], {
+          dedupeKey,
           disableNotification: options.disable_notification,
           replyMarkup: isLast ? options.reply_markup : undefined,
         });

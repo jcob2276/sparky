@@ -1,29 +1,5 @@
 import type { Json } from '../database.types';
 
-// oura_derived_daily is not in generated database.types.ts yet
-export interface OuraDerivedRow {
-  day: string;
-  sleep_hr_min: number | null;
-  sleep_hr_avg: number | null;
-  sleep_hr_max: number | null;
-  sleep_hrv_min: number | null;
-  sleep_hrv_avg: number | null;
-  sleep_hrv_peak: number | null;
-  awakenings: number | null;
-  deep_blocks: number | null;
-  met_peak: number | null;
-  met_avg: number | null;
-  vigorous_min: number | null;
-  moderate_min: number | null;
-  light_min: number | null;
-  hr_min_day: number | null;
-  hr_avg_day: number | null;
-  hr_max_day: number | null;
-  workout_count: number | null;
-  workout_minutes: number | null;
-  workout_calories: number | null;
-}
-
 export interface StravaSplit {
   split: number | null;
   moving_time: number | null;

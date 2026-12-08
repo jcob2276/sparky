@@ -123,7 +123,6 @@ export function renderDailySummaryMarkdown({
     habitLogs,
     ouraData,
     ouraEnhanced,
-    ouraDerived,
     photos,
     locationHistory,
     stravaData,
@@ -161,7 +160,6 @@ export function renderDailySummaryMarkdown({
   const dayBody = (bodyMetrics ?? []).find((b: Tables<'body_metrics'>) => b.date === dateStr);
   const dayOura = (ouraData ?? [])?.find((o: Tables<'oura_daily_summary'>) => o.date === dateStr);
   const dayOuraEnhanced = (ouraEnhanced ?? []).find((o: Tables<'oura_enhanced'>) => o.date === dateStr);
-  const dayOuraDerived = (ouraDerived ?? []).find((o: ExportData['ouraDerived'][number]) => o.day === dateStr);
   const dayPhotos = (photos ?? [])?.filter((p: Tables<'progress_photos'>) => p.date === dateStr);
   const dayStrava = ((stravaData ?? []) as StravaCleanActivity[]).filter((a) => {
     if (!a.start_date) return false;
@@ -200,7 +198,7 @@ export function renderDailySummaryMarkdown({
 
   let bioSection = '';
   if (flags.includeOura && dayOura) {
-    bioSection += renderOuraSection({ dayOura, dayOuraEnhanced, dayOuraDerived });
+    bioSection += renderOuraSection({ dayOura, dayOuraEnhanced });
   }
   if (flags.includeBody && dayBody) {
     bioSection += renderBodyMetrics(dayBody);

@@ -3,8 +3,7 @@ import { LLM_TASKS } from "../../_shared/llm/tasks.ts";
 import type { DeepSeekMessage } from "../../_shared/deepseek.ts";
 import { corsHeaders } from "../../_shared/supabase.ts";
 import { OracleResponseSchema, extractAnswer } from "./responseExtract.ts";
-import { logOracleRun, saveClarificationRequest, createPendingAction, applyInsightCardsMutation } from "./mutations.ts";
-import { mintRecordFactId } from "../../_shared/mintRecordFactId.ts";
+import { logOracleRun, processOracleMutations } from "./mutations.ts";
 
 export async function handleStreamingResponse(
   messages: DeepSeekMessage[],
@@ -100,46 +99,7 @@ export async function handleStreamingResponse(
         state_vector: opts.rag?.stateVector || {},
       });
 
-      if (structuredResponse.clarification_request) {
-        await saveClarificationRequest(supabase, user_id, structuredResponse.clarification_request);
-      }
-
-      if (structuredResponse.schedule_mutation) {
-        console.log('[oracle] schedule_mutation emitted:', (structuredResponse.schedule_mutation as Record<string, unknown>)?.action);
-      }
-
-      if (structuredResponse.mint_fact_id) {
-        try {
-          const factId = await mintRecordFactId(user_id);
-          structuredResponse._minted_fact_id = factId;
-        } catch (e: any) {
-          console.warn('[oracle] mintRecordFactId failed (non-fatal):', e.message);
-        }
-      }
-
-      let pendingAction = null;
-      if (agent_run_mode === 'confirm') {
-        if (structuredResponse.insight_cards_mutation || structuredResponse.schedule_mutation) {
-          pendingAction = await createPendingAction(
-            supabase,
-            user_id,
-            structuredResponse.insight_cards_mutation ? 'insight_cards_mutation' : 'schedule_mutation',
-            {
-              insight_cards_mutation: structuredResponse.insight_cards_mutation || null,
-              schedule_mutation: structuredResponse.schedule_mutation || null,
-            }
-          );
-          delete structuredResponse.insight_cards_mutation;
-          delete structuredResponse.schedule_mutation;
-        }
-      } else if (agent_run_mode === 'readOnly') {
-        delete structuredResponse.insight_cards_mutation;
-        delete structuredResponse.schedule_mutation;
-      }
-
-      if (structuredResponse.insight_cards_mutation) {
-        await applyInsightCardsMutation(supabase, user_id, structuredResponse.insight_cards_mutation);
-      }
+      await processOracleMutations(supabase, user_id, structuredResponse, agent_run_mode);
 
       const finalData = {
         ...structuredResponse,
@@ -147,7 +107,6 @@ export async function handleStreamingResponse(
         sources: rag.retrievedSources,
         intent_confirmed: structuredResponse.intent_confirmed || rag.intent,
         compressed_history: wasCompressed ? compressedHistory : undefined,
-        pending_action: pendingAction || undefined
       };
       
       writer.write(encoder.encode(`data: ${JSON.stringify({ _final: finalData })}\n\n`));

@@ -1,5 +1,6 @@
 import { createServiceClient } from "./supabase.ts";
 import { fetchWithRetry } from "./httpClient.ts";
+import { callerFeature } from "./llm/callerFeature.ts";
 
 export interface DeepSeekMessage {
   role: "system" | "user" | "assistant" | "tool";
@@ -113,7 +114,7 @@ export async function deepseekChat(
           completion_tokens: completionTokens,
           total_tokens: totalTokens,
           cost_est: costEst,
-          feature: params.feature || null,
+          feature: params.feature || callerFeature(),
         });
       }
     } catch (err) {

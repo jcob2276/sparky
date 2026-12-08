@@ -1,13 +1,16 @@
-import type { Json } from '../database.types';
 import { supabase } from '../supabase';
-import { unwrapMaybe } from '../supabaseUtils';
+import { weekReviewKeys } from '../goal/goalSpine.derive';
 import { setTodoStatus, updateTodoItem, type TodoItemRow, type TodoItemUpdate } from './todo';
 import { normalizeTodoSchedule } from './todoIntegrity';
 
 export async function fetchTaskReviewRecap(userId: string, weekStart: string) {
-  const review = unwrapMaybe<{ ai_recap: Json | null }>(await supabase.from('weekly_reviews').select('ai_recap')
-    .eq('user_id', userId).eq('week_start', weekStart).maybeSingle());
-  return review?.ai_recap ?? null;
+  // Recap zapisuje cykl przeglądu pod niedzielą, starsze tygodnie mają poniedziałek.
+  const keys = weekReviewKeys(weekStart);
+  const { data, error } = await supabase.from('weekly_reviews').select('week_start, ai_recap')
+    .eq('user_id', userId).in('week_start', keys);
+  if (error) throw error;
+  const rows = data ?? [];
+  return keys.map((key) => rows.find((row) => row.week_start === key)?.ai_recap).find((recap) => recap != null) ?? null;
 }
 
 export async function saveTaskReviewChanges(items: TodoItemRow[], updates: Record<string, TodoItemUpdate>) {

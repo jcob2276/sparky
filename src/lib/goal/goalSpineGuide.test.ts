@@ -88,7 +88,7 @@ const baseSpine = (): GoalSpine => ({
 
   sprintReview: null,
 
-  month: { closingMonthStart: null, review: null, due: false, activeTheme: null, activeMonthLabel: null },
+  month: { activeTheme: null, activeMonthLabel: null },
 
 });
 

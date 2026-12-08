@@ -6668,51 +6668,6 @@ export type Database = {
         }
         Relationships: []
       }
-      vanguard_context_caches: {
-        Row: {
-          cache_name: string
-          created_at: string
-          expires_at: string
-          id: string
-          metadata: Json
-          model_name: string
-          status: string
-          token_count: number
-          updated_at: string
-          user_id: string | null
-          window_end: string
-          window_start: string
-        }
-        Insert: {
-          cache_name: string
-          created_at?: string
-          expires_at: string
-          id?: string
-          metadata?: Json
-          model_name: string
-          status?: string
-          token_count?: number
-          updated_at?: string
-          user_id?: string | null
-          window_end: string
-          window_start: string
-        }
-        Update: {
-          cache_name?: string
-          created_at?: string
-          expires_at?: string
-          id?: string
-          metadata?: Json
-          model_name?: string
-          status?: string
-          token_count?: number
-          updated_at?: string
-          user_id?: string | null
-          window_end?: string
-          window_start?: string
-        }
-        Relationships: []
-      }
       vanguard_core_memory_revisions: {
         Row: {
           changed_at: string
@@ -7799,27 +7754,36 @@ export type Database = {
       }
       vanguard_telegram_inbox: {
         Row: {
+          attempts: number
           created_at: string | null
           error_log: string | null
           id: string
+          lease_token: string | null
+          leased_until: string | null
           payload: Json
           status: string
           updated_at: string | null
           worker_type: string | null
         }
         Insert: {
+          attempts?: number
           created_at?: string | null
           error_log?: string | null
           id?: string
+          lease_token?: string | null
+          leased_until?: string | null
           payload: Json
           status?: string
           updated_at?: string | null
           worker_type?: string | null
         }
         Update: {
+          attempts?: number
           created_at?: string | null
           error_log?: string | null
           id?: string
+          lease_token?: string | null
+          leased_until?: string | null
           payload?: Json
           status?: string
           updated_at?: string | null
@@ -8819,6 +8783,27 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_telegram_inbox: {
+        Args: { p_id: string; p_token?: string }
+        Returns: {
+          attempts: number
+          created_at: string | null
+          error_log: string | null
+          id: string
+          lease_token: string | null
+          leased_until: string | null
+          payload: Json
+          status: string
+          updated_at: string | null
+          worker_type: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "vanguard_telegram_inbox"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       cleanup_old_logs: { Args: never; Returns: undefined }
       complete_health_plan_job: {
         Args: {
@@ -8828,6 +8813,10 @@ export type Database = {
           p_token: string
         }
         Returns: string
+      }
+      complete_telegram_inbox: {
+        Args: { p_id: string; p_token: string }
+        Returns: boolean
       }
       compute_device_signals_daily: {
         Args: { p_date: string; p_user_id: string }
@@ -8918,6 +8907,10 @@ export type Database = {
       fail_health_coach_job: {
         Args: { p_error: string; p_job: string; p_token: string }
         Returns: undefined
+      }
+      fail_telegram_inbox: {
+        Args: { p_error: string; p_id: string; p_token: string }
+        Returns: boolean
       }
       find_entity_seeds_by_embedding: {
         Args: {

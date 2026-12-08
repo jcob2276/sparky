@@ -7,7 +7,7 @@ import type {
 } from './goalSpine.types';
 import { queryClient } from '../queryClient';
 import { goalSpineKeys } from '../queryKeys';
-import { currentWeekStart } from './goalSpine.derive';
+import { currentWeekStart, pickWeekReviewRow, weekReviewKeys } from './goalSpine.derive';
 import {
   loadMonthlySlice,
   fetchWeekGoals,
@@ -26,14 +26,14 @@ export async function fetchWeeklyReviewFull(
   return queryClient.fetchQuery({
     queryKey: goalSpineKeys.review(userId, weekStart),
     queryFn: async () => {
+      const keys = weekReviewKeys(weekStart);
       const { data, error } = await supabase
         .from('weekly_reviews')
         .select('*')
         .eq('user_id', userId)
-        .eq('week_start', weekStart)
-        .maybeSingle();
+        .in('week_start', keys);
       if (error) throw error;
-      return data;
+      return pickWeekReviewRow(data ?? [], keys);
     },
   });
 }

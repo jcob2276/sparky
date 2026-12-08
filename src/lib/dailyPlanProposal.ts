@@ -2,14 +2,6 @@ import type { EnrichedCheckpoint } from './checkpoints';
 import type { PowerListWeekStats, WeekDirectionGoals } from './growth/growthWeek';
 import { HEALTH_THRESHOLDS } from '@vanguard/domain';
 
-export type DirectionMustPin = {
-  id: string;
-  title: string;
-  projectId: string | null;
-  done: boolean;
-  slot: 'must' | 'active';
-};
-
 export type DirectionUrgentTodo = {
   id: string;
   title: string;
@@ -27,13 +19,6 @@ export type DirectionProjectSummary = {
   kpis: { id: string; name: string; current: number | null; target: number | null }[];
 };
 
-export type DirectionFocus = {
-  skillId: string | null;
-  skillLabel: string | null;
-  subskillLabel: string | null;
-  targetLevel: number | null;
-};
-
 export type DirectionContextData = {
   weekStart: string;
   weekGoals: WeekDirectionGoals;
@@ -47,8 +32,6 @@ export type DirectionContextData = {
     overdue: EnrichedCheckpoint[];
     upcoming: EnrichedCheckpoint[];
   };
-  mustPins: DirectionMustPin[];
-  openMustPins: DirectionMustPin[];
   urgentTodos: DirectionUrgentTodo[];
   activeProjects: DirectionProjectSummary[];
   powerListStats: PowerListWeekStats;
@@ -58,7 +41,6 @@ export type DirectionContextData = {
   monthTheme: string | null;
   monthLabel: string | null;
   bhagLine: string | null;
-  focus: DirectionFocus;
   weekCheckpointsDone: number;
   weekCheckpointsDue: number;
   skills: { id: string; label: string; key: string }[];
@@ -149,21 +131,6 @@ export function buildDailyPlanProposal(
       todoId: null,
       targetValue: null,
       source: 'low_energy_recovery',
-    });
-  }
-
-  for (const pin of ctx.openMustPins.slice(0, 2)) {
-    if (out.length >= maxSlots) break;
-    if (out.some((s) => s.pinId === pin.id || s.task === pin.title)) continue;
-    out.push({
-      task: pin.title,
-      category: 'general',
-      checkpointId: null,
-      projectId: pin.projectId,
-      pinId: pin.id,
-      todoId: null,
-      targetValue: null,
-      source: 'must_tygodnia',
     });
   }
 

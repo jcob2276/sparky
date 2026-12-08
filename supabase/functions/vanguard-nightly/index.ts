@@ -24,6 +24,7 @@ import { resolvePastPredictions, generateTomorrowPredictions } from '../_shared/
 import { resolveOracleRecommendations } from '../_shared/nightly/recommendations.ts';
 import { runRescoreWorkoutSessions, runRescoreWorkoutSessionsInternal } from '../_shared/nightly/rescore.ts';
 import { runGraphInvariantCheck } from '../_shared/nightly/graphInvariants.ts';
+import { embedMissingStreamRows } from '../_shared/nightly/streamEmbeddings.ts';
 import { resolvePersonalTargets } from '../_shared/personalTargets.ts';
 
 async function runLedgerStep(
@@ -144,52 +145,27 @@ Deno.serve(serveJson(async (req, ctx) => {
       const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
       const { data: failedItems } = await supabase
         .from('vanguard_telegram_inbox')
-        .select('*')
-        .eq('status', 'failed')
+        .select('id, worker_type')
+        // Głosówkę po trzech błędach watchdog oznacza 'timeout', żeby powiadomić.
+        .or('status.eq.failed,and(status.eq.timeout,worker_type.eq.vps,attempts.gte.3)')
         .gte('created_at', threeDaysAgo);
 
-      if (failedItems && failedItems.length > 0) {
-        console.log(`[vanguard-nightly] Found ${failedItems.length} failed inbox items. Retrying...`);
-        const { createTelegramContext } = await import('../vanguard-telegram/_router/config.ts');
-        const { handleIncomingMessage } = await import('../vanguard-telegram/_router/messages.ts');
-        const { handleCallbackQuery } = await import('../vanguard-telegram/_router/callbacks.ts');
-        
-        for (const record of failedItems) {
-          try {
-            console.log(`[vanguard-nightly] Retrying inbox item ${record.id}`);
-            await supabase
-              .from('vanguard_telegram_inbox')
-              .update({ status: 'processing', updated_at: new Date().toISOString() })
-              .eq('id', record.id);
-
-            const telegramCtx = {
-              ...createTelegramContext(),
-              inboxRecordId: record.id
-            };
-
-            const innerPayload = record.payload;
-            if (innerPayload.callback_query) {
-              await handleCallbackQuery(innerPayload.callback_query as never, telegramCtx);
-            } else {
-              const message = innerPayload.message;
-              if (message) {
-                await handleIncomingMessage(message as never, telegramCtx);
-              }
-            }
-
-            await supabase
-              .from('vanguard_telegram_inbox')
-              .update({ status: 'completed', error_log: null, updated_at: new Date().toISOString() })
-              .eq('id', record.id);
-          } catch (err: any) {
-            console.error(`[vanguard-nightly] Retry failed for inbox item ${record.id}:`, err);
-            const trace = err instanceof Error ? `${err.name}: ${err.message}\n${err.stack}` : String(err);
-            await supabase
-              .from('vanguard_telegram_inbox')
-              .update({ status: 'failed', error_log: trace, updated_at: new Date().toISOString() })
-              .eq('id', record.id);
-          }
-        }
+      for (const { id, worker_type } of failedItems ?? []) {
+        console.log(`[vanguard-nightly] Retrying inbox item ${id}`);
+        // Jedna dodatkowa próba (claim dopuszcza attempts < 3); przebieg i status należą do workera.
+        const { error: resetError } = await supabase
+          .from('vanguard_telegram_inbox')
+          .update({ status: 'pending', attempts: 2, updated_at: new Date().toISOString() })
+          .eq('id', id)
+          .in('status', ['failed', 'timeout']);
+        if (resetError) throw resetError;
+        // Głosówki transkrybuje wyłącznie VPS, więc wracają do jego kolejki.
+        const { error } = worker_type === 'vps'
+          ? await supabase.rpc('enqueue_sparky_job', {
+            p_type: 'transcribe_telegram_voice', p_payload: { inbox_id: id },
+          })
+          : await supabase.functions.invoke('vanguard-telegram-worker', { body: { record: { id } } });
+        if (error) console.error(`[vanguard-nightly] Retry failed for inbox item ${id}:`, error);
       }
     });
 
@@ -267,6 +243,9 @@ Deno.serve(serveJson(async (req, ctx) => {
       }
       return { violations: violations.length };
     });
+
+    // 9. stream rows saved while embeddings failed (non-critical)
+    await runLedgerStep(supabase, userId, runId, 'embed-missing-stream', false, () => embedMissingStreamRows(supabase, userId));
 
     console.log('[vanguard-nightly] Pipeline finished successfully.');
     return {

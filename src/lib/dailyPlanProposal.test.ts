@@ -36,8 +36,6 @@ const baseCtx = (): DirectionContextData => ({
     ],
     upcoming: [],
   },
-  mustPins: [],
-  openMustPins: [{ id: 'pin1', title: 'Nagraj pitch', projectId: 'p2', done: false, slot: 'must' }],
   urgentTodos: [{ id: 't1', title: 'Oddzwoń do klienta', priority: 'urgent', due_date: null, projectId: 'p2', projectName: 'Sprzedaż' }],
   activeProjects: [],
   powerListStats: { daysLogged: 0, daysWithWins: 0, tasksDone: 0, tasksSet: 0 },
@@ -47,24 +45,21 @@ const baseCtx = (): DirectionContextData => ({
   monthTheme: null,
   monthLabel: null,
   bhagLine: null,
-  focus: { skillId: null, skillLabel: null, subskillLabel: null, targetLevel: null },
   weekCheckpointsDone: 0,
   weekCheckpointsDue: 1,
   skills: [],
 });
 
 describe('buildDailyPlanProposal', () => {
-  it('prioritizes MUST then week goals then overdue then urgent', () => {
+  it('prioritizes week goals then overdue then urgent', () => {
     const slots = buildDailyPlanProposal(baseCtx(), pillarBindings);
-    expect(slots[0].task).toBe('Nagraj pitch');
-    expect(slots[0].pinId).toBe('pin1');
-    expect(slots[1].task).toBe('Siłownia 2x');
-    expect(slots[1].projectId).toBe('p-gym');
-    expect(slots[1].targetValue).toBe('1');
-    expect(slots[2].task).toBe('Plan treningowy');
-    expect(slots[2].checkpointId).toBe('cp1');
-    expect(slots[3].task).toBe('Oddzwoń do klienta');
-    expect(slots[3].todoId).toBe('t1');
+    expect(slots[0].task).toBe('Siłownia 2x');
+    expect(slots[0].projectId).toBe('p-gym');
+    expect(slots[0].targetValue).toBe('1');
+    expect(slots[1].task).toBe('Plan treningowy');
+    expect(slots[1].checkpointId).toBe('cp1');
+    expect(slots[2].task).toBe('Oddzwoń do klienta');
+    expect(slots[2].todoId).toBe('t1');
   });
 
   it('suggests daily KPI chunk from weekly target', () => {
