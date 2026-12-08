@@ -19,7 +19,6 @@ export interface ExportData {
   habitLogs: Tables<'habit_logs'>[];
   ouraData: Tables<'oura_daily_summary'>[];
   ouraEnhanced: Tables<'oura_enhanced'>[];
-  ouraDerived: { day: string; [key: string]: unknown }[];
   photos: Tables<'progress_photos'>[];
   locationHistory: Tables<'location_history'>[];
   fundament: Tables<'user_fundament'> | null;
@@ -54,7 +53,6 @@ export async function fetchExportData(
     { data: habitLogs },
     { data: ouraData },
     { data: ouraEnhanced },
-    { data: ouraDerived },
     { data: photos },
     { data: locationHistory },
     { data: fundament },
@@ -75,7 +73,6 @@ export async function fetchExportData(
     includeHabits ? supabase.from('habit_logs').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to) : Promise.resolve(emptyRes()),
     includeOura ? supabase.from('oura_daily_summary').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to) : Promise.resolve(emptyRes()),
     includeOura ? supabase.from('oura_enhanced').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to) : Promise.resolve(emptyRes()),
-    includeOura ? supabase.from('oura_derived_daily').select('*').eq('user_id', session.user.id).gte('day', dateRange.from).lte('day', dateRange.to) : Promise.resolve(emptyRes()),
     supabase.from('progress_photos').select('*').eq('user_id', session.user.id).gte('date', dateRange.from).lte('date', dateRange.to),
     supabase.from('location_history').select('*').eq('user_id', session.user.id).gte('created_at', exportStartIso).lte('created_at', exportEndIso),
     supabase.from('user_fundament').select('*').eq('user_id', session.user.id).maybeSingle(),
@@ -103,7 +100,6 @@ export async function fetchExportData(
     habitLogs: (habitLogs ?? []) as Tables<'habit_logs'>[],
     ouraData: (ouraData ?? []) as Tables<'oura_daily_summary'>[],
     ouraEnhanced: (ouraEnhanced ?? []) as Tables<'oura_enhanced'>[],
-    ouraDerived: (ouraDerived ?? []) as ExportData['ouraDerived'],
     photos: (photos ?? []) as Tables<'progress_photos'>[],
     locationHistory: (locationHistory ?? []) as Tables<'location_history'>[],
     fundament: (fundament ?? null) as Tables<'user_fundament'> | null,

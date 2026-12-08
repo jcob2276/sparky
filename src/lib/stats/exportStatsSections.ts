@@ -6,10 +6,9 @@ import { breakdownPhoneUsageDaily, formatPhoneUsagePct } from './phoneUsageSumma
 interface OURASectionParams {
   dayOura: Tables<'oura_daily_summary'>;
   dayOuraEnhanced: Tables<'oura_enhanced'> | undefined;
-  dayOuraDerived: Record<string, unknown> | undefined;
 }
 
-export function renderOuraSection({ dayOura, dayOuraEnhanced, dayOuraDerived }: OURASectionParams): string {
+export function renderOuraSection({ dayOura, dayOuraEnhanced }: OURASectionParams): string {
   let md = `#### 💍 Oura Ring\n`;
   md += `- **Readiness:** ${dayOura.readiness_score || '--'} | **Sleep Score:** ${dayOuraEnhanced?.sleep_score || '--'} | **Activity Score:** ${dayOuraEnhanced?.activity_score || '--'}\n`;
 
@@ -41,14 +40,11 @@ export function renderOuraSection({ dayOura, dayOuraEnhanced, dayOuraDerived }: 
   }
   md += `\n`;
 
-  if (dayOuraEnhanced || dayOuraDerived) {
-    const hrMin = dayOuraDerived?.sleep_hr_min || dayOuraEnhanced?.sleep_lowest_heart_rate || '--';
-    const hrAvg = dayOuraDerived?.sleep_hr_avg || dayOuraEnhanced?.sleep_average_heart_rate || '--';
-    const hrvAvg = dayOuraDerived?.sleep_hrv_avg || dayOuraEnhanced?.sleep_average_hrv || '--';
-    const hrvPeak = dayOuraDerived?.sleep_hrv_peak || '--';
-    md += `- **Tętno i HRV (Sen):** Min: ${hrMin} bpm | Średnie: ${hrAvg} bpm || Średnie HRV: ${hrvAvg} ms`;
-    if (hrvPeak !== '--') md += ` | Szczytowe HRV: ${hrvPeak} ms`;
-    md += `\n`;
+  if (dayOuraEnhanced) {
+    const hrMin = dayOuraEnhanced.sleep_lowest_heart_rate || '--';
+    const hrAvg = dayOuraEnhanced.sleep_average_heart_rate || '--';
+    const hrvAvg = dayOuraEnhanced.sleep_average_hrv || '--';
+    md += `- **Tętno i HRV (Sen):** Min: ${hrMin} bpm | Średnie: ${hrAvg} bpm || Średnie HRV: ${hrvAvg} ms\n`;
   }
 
   if (dayOuraEnhanced) {

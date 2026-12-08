@@ -24,7 +24,7 @@ async function runEval(run_id: string, questions: any[], user_id: string, offset
   try {
     const todayWarsawDate = getWarsawDateString();
     const [{ data: recentBiometrics }, { data: todayWinRow }, { data: planRows }] = await Promise.all([
-      supabase.from('vanguard_daily_aggregates').select('date, final_state, sleep_hours, hrv_avg, execution_score, dopamine_load_index, readiness_score, sleep_score, activity_score').eq('user_id', user_id).order('date', { ascending: false }).limit(7),
+      supabase.from('vanguard_daily_aggregates').select('date, final_state, sleep_hours, hrv_avg, execution_score, dopamine_load_index, readiness_score').eq('user_id', user_id).order('date', { ascending: false }).limit(7),
       supabase.from('daily_wins').select(`result, daily_win_tasks(${DAILY_WIN_TASK_COLUMNS})`).eq('user_id', user_id).eq('date', todayWarsawDate).maybeSingle(),
       supabase.from('daily_reconciliations').select('planning_summary, answered_at').eq('user_id', user_id).not('planning_summary', 'is', null).order('created_at', { ascending: false }).limit(5),
     ]);
