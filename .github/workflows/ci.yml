@@ -69,6 +69,9 @@ jobs:
       - name: Test edge function logic (Deno)
         run: npm run test:edge
 
+      - name: Build UI
+        run: npm run build
+
       - name: UI smoke
         run: npm run smoke:ui
 
