@@ -47,8 +47,8 @@ Zasady i dokumenty domenowe: [indeks](docs/README.md).
 
 - [ ] Odbiór na zalogowanej aplikacji: edycja, przeniesienie, usunięcie i zapis wstecz dają
   zgodne strain/world state oraz podsumowania dotkniętych i zależnych dni
-  (`workoutSideEffects.ts` → `strainRanges`).
-  **Zostaje:** trening odtworzony z kolejki offline nie uruchamia przeliczenia obciążenia.
+  (`workoutSideEffects.ts` → `strainRanges`); trening i posiłek odtworzone z kolejki offline
+  uruchamiają te same przeliczenia (`offlineReplayEffects.ts`).
 
 ### Część III / DC-12 — replay odświeża konsumentów
 <a id="dc-12"></a>

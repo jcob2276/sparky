@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { notify } from './notify';
 import { queryClient } from './queryClient';
+import { runReplayEffects } from './offlineReplayEffects';
 import { addQueuedWrite, getQueuedWrites, removeQueuedWrite, saveToDeadLetterQueue } from './offlineQueueStore';
 
 // Dynamic table dispatch requires bypassing the generic table-name constraint.
@@ -131,6 +132,7 @@ export async function flushOfflineQueue(): Promise<void> {
         }
       }
       await removeQueuedWrite(entry.id);
+      runReplayEffects(ownerId, entry.fn, entry.args);
       synced++;
     }
     if (synced > 0) {
