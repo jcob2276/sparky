@@ -20,14 +20,20 @@ export async function listProgressPhotos(userId: string): Promise<ProgressPhoto[
     .eq('user_id', userId)
     .order('date', { ascending: true });
   if (error) throw error;
-  const rows = data ?? [];
+  return signProgressPhotos(data ?? []);
+}
 
+/** Replaces stored photo URLs with signed ones (1 h); the bucket is private. */
+export async function signProgressPhotos(
+  rows: ProgressPhoto[],
+  client: Pick<typeof supabase, 'storage'> = supabase,
+): Promise<ProgressPhoto[]> {
   const paths = [...new Set(rows.flatMap((r) => [r.image_url, r.thumbnail_url])
     .map((u) => (u ? progressPhotoPath(u) : null))
     .filter((p): p is string => !!p))];
   if (paths.length === 0) return rows;
 
-  const { data: signed, error: signError } = await supabase.storage
+  const { data: signed, error: signError } = await client.storage
     .from(BUCKET)
     .createSignedUrls(paths, SIGNED_URL_TTL_SECONDS);
   if (signError) throw signError;

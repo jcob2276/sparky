@@ -4,6 +4,7 @@ import { fetchDailyWinTasks } from '../dailyWinTasksApi';
 import { warsawDayBoundsISO } from '../date';
 import type { ExportStatsMarkdownParams } from './exportStatsTypes';
 import { emptyRes } from './exportStatsHelpers';
+import { signProgressPhotos } from '../photosApi';
 
 export interface ExportData {
   sessions: Tables<'workout_sessions'>[];
@@ -100,7 +101,8 @@ export async function fetchExportData(
     habitLogs: (habitLogs ?? []) as Tables<'habit_logs'>[],
     ouraData: (ouraData ?? []) as Tables<'oura_daily_summary'>[],
     ouraEnhanced: (ouraEnhanced ?? []) as Tables<'oura_enhanced'>[],
-    photos: (photos ?? []) as Tables<'progress_photos'>[],
+    // Bucket jest prywatny: zapisany URL nie otwiera się bez podpisu.
+    photos: await signProgressPhotos((photos ?? []) as Tables<'progress_photos'>[], supabase).catch(() => (photos ?? []) as Tables<'progress_photos'>[]),
     locationHistory: (locationHistory ?? []) as Tables<'location_history'>[],
     fundament: (fundament ?? null) as Tables<'user_fundament'> | null,
     stravaData: (stravaData ?? []) as ExportData['stravaData'],

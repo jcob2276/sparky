@@ -12,7 +12,7 @@ vi.mock('./supabase', () => {
   };
 });
 
-import { listProgressPhotos, progressPhotoPath } from './photosApi';
+import { listProgressPhotos, progressPhotoPath, signProgressPhotos } from './photosApi';
 
 const BASE = 'https://x.supabase.co/storage/v1/object';
 
@@ -52,6 +52,20 @@ describe('listProgressPhotos', () => {
   it('skips signing when there are no photos', async () => {
     order.mockResolvedValue({ data: [], error: null });
     expect(await listProgressPhotos('u1')).toEqual([]);
+    expect(createSignedUrls).not.toHaveBeenCalled();
+  });
+});
+
+describe('signProgressPhotos', () => {
+  it('signs with the client it is given', async () => {
+    const clientSign = vi.fn().mockResolvedValue({ data: [{ path: 'u1/b.jpg', signedUrl: 'https://signed/b' }], error: null });
+    const client = { storage: { from: () => ({ createSignedUrls: clientSign }) } } as never;
+    const rows = await signProgressPhotos(
+      [{ id: 'p2', image_url: `${BASE}/public/progress-photos/u1/b.jpg`, thumbnail_url: null } as never],
+      client,
+    );
+    expect(clientSign).toHaveBeenCalledWith(['u1/b.jpg'], 3600);
+    expect(rows[0].image_url).toBe('https://signed/b');
     expect(createSignedUrls).not.toHaveBeenCalled();
   });
 });
