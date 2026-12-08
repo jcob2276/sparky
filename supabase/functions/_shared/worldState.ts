@@ -1,7 +1,7 @@
 import { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getWarsawDateString, warsawDayBoundsISO } from "./time.ts";
 import { getAggregateByDate } from "./repos/aggregatesRepo.ts";
-import { lastAvailableBiometrics, pickOuraRows, type LastAvailableBiometrics } from "./worldStateOura.ts";
+import { compactOuraHistory, lastAvailableBiometrics, pickOuraRows, type LastAvailableBiometrics, type OuraHistoryDay } from "./worldStateOura.ts";
 import { DAILY_WIN_TASK_COLUMNS, withLegacySlots } from "./dailyWinTasks.ts";
 import { isWorldStateCacheFresh } from "./worldStateCache.ts";
 
@@ -21,7 +21,7 @@ export interface WorldState {
     hrv_avg: number | null;
     readiness_score: number | null;
     last_available: LastAvailableBiometrics | null;
-    oura_history: any[] | null;
+    oura_history: OuraHistoryDay[];
     _meta: WorldStateMeta;
   };
   execution: {
@@ -202,7 +202,7 @@ export async function fetchWorldState(
       hrv_avg: oura?.hrv_avg ?? null,
       readiness_score: oura?.readiness_score ?? null,
       last_available: lastAvailableBiometrics(oura, ouraLatest),
-      oura_history: ouraData ?? null,
+      oura_history: compactOuraHistory(ouraData, date),
       _meta: {
         source: 'oura_daily_summary',
         freshness_hours: ouraFreshness,
