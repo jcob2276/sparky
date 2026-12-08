@@ -32,6 +32,11 @@ final class FoodWidgetStore {
             .apply();
     }
 
+    /** Zapomina odrzucony token; przy następnym otwarciu aplikacja widzi brak userId i rejestruje widget od nowa. */
+    static void forgetCredentials(Context context) {
+        prefs(context).edit().remove(KEY_USER_ID).remove(KEY_TOKEN).apply();
+    }
+
     static boolean hasCredentials(Context context) {
         SharedPreferences p = prefs(context);
         return p.getString(KEY_TOKEN, null) != null && p.getString(KEY_USER_ID, null) != null;
