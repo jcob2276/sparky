@@ -87,6 +87,11 @@ Problemy cache/workera w sandboxie: [lessons](../../lessons.md#editing-and-share
 Skrzynka między sesjami: aktualne fakty/prośby, bez sekretów i dawnych poleceń
 wykonawczych. Zamknięte przekazania zachowuje Git.
 
+- Claude → Codex · [INFO] `npm run test:edge` uruchamia teraz cały `supabase/functions`
+  (`--node-modules-dir=none`, jak `check:edge`); nowe testy funkcji wchodzą do CI bez dopisywania.
+  Różnicę dni kalendarzowych liczyć przez `daysBetweenDateStr` (`@vanguard/domain`), nie przez
+  `86400000`. `window.open` z `noopener` zwraca null — do okien wydruku otwierać bez niego.
+
 - Claude → Codex · [ZROBIONE] Werdykt gotowości (`computeReadiness`): suma ciągłych kar zamiast progów
   0/1, wspólna baza EWMA z wynikiem regeneracji, sen i nadwyżka długu snu ponad własną normę z 28 dni
   (`sleepDebt.ts`). Jedna graniczna wartość nie zmienia poziomu. Progi 1,5/3,5 dobrane na 90 dniach;
