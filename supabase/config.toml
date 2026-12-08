@@ -168,10 +168,6 @@ verify_jwt = false
 import_map = "./functions/import_map.json"
 verify_jwt = false
 
-[functions.vanguard-kpi-suggest]
-import_map = "./functions/import_map.json"
-verify_jwt = false
-
 [functions.lookup-food]
 import_map = "./functions/import_map.json"
 verify_jwt = true

@@ -34,7 +34,6 @@ $all = @(
   "vanguard-eval-runner",
   "vanguard-graph-embedder",
   "vanguard-keep-triage",
-  "vanguard-kpi-suggest",
   "vanguard-librarian",
   "vanguard-mcp-server",
   "vanguard-metabolism",
