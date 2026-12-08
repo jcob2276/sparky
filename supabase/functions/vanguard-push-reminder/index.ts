@@ -174,6 +174,7 @@ Deno.serve(serveJson(async (_req, ctx) => {
           tag: `obligation-${raw.id}-${hit.key}`,
         });
 
+        let queuedTelegram = false;
         // Also queue Telegram Oracle Ping for urgent obligations (<= 7 days)
         if (hit.offset >= -7 && hit.offset <= 0) {
           const isToday = hit.offset === 0;
@@ -197,10 +198,12 @@ Deno.serve(serveJson(async (_req, ctx) => {
               { onConflict: "dedupe_key", ignoreDuplicates: true },
             );
             if (tgErr) console.error("[push-reminder] telegram outbox insert failed", raw.id, tgErr);
+            else queuedTelegram = true;
           }
         }
 
-        if (!result.delivered) continue;
+        // Martwy token FCM nie może ponawiać pusha co minutę, gdy przypomnienie już czeka na Telegramie.
+        if (!result.delivered && !queuedTelegram) continue;
 
         const nextSent = [...parseSentReminders(raw.sent_reminders), hit.key];
         raw.sent_reminders = nextSent;
