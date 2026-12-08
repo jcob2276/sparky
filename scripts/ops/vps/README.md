@@ -41,8 +41,11 @@ Przy wdrożeniu workera kopiuj razem `sparky-worker.py`, `finance_prices.py` i `
 do `/opt/sparky-worker/`, a potem restartuj usługę. Snapshot ma datę obserwacji Warsaw;
 brak ceny dowolnej aktywnej pozycji blokuje zapis niepełnej sumy.
 
-Cache kontekstu to trzy pliki: `context_cache_builder.py`, `context_snapshot.py` i `dossier_builder.py`;
+Dossier Wyroczni (job `build_context_cache`) to trzy pliki: `context_cache_builder.py`, `context_snapshot.py` i `dossier_builder.py`;
 kopiuj je razem. Usługa ma `ProtectSystem=strict`, więc worker nie zapisuje niczego w `/opt`.
+
+Glosowki (`transcribe_telegram_voice`) worker przejmuje przez RPC `claim_telegram_inbox`, wiec migracja
+`20261208110000_telegram_inbox_lease` i funkcja `vanguard-telegram-worker` musza byc wdrozone przed nowym `sparky-worker.py`.
 
 Nowy typ = nowa funkcja z dekoratorem `@handler("nazwa")` w `sparky-worker.py`, potem `scp` + `systemctl restart sparky-worker`.
 

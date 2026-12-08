@@ -8,7 +8,7 @@ import { MessageContext, MessageInterceptor } from "../interceptors.ts";
 export class StreamWriterInterceptor implements MessageInterceptor {
   name = "StreamWriterInterceptor";
   async handle(ctx: MessageContext): Promise<boolean> {
-    if (ctx.mode !== "knowledge") {
+    if (ctx.mode !== "knowledge" && !ctx.streamRecordId) {
       const voiceDurationSec = ctx.voiceAttachment?.duration || 0;
       let voiceWpm: number | null = null;
       if (ctx.isVoice && voiceDurationSec > 0) {

@@ -1,5 +1,6 @@
 import { safeSendTelegram } from "../_utils/helpers.ts";
 import { DEFAULT_REPLY_KEYBOARD } from "../_utils/constants.ts";
+import { inboxStepKey } from "../../_shared/infra/telegram/inboxRun.ts";
 import { getTodayWarsaw, WARSAW_TZ, warsawOffsetSuffix } from "@vanguard/domain";
 
 export function parsePokeTime(rawTime: string, now = new Date()): { date: Date; display: string } | null {
@@ -95,7 +96,7 @@ export async function handlePokeCommand(
   }
 
   try {
-    const { error } = await supabase.from("outbound_messages").insert({
+    const { error } = await supabase.from("outbound_messages").upsert({
       user_id: vanguardUserId,
       chat_id: chatId,
       payload: {
@@ -117,8 +118,8 @@ export async function handlePokeCommand(
       send_after: parsed.date.toISOString(),
       status: "pending",
       priority: 10,
-      dedupe_key: `poke_${chatId}_${Date.now()}`,
-    });
+      dedupe_key: inboxStepKey("poke") ?? `poke_${chatId}_${Date.now()}`,
+    }, { onConflict: "dedupe_key", ignoreDuplicates: true });
 
     if (error) throw error;
 

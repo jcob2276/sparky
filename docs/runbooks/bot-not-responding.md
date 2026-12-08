@@ -12,7 +12,7 @@
 5. Webhook 200 oznacza trwały inbox, nie gotową odpowiedź. Sprawdź kolejki i logi worker/sender:
 
 ```sql
-SELECT id, status, error_log, updated_at
+SELECT id, status, attempts, leased_until, error_log, updated_at
 FROM vanguard_telegram_inbox ORDER BY created_at DESC LIMIT 10;
 
 SELECT id, status, attempts, send_after, error_log, updated_at
@@ -22,7 +22,7 @@ SELECT id, date, status, planning_status, user_response IS NOT NULL AS has_respo
 FROM daily_reconciliations ORDER BY created_at DESC LIMIT 3;
 ```
 
-Inbox pending/processing bez postępu: sprawdź DB trigger i wywołanie `vanguard-telegram-worker`.
+Inbox pending/processing do trzech prób ponawia `vanguard_inbox_watchdog` (co 2 min). Bez postępu: sprawdź DB trigger i wywołanie `vanguard-telegram-worker`.
 Failed: czytaj `error_log` i `audit_events`. Outbox pending z przyszłym `send_after` jest zaplanowany;
 failed lub utknięty processing wymaga logów `vanguard-outbox-sender`, nie ponownego capture.
 

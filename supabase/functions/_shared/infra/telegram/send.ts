@@ -10,12 +10,15 @@
 
 import { createServiceClient } from "../../supabase.ts";
 import { fetchWithRetry } from "../../httpClient.ts";
+import { inboxContentKey } from "./inboxRun.ts";
 
 export interface SendMessageOptions {
   parseMode?: string;
   disableNotification?: boolean;
   replyMarkup?: unknown;
   direct?: boolean;
+  /** Klucz outboxa; druga wiadomość z tym samym kluczem nie zostanie wysłana. */
+  dedupeKey?: string;
 }
 
 export type TelegramSendResult = {
@@ -25,13 +28,16 @@ export type TelegramSendResult = {
 };
 
 // Helper function to queue outbound requests generic way
-async function queueOutbox(method: string, body: Record<string, unknown>): Promise<boolean> {
+async function queueOutbox(method: string, body: Record<string, unknown>, dedupeKey?: string): Promise<boolean> {
   try {
     const supabase = createServiceClient();
-    const { error } = await supabase.from("outbound_messages").insert({
-      chat_id: Number(body.chat_id),
-      payload: { method, body }
-    });
+    // Edycje i reakcje są idempotentne po stronie Telegrama; klucz potrzebny jest tylko nowym wiadomościom.
+    const key = dedupeKey ?? (method === "sendMessage" ? await inboxContentKey(body) : null);
+    const row = { chat_id: Number(body.chat_id), payload: { method, body } };
+    const outbox = supabase.from("outbound_messages");
+    const { error } = key
+      ? await outbox.upsert({ ...row, dedupe_key: key }, { onConflict: "dedupe_key", ignoreDuplicates: true })
+      : await outbox.insert(row);
     if (error) {
       console.error(`[telegram] outbox insert error for ${method}:`, error);
       return false;
@@ -110,7 +116,7 @@ export async function sendMessageParsed(
     parse_mode: options.parseMode,
     disable_notification: options.disableNotification,
     reply_markup: options.replyMarkup,
-  });
+  }, options.dedupeKey);
 
   return { ok: queued, messageId: 0 };
 }
@@ -142,7 +148,7 @@ export async function sendMessage(
   }
 
   // Queue to outbox
-  const queued = await queueOutbox("sendMessage", body);
+  const queued = await queueOutbox("sendMessage", body, options.dedupeKey);
   return new Response(JSON.stringify({ ok: queued, result: { message_id: 0 } }), {
     status: queued ? 200 : 500,
     headers: { "Content-Type": "application/json" },

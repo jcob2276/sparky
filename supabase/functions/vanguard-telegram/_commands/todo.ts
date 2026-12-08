@@ -5,6 +5,7 @@ import { LLM_TASKS } from "../../_shared/llm/tasks.ts";
 import { DEFAULT_REPLY_KEYBOARD } from "../_utils/constants.ts";
 import { fetchWorldState } from "../../_shared/worldState.ts";
 import { sendChatAction } from "../../_shared/telegram.ts";
+import { inboxStepId } from "../../_shared/infra/telegram/inboxRun.ts";
 import {
   buildTodoInsertRow,
   type TodoPriority,
@@ -117,7 +118,9 @@ Zwróć TYLKO czysty obiekt JSON.`;
       tags: ['telegram', ...(scheduledTime ? ['reminder'] : [])],
     });
 
-    const { data: inserted, error } = await supabase.from('todo_items').insert(payload).select('id').single();
+    const todoId = await inboxStepId('todo');
+    const { error } = await supabase.from('todo_items')
+      .upsert({ ...payload, id: todoId }, { onConflict: 'id', ignoreDuplicates: true });
     if (error) throw error;
 
     fetchWorldState(supabase, vanguardUserId, todayStr, undefined, true).catch((e) => {
@@ -149,7 +152,7 @@ Zwróć TYLKO czysty obiekt JSON.`;
 
     await safeSendTelegram(chatId, messageText, telegramToken, {
       reply_markup: {
-        inline_keyboard: [[{ text: 'Cofnij', callback_data: `todo_undo:${inserted.id}` }]],
+        inline_keyboard: [[{ text: 'Cofnij', callback_data: `todo_undo:${todoId}` }]],
       },
     });
   } catch (err) {

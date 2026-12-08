@@ -35,12 +35,13 @@ export class ForceReplyInterceptor implements MessageInterceptor {
 export class IdempotencyInterceptor implements MessageInterceptor {
   name = "IdempotencyInterceptor";
   async handle(ctx: MessageContext): Promise<boolean> {
-    const { exists: isDuplicate, shouldStop } = await checkIdempotency(
+    const { exists: isDuplicate, shouldStop, resumeStreamId } = await checkIdempotency(
       ctx.messageId,
       ctx.chatId,
       ctx,
       tryResumeStuckReconciliationVoice,
     );
+    if (resumeStreamId) ctx.streamRecordId = resumeStreamId;
     if (isDuplicate) {
       return shouldStop;
     }

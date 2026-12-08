@@ -22,6 +22,11 @@ Oracle / analyst / syntezy ← stream, confirmed evidence, graf i pochodna wiki
 Integracje / loggery domenowe → tabele domenowe → agregaty / UI / analizy
 ```
 
+Wiadomość z Telegrama jest wznawialna: unikalny `update_id` i lease w `vanguard_telegram_inbox`
+(RPC `claim/complete/fail_telegram_inbox`) dopuszczają jednego wykonawcę naraz (Edge, VPS, nightly).
+`vanguard_inbox_watchdog` ponawia do trzech prób, potem oznacza `timeout`. Kroki przebiegu mają stałe
+klucze `tg:<inbox_id>:<krok>` (`_shared/infra/telegram/inboxRun.ts`), więc ponowienie ich nie dubluje.
+
 Vault ingest w `vanguard-capture` zapisuje chunki streamu; architect wyciąga relacje później.
 Oracle nie zapisuje grafu ani wiedzy automatycznie na turze rozmowy. Wiki jest kompilowaną
 pamięcią pochodną, nie dowodem źródłowym. Kontekst bieżący: stream 72h przed archiwum;

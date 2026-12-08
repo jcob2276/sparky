@@ -1,9 +1,9 @@
 /**
  * @function vanguard-telegram-worker
- * @trigger DB trigger na wstawienie nowego rekordu w vanguard_telegram_inbox (async)
+ * @trigger DB trigger na wstawienie nowego rekordu w vanguard_telegram_inbox (async), watchdog, VPS po transkrypcji
  * @role Asynchroniczny procesor Telegrama: przetwarza wiadomości i callbacki z kolejki inbox.
  * @reads vanguard_telegram_inbox, vanguard_stream, daily_reconciliations
- * @writes vanguard_telegram_inbox (status, error_log)
+ * @writes vanguard_telegram_inbox (przez RPC claim/complete/fail_telegram_inbox)
  * @calls api.telegram.org (poprzez send.ts), deepseek-v4-flash, Gemini audio (zapasowy model po awarii)
  * @consumer Wynik działania procesora (odpowiedź do użytkownika na Telegramie)
  * @status active
@@ -14,6 +14,14 @@ import { createTelegramContext } from "../vanguard-telegram/_router/config.ts";
 import { handleCallbackQuery } from "../vanguard-telegram/_router/callbacks.ts";
 import { handleIncomingMessage } from "../vanguard-telegram/_router/messages.ts";
 import { logCriticalError } from "../_shared/errorLogging.ts";
+import { withInboxRun } from "../_shared/infra/telegram/inboxRun.ts";
+
+type ClaimedInbox = {
+  id: string;
+  payload: Record<string, unknown>;
+  attempts: number;
+  lease_token: string;
+};
 
 // Same "always 200" design as vanguard-outbox-sender — the async DB trigger must not see
 // a non-2xx or it retries indefinitely. Errors are caught, logged, and swallowed here.
@@ -27,52 +35,44 @@ Deno.serve(serveJson(async (req, ctx) => {
 
   const supabase = ctx.supabase;
   let recordId: string | null = null;
+  let leaseToken: string | null = null;
   try {
-    const payload = await req.clone().json();
-    const { record } = payload;
-
-    if (!record || !record.id || !record.payload) {
-      return { error: "Invalid payload structure" };
-    }
-
+    const { record, lease_token } = await req.clone().json();
+    if (!record?.id) return { error: "Invalid payload structure" };
     recordId = record.id;
 
-    // 1. Mark status as 'processing'
-    const { error: startError } = await supabase
-      .from("vanguard_telegram_inbox")
-      .update({ status: "processing", updated_at: new Date().toISOString() })
-      .eq("id", recordId);
+    // 1. Przejmij rekord; lease_token z VPS-a kontynuuje jego próbę zamiast zaczynać nową.
+    const { data: claimed, error: claimError } = await supabase
+      .rpc("claim_telegram_inbox", { p_id: recordId, p_token: lease_token ?? null })
+      .maybeSingle();
 
-    if (startError) {
-      console.error(`[telegram-worker] failed to set processing status for ${recordId}:`, startError);
-      return { error: startError.message };
+    if (claimError) {
+      console.error(`[telegram-worker] failed to claim ${recordId}:`, claimError);
+      return { error: claimError.message };
+    }
+    if (!claimed) {
+      console.log(`[telegram-worker] inbox id ${recordId} already claimed or finished, skipping`);
+      return { ok: true, skipped: true };
     }
 
-    console.log(`[telegram-worker] started processing inbox id: ${recordId}`);
+    const inbox = claimed as ClaimedInbox;
+    leaseToken = inbox.lease_token;
+    console.log(`[telegram-worker] started processing inbox id: ${recordId} (attempt ${inbox.attempts})`);
 
-    const innerPayload = record.payload;
-    const telegramCtx = {
-      ...createTelegramContext(),
-      inboxRecordId: record.id
-    };
-
-    if (innerPayload.callback_query) {
-      await handleCallbackQuery(innerPayload.callback_query as never, telegramCtx);
-    } else {
-      const message = innerPayload.message;
-      if (message) {
-        await handleIncomingMessage(message as never, telegramCtx);
+    const telegramCtx = { ...createTelegramContext(), inboxRecordId: inbox.id };
+    await withInboxRun({ id: inbox.id, attempt: inbox.attempts }, async () => {
+      if (inbox.payload.callback_query) {
+        await handleCallbackQuery(inbox.payload.callback_query as never, telegramCtx);
+      } else if (inbox.payload.message) {
+        await handleIncomingMessage(inbox.payload.message as never, telegramCtx);
       }
-    }
+    });
 
-    // 2. Mark status as 'completed'
-    const { error: endError } = await supabase
-      .from("vanguard_telegram_inbox")
-      .update({ status: "completed", updated_at: new Date().toISOString() })
-      .eq("id", recordId);
-
-    if (endError) {
-      console.error(`[telegram-worker] failed to set completed status for ${recordId}:`, endError);
+    // 2. Zakończ; utracony lease nie cofa wykonanej pracy, więc tylko go odnotuj.
+    const { data: completed, error: endError } = await supabase
+      .rpc("complete_telegram_inbox", { p_id: recordId, p_token: leaseToken });
+    if (endError || !completed) {
+      console.error(`[telegram-worker] failed to complete ${recordId}:`, endError ?? "lease lost");
     }
 
     return { ok: true };
@@ -80,17 +80,11 @@ Deno.serve(serveJson(async (req, ctx) => {
   } catch (err) {
     console.error("[telegram-worker] processing failed:", err);
 
-    // Attempt to save error stack to DB
-    if (recordId) {
-      try {
-        const trace = err instanceof Error ? `${err.name}: ${err.message}\n${err.stack}` : String(err);
-        await supabase
-          .from("vanguard_telegram_inbox")
-          .update({ status: "failed", error_log: trace, updated_at: new Date().toISOString() })
-          .eq("id", recordId);
-      } catch (dbErr: unknown) {
-        console.error('[telegram-worker] db update failure:', dbErr);
-      }
+    if (recordId && leaseToken) {
+      const trace = err instanceof Error ? `${err.name}: ${err.message}\n${err.stack}` : String(err);
+      const { error: failError } = await supabase
+        .rpc("fail_telegram_inbox", { p_id: recordId, p_token: leaseToken, p_error: trace });
+      if (failError) console.error("[telegram-worker] db update failure:", failError);
     }
 
     await logCriticalError({

@@ -89,5 +89,65 @@ class ArchiveHandlerTest(unittest.TestCase):
             real.call_archive_function("sync", {})
 
 
+INBOX = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+
+
+class VoiceLeaseTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.worker = load_worker(os.path.join(self.tmp.name, "archive.db"))
+        self.sql, self.row = [], None
+        test = self
+
+        class Conn:
+            def __enter__(self): return self
+            def __exit__(self, *_): return False
+            def execute(self, query, params):
+                test.sql.append((query, params))
+                return types.SimpleNamespace(fetchone=lambda: test.row)
+
+        self.worker.psycopg.connect = lambda *a, **k: Conn()
+        self.handed_off = []
+        self.worker.hand_off_to_edge = lambda *a: self.handed_off.append(a)
+        self.worker.transcribe_voice_message = lambda inbox_id, msg: "transkrypcja"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def claim(self, **message):
+        self.row = {"payload": {"message": message}, "lease_token": "lease-1"}
+
+    def run_job(self):
+        return self.worker.h_transcribe_telegram_voice({"inbox_id": INBOX})
+
+    def test_skips_when_claim_is_refused(self):
+        self.assertEqual(self.run_job(), {"status": "skipped"})
+        self.assertEqual(self.handed_off, [])
+
+    def test_hands_transcription_off_with_its_lease(self):
+        self.claim(voice={"file_id": "f"})
+        self.run_job()
+        [(inbox_id, payload, token)] = self.handed_off
+        self.assertEqual((inbox_id, payload["message"]["text"], token), (INBOX, "transkrypcja", "lease-1"))
+
+    def test_retry_reuses_saved_transcription(self):
+        self.claim(voice={"file_id": "f"}, text="gotowe")
+        self.worker.transcribe_voice_message = lambda *a: self.fail("ponowna transkrypcja")
+        self.assertEqual(self.run_job()["transcription"], "gotowe")
+
+    def test_failure_releases_the_lease_and_propagates(self):
+        self.claim(voice={"file_id": "f"})
+
+        def broken(*_):
+            raise RuntimeError("Gemini padl")
+
+        self.worker.transcribe_voice_message = broken
+        with self.assertRaises(RuntimeError):
+            self.run_job()
+        query, params = self.sql[-1]
+        self.assertIn("fail_telegram_inbox", query)
+        self.assertEqual(params, (INBOX, "lease-1", "Gemini padl"))
+
+
 if __name__ == "__main__":
     unittest.main()

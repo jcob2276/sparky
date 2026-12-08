@@ -5,6 +5,7 @@ import { LLM_TASKS } from "../../_shared/llm/tasks.ts";
 import { logCriticalError } from "../../_shared/errorLogging.ts";
 import { getReconciliationById } from "../../_shared/repos/reconciliationsRepo.ts";
 import { getStreamByTelegramMessageId, insertStreamRecord as insertStreamRow } from "../../_shared/repos/streamRepo.ts";
+import { inboxStepKey, isInboxRetry } from "../../_shared/infra/telegram/inboxRun.ts";
 import { safeSendTelegram } from "../_utils/helpers.ts";
 import { DEFAULT_REPLY_KEYBOARD, FOOD_APP_ONLY_MESSAGE } from "../_utils/constants.ts";
 import {
@@ -71,7 +72,7 @@ export async function checkIdempotency(
   chatId: number,
   ctx: TelegramRouterContext,
   tryResumeReconciliation: (messageId: number, chatId: number, ctx: any) => Promise<boolean>,
-): Promise<{ exists: boolean; shouldStop: boolean }> {
+): Promise<{ exists: boolean; shouldStop: boolean; resumeStreamId?: string }> {
   const { supabase } = ctx;
   try {
     const existing = await getStreamByTelegramMessageId(supabase, messageId);
@@ -84,6 +85,14 @@ export async function checkIdempotency(
           const resumed = await tryResumeReconciliation(messageId, chatId, ctx);
           return { exists: true, shouldStop: resumed };
         }
+      }
+      // Poprzednia próba zapisała stream i padła przed odpowiedzią: dokończ, zamiast uznać za duplikat.
+      const answerKey = isInboxRetry() ? inboxStepKey("answer:0") : null;
+      if (answerKey) {
+        const { data: answered, error } = await supabase.from("outbound_messages")
+          .select("id").eq("dedupe_key", answerKey).maybeSingle();
+        if (error) throw error;
+        if (!answered) return { exists: true, shouldStop: false, resumeStreamId: existing.id };
       }
       return { exists: true, shouldStop: true };
     }
