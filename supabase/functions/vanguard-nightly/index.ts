@@ -145,7 +145,8 @@ Deno.serve(serveJson(async (req, ctx) => {
       const { data: failedItems } = await supabase
         .from('vanguard_telegram_inbox')
         .select('id')
-        .eq('status', 'failed')
+        // Głosówkę po trzech błędach watchdog oznacza 'timeout', żeby powiadomić.
+        .or('status.eq.failed,and(status.eq.timeout,worker_type.eq.vps,attempts.gte.3)')
         .gte('created_at', threeDaysAgo);
 
       for (const { id } of failedItems ?? []) {
@@ -155,7 +156,7 @@ Deno.serve(serveJson(async (req, ctx) => {
           .from('vanguard_telegram_inbox')
           .update({ status: 'pending', attempts: 2, updated_at: new Date().toISOString() })
           .eq('id', id)
-          .eq('status', 'failed');
+          .in('status', ['failed', 'timeout']);
         if (resetError) throw resetError;
         const { error } = await supabase.functions.invoke('vanguard-telegram-worker', { body: { record: { id } } });
         if (error) console.error(`[vanguard-nightly] Retry failed for inbox item ${id}:`, error);
