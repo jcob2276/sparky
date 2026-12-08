@@ -46,7 +46,7 @@ function failure(text: string) {
   return { isError: true, content: [{ type: "text" as const, text }] };
 }
 
-export async function runTool(read: () => Promise<ToolData>) {
+async function runTool(read: () => Promise<ToolData>) {
   try {
     return result(await read());
   } catch (error) {

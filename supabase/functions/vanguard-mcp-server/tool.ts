@@ -31,7 +31,7 @@ export function defineTool<S extends z.ZodObject>(tool: {
   return tool as unknown as SparkyTool;
 }
 
-export const MAX_RANGE_DAYS = 92;
+const MAX_RANGE_DAYS = 92;
 
 export const rangeShape = {
   from: z.iso.date().optional().describe(
