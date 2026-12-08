@@ -126,14 +126,17 @@ export default function DrawingEditor({ userId, noteId, onClose, onInsertText }:
       return;
     }
     const url = URL.createObjectURL(png);
-    const printable = window.open('', '_blank', 'noopener,noreferrer');
+    // Bez 'noopener': z nim window.open zawsze zwraca null i wydruk spadał do pobierania pliku.
+    const printable = window.open('', '_blank');
     if (!printable) {
+      URL.revokeObjectURL(url);
       await downloadBlob(png, 'rysunek.png');
       return;
     }
-    printable.document.write(`<img decoding="async" loading="lazy" src="${url}" style="display:block;max-width:100%;margin:auto"><script>addEventListener('load',()=>{print();setTimeout(()=>close(),500)})</script>`);
+    printable.opener = null;
+    printable.addEventListener('pagehide', () => URL.revokeObjectURL(url));
+    printable.document.write(`<title>Rysunek</title><img alt="Rysunek" src="${url}" style="display:block;max-width:100%;margin:auto"><script>addEventListener('load',()=>{print();setTimeout(()=>close(),500)})</script>`);
     printable.document.close();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
