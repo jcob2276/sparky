@@ -75,29 +75,6 @@ jobs:
       - name: UI smoke
         run: npm run smoke:ui
 
-  # TEMPORARY: report what esm.sh serves this runner as public annotations (logs need sign-in). Downloads only.
-  esm-diagnostic:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - name: Report
-        run: |
-          url=https://esm.sh/tslib@2.8.1/denonext/tslib.mjs
-          curl -sS -D headers -o body "$url"
-          echo "::warning title=tslib::sha=$(sha256sum body | cut -c1-16) bytes=$(wc -c < body) lock=ebce3cd5facb6546 deno=$(deno --version | head -1)"
-          echo "::warning title=headers::$(grep -iE '^(server|cf-ray|cf-cache-status|age|etag|x-esm|content-type|last-modified|location)' headers | tr -d '\r' | tr '\n' ' ')"
-          echo "::warning title=head::$(head -c 300 body | tr '\n' ' ')"
-          deno test --no-check --node-modules-dir=none --allow-env --import-map=supabase/functions/import_map.json supabase/functions > out 2>&1 \
-            && echo "::warning title=deno::tests passed" \
-            || grep -iE 'integrity|checksum|lock|error:' out | head -6 | while IFS= read -r l; do echo "::warning title=deno::$l"; done
-
   secret-scan:
     runs-on: ubuntu-latest
     permissions:

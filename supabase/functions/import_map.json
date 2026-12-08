@@ -1,6 +1,7 @@
 {
   "imports": {
     "@vanguard/domain": "../../packages/domain/src/index.ts",
-    "@vanguard/domain/": "../../packages/domain/src/"
+    "@vanguard/domain/": "../../packages/domain/src/",
+    "https://esm.sh/@supabase/supabase-js@2": "npm:@supabase/supabase-js@2.107.0"
   }
 }
