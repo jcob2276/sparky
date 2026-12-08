@@ -65,14 +65,14 @@ export async function importMedicalLabResults(input: {
 }): Promise<void> {
   const resultDate = input.resultDate ?? getTodayWarsaw();
   const provider = input.provider ?? 'Diagnostyka';
-  const { error: documentError } = await supabase.from('medical_documents').insert({
+  const { data: document, error: documentError } = await supabase.from('medical_documents').insert({
     user_id: input.userId,
     document_date: resultDate,
     document_type: 'processed',
     source_name: input.docName,
     provider,
     clinical_validity: 'clinical',
-  });
+  }).select('id').single();
   if (documentError) throw documentError;
   const { error: labError } = await supabase.from('medical_lab_results').insert(
     input.results.map((result) => ({
@@ -90,7 +90,11 @@ export async function importMedicalLabResults(input: {
       provider,
     })),
   );
-  if (labError) throw labError;
+  if (labError) {
+    // Bez wyników dokument byłby pustym wpisem w Kartotece; ponowny import utworzyłby duplikat.
+    await supabase.from('medical_documents').delete().eq('id', document.id).eq('user_id', input.userId);
+    throw labError;
+  }
 }
 
 function mapEvent(row: {

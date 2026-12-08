@@ -86,7 +86,8 @@ export default function MedicalImport({ isOpen, onClose, series, onConfirmImport
 
   const toNumber = (raw: string): number | null => {
     if (raw.trim() === '') return null;
-    const num = Number(raw);
+    // Wyniki z polskich laboratoriów i klawiatury mają przecinek: „5,2” nie może po cichu wypaść z importu.
+    const num = Number(raw.trim().replace(',', '.'));
     return Number.isFinite(num) ? num : null;
   };
 

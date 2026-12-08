@@ -137,8 +137,9 @@ Zasady i dokumenty domenowe: [indeks](docs/README.md).
 ### Część V — Kartoteka
 <a id="kartoteka"></a>
 
-- [ ] Testy i rzeczywisty zapis/odczyt `MedicalRecordsView` / `medical_events`,
-  w tym izolacja właściciela.
+- [ ] Rzeczywisty zapis/odczyt `MedicalRecordsView` / `medical_events` na zalogowanej aplikacji.
+  Testy API (filtr właściciela, błąd nie jest pustą listą, wycofanie dokumentu przy
+  nieudanym imporcie wyników) są w `medicalRecordsApi.test.ts`.
 
 ### Zakład C — kontekst wyników badań
 <a id="kontekst-badan"></a>
