@@ -8,7 +8,6 @@ import { LLM_TASKS } from "../../_shared/llm/tasks.ts";
 import { getWarsawDateString, getWarsawDayOfWeek, isWarsawWeekend } from "../../_shared/time.ts";
 import { CLASSIFY_SYSTEM, FRICTION_SYSTEM } from "../prompts.ts";
 import { normalizeClassification, normalizeFriction } from "./normalize.ts";
-import { handleClosureProposals } from "./closures.ts";
 import { runJevTriage } from "./jevTriage.ts";
 import { checkRedundancyWithJev } from "../../_shared/jevCompactor.ts";
 import { insertFrictionEventIfDetected } from "./frictionWriter.ts";
@@ -211,11 +210,6 @@ export async function handleStreamRecord(record: any, supabase: any): Promise<un
     if (rawEmbedding && Array.isArray(rawEmbedding) && typeof rawEmbedding[0] === 'number') {
       embedding = rawEmbedding as number[];
     }
-  }
-
-  // === Bi-temporalna logika: zamykanie wątków ===
-  if (classification.is_closure && classification.closed_topic_description && embedding) {
-    await handleClosureProposals(record, classification, embedding, supabase);
   }
 
   // === INSERT friction_event jeśli wykryto mikrotarcie, gest lub obserwację ===
