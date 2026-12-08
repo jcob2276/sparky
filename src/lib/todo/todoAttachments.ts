@@ -43,7 +43,7 @@ export async function uploadAttachment(userId: string, todoItemId: string, file:
   // Saved only as a stable locator; attachmentPath() turns it back into the path to sign.
   const { data: { publicUrl } } = supabase.storage.from(BUCKET).getPublicUrl(path);
 
-  const row = unwrap(
+  const row = unwrap<TodoAttachmentRow>(
     await supabase
       .from('todo_attachments')
       .insert({
