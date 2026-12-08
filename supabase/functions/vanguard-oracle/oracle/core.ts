@@ -259,7 +259,7 @@ export async function runOracleQuery(
     state_vector: safeStateVector,
   });
 
-  const pendingAction = await processOracleMutations(
+  await processOracleMutations(
     supabase,
     user_id,
     structuredResponse,
@@ -271,7 +271,6 @@ export async function runOracleQuery(
     ...structuredResponse, text, sources: rag.retrievedSources,
     intent_confirmed: structuredResponse.intent_confirmed || rag.intent,
     compressed_history: wasCompressed ? compressedHistory : undefined,
-    pending_action: pendingAction || undefined,
   };
 }
 

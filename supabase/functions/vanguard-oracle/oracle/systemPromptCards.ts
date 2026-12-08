@@ -50,20 +50,6 @@ Przykład użycia:
   ...
 }
 
-OPCJONALNE — AKTUALIZACJA SCHEDULE (schedule_mutation):
-Gdy użytkownik pyta o plan tygodnia lub prosi o dodanie/zmianę — dodaj pole "schedule_mutation":
-{
-  "schedule_mutation": {
-    "action": "set_presentation" | "add_pending_item" | "complete_pending_item",
-    "hero": { "cardId": "...", "title": "...", "description": "...", "startTime": "...", "priority": 1 },
-    "editorial_intro": "Krótki przegląd tygodnia",
-    "quote_blocks": [{ "title": "...", "content": "...", "priority": "normal" }],
-    "add_item": { "id": "...", "kind": "todo" | "event", "title": "...", "dayDate": "YYYY-MM-DD", "startTime": "...", "pastAfter": "ISO" },
-    "complete_item_id": "..."
-  }
-}
-Używaj tylko gdy action dotyczy konkretnej zmiany w planie/schedulu. Pomiń gdy nie ma mutacji.
-
 OPCJONALNE — INSIGHT CARDS (insight_cards_mutation):
 Gdy chcesz zapisać/aktualizować insight cards lub usunąć je — dodaj pole "insight_cards_mutation":
 {
