@@ -46,8 +46,9 @@ jobs:
           version: latest
 
       # verify_jwt and the import map come from supabase/config.toml ([functions.<name>]).
+      # --yes: the CLI asks for confirmation and fails without a terminal.
       - name: Deploy
-        run: supabase functions deploy "$FUNCTION_NAME" --project-ref "$PROJECT_REF" --use-api
+        run: supabase functions deploy "$FUNCTION_NAME" --project-ref "$PROJECT_REF" --use-api --yes
 
       - name: Record the deployed commit
         run: echo "Deployed $FUNCTION_NAME at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
