@@ -75,6 +75,22 @@ jobs:
       - name: UI smoke
         run: npm run smoke:ui
 
+  # TEMPORARY: compare the tslib file esm.sh serves to this runner. Downloads only, runs nothing.
+  esm-diagnostic:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fetch tslib
+        run: |
+          url=https://esm.sh/tslib@2.8.1/denonext/tslib.mjs
+          curl -sS -D headers -o plain "$url"
+          curl -sS -A "Deno/2.5.0" -o deno "$url"
+          cat headers
+          sha256sum plain deno
+          wc -c plain deno
+          echo BEGIN_PLAIN; gzip -9nc plain | base64 -w0; echo; echo END_PLAIN
+          echo BEGIN_DENO; gzip -9nc deno | base64 -w0; echo; echo END_DENO
+
   secret-scan:
     runs-on: ubuntu-latest
     permissions:
