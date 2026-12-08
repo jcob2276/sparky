@@ -89,7 +89,7 @@ export function buildPeriodWindow(
       period, start, end,
       prevStart: sprint.prevStart ?? shiftDateStr(start, -84), prevEnd: sprint.prevEnd ?? shiftDateStr(start, -1),
       buckets: weeklyBuckets(start, end),
-      weeks: 12, title: `Sprint ${sprint.sprintNumber}`,
+      weeks: Math.round(((daysBetweenDateStr(start, end) + 1) / 7) * 10) / 10, title: `Sprint ${sprint.sprintNumber}`,
     };
   }
   const year = Number(today.slice(0, 4));

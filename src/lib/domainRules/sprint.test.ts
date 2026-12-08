@@ -16,4 +16,10 @@ describe('getSprintInfoForDate', () => {
   it('pierwszy sprint nie ma poprzedniego', () => {
     expect(getSprintInfoForDate('2026-03-01')).toMatchObject({ sprintNumber: 1, weekInSprint: 1, prevStart: null, prevEnd: null });
   });
+  it('ostatni, krótki sprint roku osobistego kończy się dzień przed 1 marca', () => {
+    expect(getSprintInfoForDate('2027-02-10')).toMatchObject({
+      personalYear: 2026, sprintNumber: 5, sprintStart: '2027-01-31', sprintEnd: '2027-02-28', dayInSprint: 10, daysLeft: 18, pct: 34,
+    });
+    expect(getSprintInfoForDate('2028-02-29')).toMatchObject({ sprintNumber: 5, sprintEnd: '2028-02-29', daysLeft: 0 });
+  });
 });

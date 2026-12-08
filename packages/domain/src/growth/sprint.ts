@@ -34,15 +34,18 @@ export function getSprintInfoForDate(dateStr: string): SprintInfo {
   const sprintNumber = Math.floor(weeksSince / 12) + 1;
   const dayInSprint = daysSince % SPRINT_DAYS;
   const start = anchor + (sprintNumber - 1) * SPRINT_DAYS * DAY_MS;
+  // Rok osobisty ma 4 pełne sprinty (336 dni); ostatni, krótki sprint kończy się dzień przed kolejnym 1 marca.
+  const nextAnchor = new Date(`${personalYear + 1}-03-01T12:00:00Z`).getTime();
+  const sprintDays = Math.min(SPRINT_DAYS, Math.round((nextAnchor - start) / DAY_MS));
   return {
     personalYear,
     sprintNumber,
     weekInSprint: (weeksSince % 12) + 1,
     dayInSprint,
-    daysLeft: SPRINT_DAYS - dayInSprint - 1,
-    pct: Math.round((dayInSprint / SPRINT_DAYS) * 100),
+    daysLeft: sprintDays - dayInSprint - 1,
+    pct: Math.round((dayInSprint / sprintDays) * 100),
     sprintStart: dayKey(start),
-    sprintEnd: dayKey(start + (SPRINT_DAYS - 1) * DAY_MS),
+    sprintEnd: dayKey(start + (sprintDays - 1) * DAY_MS),
     prevStart: sprintNumber > 1 ? dayKey(start - SPRINT_DAYS * DAY_MS) : null,
     prevEnd: sprintNumber > 1 ? dayKey(start - DAY_MS) : null,
   };
