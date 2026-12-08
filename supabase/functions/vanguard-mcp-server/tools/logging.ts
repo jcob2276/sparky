@@ -80,13 +80,13 @@ const logMeal = defineTool({
   },
 });
 
-async function assertOwned(table: string, id: string) {
+async function assertOwned(table: string, label: string, id: string) {
   const { db, userId } = ownerDb();
   const row = await safeExecute(
     db.from(table).select("id").eq("id", id).eq("user_id", userId)
       .maybeSingle(),
   );
-  if (!row) throw new ToolInputError(`Unknown ${table} id.`);
+  if (!row) throw new ToolInputError(`Unknown ${label} id. Read the ids first.`);
 }
 
 const logHabit = defineTool({
@@ -102,7 +102,7 @@ const logHabit = defineTool({
     note: z.string().trim().max(1000).optional(),
   }),
   run: async ({ habit_id, date, completed = true, note }) => {
-    await assertOwned("habits", habit_id);
+    await assertOwned("habits", "habit", habit_id);
     const { db, userId } = ownerDb();
     const log = await safeExecute(
       db.from("habit_logs").upsert({
@@ -135,7 +135,7 @@ const logSupplement = defineTool({
     note: z.string().trim().max(500).optional(),
   }),
   run: async (input) => {
-    await assertOwned("supplements", input.supplement_id);
+    await assertOwned("supplements", "supplement", input.supplement_id);
     return {
       log: await insertOnce("supplement_logs", {
         id: input.request_id,

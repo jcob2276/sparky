@@ -2,20 +2,16 @@ import { getWarsawDateString, warsawDayBoundsISO } from "@vanguard/domain";
 import { z } from "npm:zod@4.4.3";
 import { safeExecute } from "../../_shared/supabase.ts";
 import { defineTool, page, rangeShape, resolveRange } from "../tool.ts";
+import { noteText, searchWords } from "./notes.ts";
 import { ownerDb } from "./owner.ts";
 
 const noteFields = "id,title,content,tags,is_pinned,updated_at";
-
-/** PostgREST `or` filters treat these characters as syntax. */
-function searchTerm(query: string) {
-  return query.replace(/[,()*%\\:."]/g, " ").trim();
-}
 
 const searchNotes = defineTool({
   name: "search_notes",
   title: "Search notes",
   description:
-    "Search Sparky notes by words in the title or body, newest first. Without a query it lists recent notes. Locked notes are never returned.",
+    "Search Sparky notes by words in the title or body (every word must appear), newest first. Without a query it lists recent notes. Bodies come as plain text, cut at 2000 characters. Locked notes are never returned.",
   input: z.strictObject({
     query: z.string().trim().max(200).optional(),
     limit: z.int().min(1).max(50).optional().describe("Defaults to 20."),
@@ -25,13 +21,19 @@ const searchNotes = defineTool({
     let request = db.from("vanguard_notes").select(noteFields)
       .eq("user_id", userId).is("deleted_at", null).eq("is_locked", false)
       .eq("is_archived", false);
-    const term = query ? searchTerm(query) : "";
-    if (term) request = request.or(`title.ilike.*${term}*,content.ilike.*${term}*`);
+    const words = searchWords(query ?? "").map((word) =>
+      `or(title.ilike.*${word}*,content.ilike.*${word}*)`
+    );
+    if (words.length) request = request.or(`and(${words.join(",")})`);
     const rows = await safeExecute(
       request.order("updated_at", { ascending: false }).limit(limit + 1),
     );
     const { items, truncated } = page(rows, limit);
-    return { notes: items, truncated };
+    const notes = (items as { content: string | null }[]).map((note) => ({
+      ...note,
+      ...noteText(note.content),
+    }));
+    return { notes, truncated };
   },
 });
 

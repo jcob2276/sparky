@@ -144,3 +144,16 @@ Deno.test("resolves default ranges and derives stable item ids", () => {
   assert.notEqual(id, derivedUuid("5f0c8d8e-3b8a-4c3e-9d6f-0a1b2c3d4e5f", 1));
   assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
 });
+
+Deno.test("note search splits words and returns plain text", async () => {
+  const { noteText, searchWords } = await import("./tools/notes.ts");
+  assert.deepEqual(searchWords(" trening, (sen) "), ["trening", "sen"]);
+  assert.deepEqual(searchWords(""), []);
+  assert.deepEqual(
+    noteText('<h1>Siema</h1><p>a&nbsp;b <img src="https://x?token=t"></p>'),
+    { content: "Siema\na b [image]", content_truncated: false },
+  );
+  const long = noteText(`<p>${"x".repeat(2100)}</p>`);
+  assert.equal(long.content_truncated, true);
+  assert.equal(long.content.length, 2001);
+});
