@@ -54,7 +54,7 @@ for (const scenario of ['completed', 'pipeline-error', 'voice-error', 'stream-er
         const args = await req.json();
         states.push('failed');
         assertEquals(args.p_token, 'lease-1');
-        assertEquals(args.p_error.includes(voice ? 'ścieżki pliku' : stream ? 'strumieniu' : 'pipeline unavailable'), true);
+        assertEquals(args.p_error.includes(voice ? 'without a VPS transcription' : stream ? 'strumieniu' : 'pipeline unavailable'), true);
         return Response.json(true);
       }
       if (stream && url.pathname === '/rest/v1/vanguard_stream') {

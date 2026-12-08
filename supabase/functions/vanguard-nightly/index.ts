@@ -144,12 +144,12 @@ Deno.serve(serveJson(async (req, ctx) => {
       const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
       const { data: failedItems } = await supabase
         .from('vanguard_telegram_inbox')
-        .select('id')
+        .select('id, worker_type')
         // Głosówkę po trzech błędach watchdog oznacza 'timeout', żeby powiadomić.
         .or('status.eq.failed,and(status.eq.timeout,worker_type.eq.vps,attempts.gte.3)')
         .gte('created_at', threeDaysAgo);
 
-      for (const { id } of failedItems ?? []) {
+      for (const { id, worker_type } of failedItems ?? []) {
         console.log(`[vanguard-nightly] Retrying inbox item ${id}`);
         // Jedna dodatkowa próba (claim dopuszcza attempts < 3); przebieg i status należą do workera.
         const { error: resetError } = await supabase
@@ -158,7 +158,12 @@ Deno.serve(serveJson(async (req, ctx) => {
           .eq('id', id)
           .in('status', ['failed', 'timeout']);
         if (resetError) throw resetError;
-        const { error } = await supabase.functions.invoke('vanguard-telegram-worker', { body: { record: { id } } });
+        // Głosówki transkrybuje wyłącznie VPS, więc wracają do jego kolejki.
+        const { error } = worker_type === 'vps'
+          ? await supabase.rpc('enqueue_sparky_job', {
+            p_type: 'transcribe_telegram_voice', p_payload: { inbox_id: id },
+          })
+          : await supabase.functions.invoke('vanguard-telegram-worker', { body: { record: { id } } });
         if (error) console.error(`[vanguard-nightly] Retry failed for inbox item ${id}:`, error);
       }
     });
