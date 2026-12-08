@@ -3,6 +3,7 @@
  * Telemetry from Android (phone_usage_daily) and ActivityWatch / NextDNS (aw_daily_summary).
  * Also formats active projects and sprint goals for strategic alignment.
  */
+import { getSprintInfoForDate, getWarsawDateString } from "@vanguard/domain";
 
 // deno-lint-ignore no-explicit-any
 export async function fetchDeviceUsageContext(
@@ -67,6 +68,8 @@ export async function fetchProjectsAndGoalsContext(
   userId: string,
 ): Promise<string> {
   try {
+    // sprint_goals to jeden wiersz na 12-tygodniowy sprint, bez title/status/target_date.
+    const sprint = getSprintInfoForDate(getWarsawDateString(new Date()));
     const [projectsRes, goalsRes] = await Promise.all([
       supabase
         .from("projects")
@@ -76,22 +79,31 @@ export async function fetchProjectsAndGoalsContext(
         .limit(5),
       supabase
         .from("sprint_goals")
-        .select("title, status, target_date")
+        .select("goal_text, goal_cialo, goal_duch, goal_konto")
         .eq("user_id", userId)
-        .eq("status", "active")
-        .limit(5),
+        .eq("personal_year", sprint.personalYear)
+        .eq("sprint_number", sprint.sprintNumber)
+        .maybeSingle(),
     ]);
 
     const projects = projectsRes.data || [];
-    const goals = goalsRes.data || [];
+    const sprintGoal = goalsRes.data as Record<string, string | null> | null;
+    const goals = sprintGoal
+      ? [
+        ["Sprint", sprintGoal.goal_text],
+        ["Ciało", sprintGoal.goal_cialo],
+        ["Duch", sprintGoal.goal_duch],
+        ["Konto", sprintGoal.goal_konto],
+      ].filter((g): g is [string, string] => typeof g[1] === "string" && g[1].trim().length > 0)
+      : [];
     if (!projects.length && !goals.length) return "";
 
     const lines: string[] = ["[AKTYWNE CELE I PROJEKTY (FOCUS)]:"];
     for (const p of projects) {
       lines.push(`- Projekt: ${p.name}${p.goal ? ` (cel: ${p.goal})` : ""}${p.deadline ? ` [termin: ${p.deadline}]` : ""}`);
     }
-    for (const g of goals) {
-      lines.push(`- Sprint Goal: ${g.title}${g.target_date ? ` [do: ${g.target_date}]` : ""}`);
+    for (const [label, text] of goals) {
+      lines.push(`- Cel sprintu ${sprint.sprintNumber} (${label}): ${text}`);
     }
     return lines.join("\n");
   } catch (err) {
