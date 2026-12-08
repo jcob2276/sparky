@@ -1,4 +1,5 @@
 import type { HealthspanEvidence, HealthspanInput } from '@vanguard/domain';
+import { daysBetweenDateStr } from './date';
 import {
   deduplicateHealthspanActivities,
   projectGarminActivityEvidence,
@@ -113,9 +114,7 @@ const rounded = (value: number, digits = 1) => {
   return Math.round(value * scale) / scale;
 };
 const day = (value: string | null) => value?.slice(0, 10) ?? '';
-const daysAgo = (date: string, asOfDate: string) => (
-  (new Date(`${asOfDate}T12:00:00Z`).getTime() - new Date(`${date}T12:00:00Z`).getTime()) / 86_400_000
-);
+const daysAgo = (date: string, asOfDate: string) => daysBetweenDateStr(date, asOfDate);
 const recent = (date: string, asOfDate: string, windowDays: number) => {
   const age = daysAgo(date, asOfDate);
   return age >= 0 && age < windowDays;

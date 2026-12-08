@@ -1,4 +1,4 @@
-import { formatLongDateWarsaw, shiftDateStr } from '../../lib/date';
+import { daysBetweenDateStr, formatLongDateWarsaw, shiftDateStr } from '../../lib/date';
 import { normalizeSmartQueryAliases } from './smartQueryAliases';
 import { Shield, Zap, Wallet } from 'lucide-react';
 
@@ -88,9 +88,7 @@ export function formatUpcomingDateHeader(dateStr: string): string {
 export function relativeDate(dateStr: string | null | undefined, today: string) {
   if (!dateStr) return null;
   if (dateStr === today) return { text: 'Dziś', color: 'text-success' };
-  const diff = Math.round(
-    (new Date(dateStr + 'T12:00:00Z').getTime() - new Date(today + 'T12:00:00Z').getTime()) / 86400000
-  );
+  const diff = daysBetweenDateStr(today, dateStr);
   if (diff < 0) return { text: `${Math.abs(diff)}d po terminie`, color: 'text-danger font-black' };
   if (diff === 1) return { text: 'Jutro', color: 'text-info' };
   if (diff <= 7) return { text: `za ${diff} dni`, color: 'text-text-muted' };
@@ -150,7 +148,7 @@ export function matchesSmartQuery(
           if (v === 'today') return item.due_date === today;
           if (v === 'overdue') return item.due_date < today;
           if (v === 'week') {
-            const diff = Math.round((new Date(item.due_date + 'T12:00:00Z').getTime() - new Date(today + 'T12:00:00Z').getTime()) / 86400000);
+            const diff = daysBetweenDateStr(today, item.due_date);
             return diff >= 0 && diff <= 7;
           }
           return true;

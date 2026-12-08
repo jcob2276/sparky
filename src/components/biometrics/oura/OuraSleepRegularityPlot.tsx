@@ -2,7 +2,7 @@ import { useMemo, type KeyboardEvent, type PointerEvent } from 'react';
 import {
   CONSISTENCY_TOLERANCE_MIN, formatAxisClock, type RegularityNight, type SleepRegularity,
 } from '../../../lib/biometrics/ouraSleepRegularity';
-import { shiftDateStr } from '../../../lib/date';
+import { daysBetweenDateStr, shiftDateStr } from '../../../lib/date';
 import { clamp, linearScale } from './ouraDayNightLayout';
 
 const HEIGHT = 264;
@@ -29,7 +29,7 @@ function axisDomain(nights: RegularityNight[]): [number, number] {
 }
 
 function dayCount(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1;
+  return daysBetweenDateStr(from, to) + 1;
 }
 
 export function OuraSleepRegularityPlot({ data, width, activeDate, onActiveChange, ariaLabel }: PlotProps) {

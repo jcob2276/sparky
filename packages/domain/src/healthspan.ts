@@ -3,6 +3,7 @@ import {
   HEALTHSPAN_MODEL_VERSION,
   scoreContributorValue,
 } from './healthspanMethodology.ts';
+import { daysBetweenDateStr } from './date.ts';
 
 export type HealthspanSource = 'oura' | 'garmin' | 'sparky' | 'manual';
 export type EvidenceQuality = 'measured' | 'lab' | 'device_estimate' | 'derived' | 'logged';
@@ -92,9 +93,7 @@ const round = (value: number, digits = 0) => {
   const scale = 10 ** digits;
   return Math.round(value * scale) / scale;
 };
-const daysBetween = (from: string, to: string) => Math.abs(
-  (new Date(`${to}T12:00:00Z`).getTime() - new Date(`${from}T12:00:00Z`).getTime()) / 86_400_000,
-);
+const daysBetween = (from: string, to: string) => Math.abs(daysBetweenDateStr(from, to));
 const average = (values: number[]) => (
   values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0
 );

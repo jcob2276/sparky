@@ -1,4 +1,4 @@
-import { getTodayWarsaw, getWeekStartWarsaw, shiftDateStr } from '../date';
+import { daysBetweenDateStr, getTodayWarsaw, getWeekStartWarsaw, shiftDateStr } from '../date';
 import { getSprintInfo } from '../growth/sprintUtils';
 
 export type ChroniclePeriod = 'week' | 'month' | 'sprint' | 'year';
@@ -38,12 +38,9 @@ function lastDayOfMonth(year: number, month: number): string {
   return `${year}-${pad(month)}-${pad(new Date(Date.UTC(year, month, 0)).getUTCDate())}`;
 }
 
-function daysBetween(a: string, b: string): number {
-  return Math.round((new Date(`${b}T12:00:00Z`).getTime() - new Date(`${a}T12:00:00Z`).getTime()) / 86400000);
-}
 
 function weeklyBuckets(start: string, end: string): Bucket[] {
-  const count = Math.ceil((daysBetween(start, end) + 1) / 7);
+  const count = Math.ceil((daysBetweenDateStr(start, end) + 1) / 7);
   return Array.from({ length: count }, (_, i) => {
     const from = shiftDateStr(start, i * 7);
     const to = shiftDateStr(from, 6);
@@ -82,7 +79,7 @@ export function buildPeriodWindow(
       period, start, end,
       prevStart: `${prevYear}-${pad(prevMonth)}-01`, prevEnd: lastDayOfMonth(prevYear, prevMonth),
       buckets: weeklyBuckets(start, end),
-      weeks: Math.round(((daysBetween(start, end) + 1) / 7) * 10) / 10, title: 'Ten miesiąc',
+      weeks: Math.round(((daysBetweenDateStr(start, end) + 1) / 7) * 10) / 10, title: 'Ten miesiąc',
     };
   }
   if (period === 'sprint') {
@@ -147,7 +144,7 @@ export function buildComparisonWindow(
   const isCurrent = today >= win.start && today <= win.end;
   const otherIsCurrent = today >= other.start && today <= other.end;
   const activeWeekStart = period === 'week' && (isCurrent || otherIsCurrent) ? getWeekStartWarsaw(today) : null;
-  const elapsedDays = activeWeekStart ? daysBetween(activeWeekStart, today) : null;
+  const elapsedDays = activeWeekStart ? daysBetweenDateStr(activeWeekStart, today) : null;
   const end = elapsedDays === null ? win.end : shiftDateStr(win.start, elapsedDays);
   const prevEnd = elapsedDays === null ? other.end : shiftDateStr(other.start, elapsedDays);
   return {
