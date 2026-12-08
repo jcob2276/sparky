@@ -81,7 +81,7 @@ export async function runMonthlyRecap(
       .lte("start_date", monthEndStr + "T23:59:59"),
     // Daily reconciliations — only days with evening user text + all mode data
     db.from("daily_reconciliations")
-      .select("date, day_score, mode, morning_action, user_response")
+      .select("date, day_score, mode, user_response")
       .eq("user_id", userId)
       .gte("date", monthStart)
       .lte("date", monthEndStr)
@@ -193,7 +193,6 @@ export async function runMonthlyRecap(
   const reconcWithText = reconc.filter((r) => r.user_response?.trim());
   const reconcBlock = reconcWithText.map((r) => {
     const parts = [`${r.date} [${r.mode ?? "?"}] ${r.day_score != null ? `${r.day_score}/10` : ""}`];
-    if (r.morning_action) parts.push(`→ Intencja: ${r.morning_action}`);
     parts.push(`→ Wieczór: ${String(r.user_response).slice(0, 300)}`);
     return parts.join("\n");
   }).join("\n\n");

@@ -17,7 +17,6 @@ export async function retrieveRagContext(
   cutoff72h: string,
 ) {
   const dayLoop = await fetchDayLoopContext(supabase, user_id, todayDate);
-  const recentPlanQuality = dayLoop.recentPlanQuality;
   const lastEveningReflection = dayLoop.lastEveningReflection;
   const intent = classifyIntentSafe(current_query || '');
   const wantsFullBiometrics = intent === 'biometric';
@@ -206,7 +205,6 @@ export async function retrieveRagContext(
     matchesRes,
     graphRes,
     intent,
-    recentPlanQuality,
     lastEveningReflection,
     deviceUsageContext,
     projectsGoalsContext,

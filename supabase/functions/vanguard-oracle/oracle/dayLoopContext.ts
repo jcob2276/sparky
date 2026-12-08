@@ -6,7 +6,6 @@
  * - End of day reconciliation (day_score, user_response, evening_extraction; biggest_cost/best_move live in p2_parsed)
  * - Yesterday's continuity
  */
-import { getPlanQualitySignal } from "../../_shared/planQuality.ts";
 import { DAILY_WIN_TASK_COLUMNS, withLegacySlots } from "../../_shared/dailyWinTasks.ts";
 
 /** biggest_cost i best_move są tylko w p2_parsed; daily_reconciliations nie ma takich kolumn. */
@@ -17,7 +16,6 @@ function p2Field(recon: Record<string, unknown> | undefined, key: 'biggest_cost'
 
 export interface DayLoopContextResult {
   dayLoopContextText: string;
-  recentPlanQuality: Record<string, unknown> | null;
   lastEveningReflection: Record<string, unknown> | null;
 }
 
@@ -61,7 +59,6 @@ export async function fetchDayLoopContext(
   user_id: string,
   todayDate: string,
 ): Promise<DayLoopContextResult> {
-  let recentPlanQuality: Record<string, unknown> | null = null;
   let lastEveningReflection: Record<string, unknown> | null = null;
 
   const [winsRes, reconsRes] = await Promise.all([
@@ -75,7 +72,7 @@ export async function fetchDayLoopContext(
       .limit(2),
     supabase
       .from('daily_reconciliations')
-      .select('date, status, mode, day_score, user_response, evening_extraction, events_summary, events_count, answered_at, p2_parsed, planning_summary')
+      .select('date, status, mode, day_score, user_response, evening_extraction, events_summary, events_count, answered_at, p2_parsed')
       .eq('user_id', user_id)
       .order('date', { ascending: false })
       .limit(2),
@@ -91,15 +88,8 @@ export async function fetchDayLoopContext(
   const latestRecon = reconsList[0];
   const yesterdayRecon = reconsList.find((r: Record<string, unknown>) => r.date !== todayDate) || (latestRecon?.date !== todayDate ? latestRecon : reconsList[1]);
 
-  // Extract plan quality and evening reflection from latest available reconciliation
+  // Extract evening reflection from latest available reconciliation
   for (const r of reconsList) {
-    if (!recentPlanQuality && r.planning_summary) {
-      const signal = getPlanQualitySignal(r.planning_summary);
-      recentPlanQuality = {
-        ...signal,
-        target_date: (r.planning_summary as Record<string, unknown>)?.target_date || null,
-      };
-    }
     if (!lastEveningReflection && r.p2_parsed) {
       const p2 = r.p2_parsed as Record<string, unknown>;
       if (Number(p2.parse_confidence) >= 0.4 && (p2.biggest_cost || p2.best_move || (p2.blocker_candidates as unknown[] | undefined)?.length)) {
@@ -216,7 +206,6 @@ export async function fetchDayLoopContext(
 
   return {
     dayLoopContextText: lines.join('\n'),
-    recentPlanQuality,
     lastEveningReflection,
   };
 }

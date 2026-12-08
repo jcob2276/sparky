@@ -2,7 +2,6 @@ import { EPISTEMIC_THRESHOLDS } from '@vanguard/domain';
 import { getWarsawDateString } from '../time.ts';
 import {
   detectRecurringBlockers,
-  detectPlanAdherenceGaps,
   detectSleepFrictionLink,
   detectEarlyWarningSignals,
   detectNarrativeBiometricMismatch,
@@ -25,11 +24,8 @@ interface DetectorResult {
 function insightToDetector(insight: PatternInsight): DetectorResult {
   const today = getWarsawDateString();
   const signature = `${insight.type}:${insight.title.toLowerCase().replace(/\s+/g, "_").substring(0, 80)}`;
-  const visible =
-    insight.type === "plan_adherence_gap"
-      ? insight.confidence >= EPISTEMIC_THRESHOLDS.PATTERN_VISIBLE_MIN_CONFIDENCE
-      : insight.confidence >= EPISTEMIC_THRESHOLDS.PATTERN_VISIBLE_MIN_CONFIDENCE &&
-        insight.sampleSize >= EPISTEMIC_THRESHOLDS.PATTERN_VISIBLE_MIN_SAMPLE_SIZE;
+  const visible = insight.confidence >= EPISTEMIC_THRESHOLDS.PATTERN_VISIBLE_MIN_CONFIDENCE &&
+    insight.sampleSize >= EPISTEMIC_THRESHOLDS.PATTERN_VISIBLE_MIN_SAMPLE_SIZE;
 
   return {
     signature,
@@ -105,17 +101,14 @@ export const runDetectPatterns = async (
 }> => {
   console.log(`[detect-patterns] Running for user ${userId}`);
 
-  const yesterday = getWarsawDateString(new Date(Date.now() - 86400000));
-
-  const [s1, s3, s4, s5, s6] = await Promise.all([
+  const [s1, s3, s5, s6] = await Promise.all([
     detectRecurringBlockers(supabase, userId),
     detectSleepFrictionLink(supabase, userId),
-    detectPlanAdherenceGaps(supabase, userId, yesterday),
     detectEarlyWarningSignals(supabase, userId),
     detectNarrativeBiometricMismatch(supabase, userId),
   ]);
 
-  const all = [...s1, ...s3, ...s4, ...s5, ...s6].map(insightToDetector);
+  const all = [...s1, ...s3, ...s5, ...s6].map(insightToDetector);
   console.log(`[detect-patterns] Found ${all.length} patterns total`);
 
   let inserted = 0;

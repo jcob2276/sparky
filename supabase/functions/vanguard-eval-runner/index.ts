@@ -23,18 +23,15 @@ async function runEval(run_id: string, questions: any[], user_id: string, offset
 
   try {
     const todayWarsawDate = getWarsawDateString();
-    const [{ data: recentBiometrics }, { data: todayWinRow }, { data: planRows }] = await Promise.all([
+    const [{ data: recentBiometrics }, { data: todayWinRow }] = await Promise.all([
       supabase.from('vanguard_daily_aggregates').select('date, final_state, sleep_hours, hrv_avg, execution_score, dopamine_load_index, readiness_score').eq('user_id', user_id).order('date', { ascending: false }).limit(7),
       supabase.from('daily_wins').select(`result, daily_win_tasks(${DAILY_WIN_TASK_COLUMNS})`).eq('user_id', user_id).eq('date', todayWarsawDate).maybeSingle(),
-      supabase.from('daily_reconciliations').select('planning_summary, answered_at').eq('user_id', user_id).not('planning_summary', 'is', null).order('created_at', { ascending: false }).limit(5),
     ]);
     const todayWin = todayWinRow ? withLegacySlots(todayWinRow) : null;
 
-    const todayPlan = (planRows || []).find((r: any) => r.planning_summary?.target_date === todayWarsawDate && !r.planning_summary?.parse_error)?.planning_summary || null;
     const stateVector = {
       biometrics: recentBiometrics || [],
       discipline: { today_wins: todayWin || 'Nie ustawiono celów' },
-      ...(todayPlan ? { today_plan: todayPlan } : {}),
       eval_context: { source: 'vanguard_eval_runner', biometrics_days: recentBiometrics?.length || 0 }
     };
 

@@ -108,7 +108,7 @@ export async function runOracleQuery(
   const systemPrompt = buildSystemPrompt({
     agent_run_mode, mode, fundament: rag.fundament, responsePrefs: rag.responsePrefs,
     todayPlan,
-    recentPlanQuality: rag.recentPlanQuality, lastEveningReflection: rag.lastEveningReflection,
+    lastEveningReflection: rag.lastEveningReflection,
     ironRulesContext: rag.ironRulesContext, behavioralPatternsContext: rag.behavioralPatternsContext,
     intent: rag.intent, clarificationsContext: rag.clarificationsContext,
     healthSummaryText: rag.healthSummaryText, strainText: rag.strainText,

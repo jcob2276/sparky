@@ -9,7 +9,7 @@
  * Poprzednio używaliśmy vanguard_curiosity_queue z category='behavioral_pattern' — to jest już legacy.
  *
  * Filozofia:
- * - Wszystko oparte na evidence (p2_parsed + friction_events + aggregates + planning_summary).
+ * - Wszystko oparte na evidence (p2_parsed + friction_events + aggregates).
  * - Zawsze podajemy N + horyzont + pewność.
  * - Szanujemy dualizm.
  *
@@ -23,7 +23,6 @@
 export type { PatternInsight,  } from './vanguardPatterns/types.ts';
 
 export { detectRecurringBlockers } from './vanguardPatterns/blockers.ts';
-export { detectPlanAdherenceGaps } from './vanguardPatterns/planAdherence.ts';
 export { detectSleepFrictionLink } from './vanguardPatterns/sleepFriction.ts';
 export { detectEarlyWarningSignals } from './vanguardPatterns/earlyWarning.ts';
 export { detectNarrativeBiometricMismatch } from './vanguardPatterns/narrativeMismatch.ts';

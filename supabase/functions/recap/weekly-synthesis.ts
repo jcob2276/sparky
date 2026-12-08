@@ -42,7 +42,6 @@ export async function runWeeklySynthesis(req: Request): Promise<unknown> {
     );
 
     const biometrics = await safeExecute(supabase.from('vanguard_daily_aggregates').select('date, sleep_hours, hrv_avg, readiness_score, execution_score, final_state').eq('user_id', VANGUARD_USER_ID).gte('date', weekStart).order('date', { ascending: false }));
-    const plannings = await safeExecute(supabase.from('daily_reconciliations').select('date, planning_summary, p2_parsed').eq('user_id', VANGUARD_USER_ID).gte('date', weekStart).not('planning_summary', 'is', null).order('date', { ascending: false }));
     const dailyWinsRows = (await safeExecute(
       supabase.from('daily_wins')
         .select(`date, day_note, journal_entry, result, daily_win_tasks(${DAILY_WIN_TASK_COLUMNS})`)
@@ -110,7 +109,7 @@ export async function runWeeklySynthesis(req: Request): Promise<unknown> {
     const { bioText } = formatBiometricsSummary(biometrics);
 
     // Unified plannings and reflections context
-    const { planningsText, planningsCount } = formatPlanningsText(dailyWinsRows, plannings);
+    const { planningsText, planningsCount } = formatPlanningsText(dailyWinsRows);
     const dailyReflectionsText = formatDailyReflectionsText(dailyReflections) || 'Brak refleksji wieczornych w tym tygodniu.';
 
     const weeklyReflectionText = weeklyReflection
@@ -151,10 +150,7 @@ export async function runWeeklySynthesis(req: Request): Promise<unknown> {
     const gaps = describeSynthesisGaps({
       days: windowDays,
       sleepDates: ((biometrics || []) as Array<{ date: string; sleep_hours: number | null }>).filter((b) => b.sleep_hours != null).map((b) => b.date),
-      planDates: [...new Set([
-        ...(dailyWinsRows as Array<{ date: string; daily_win_tasks?: unknown[] }>).filter((d) => (d.daily_win_tasks || []).length > 0).map((d) => d.date),
-        ...((plannings || []) as Array<{ date: string }>).map((p) => p.date),
-      ])],
+      planDates: (dailyWinsRows as Array<{ date: string; daily_win_tasks?: unknown[] }>).filter((d) => (d.daily_win_tasks || []).length > 0).map((d) => d.date),
       reflectionDates: (dailyReflections as Array<{ date: string }>).map((d) => d.date),
       frictionCount: frictionEvents?.length || 0,
       streamCount: (stream || []).length,

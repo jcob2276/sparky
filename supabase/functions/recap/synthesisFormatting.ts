@@ -1,66 +1,13 @@
-export function formatPlanningsText(
-  dailyWinsRows: any[],
-  plannings: any[]
-): { planningsText: string; planningsCount: number } {
-  const daysWithTasks = (dailyWinsRows || []).filter((w: any) =>
-    [w.task_1, w.task_2, w.task_3, w.task_4, w.task_5].some(
-      (t: any) => t && String(t).trim().length > 0
-    )
-  );
-  const plannedDatesSet = new Set([
-    ...(plannings || []).map((p: any) => p.date),
-    ...daysWithTasks.map((w: any) => w.date),
-  ]);
-  const planningsCount = plannedDatesSet.size;
-
-  const datesMap = new Map<string, { powerListTasks: string[]; legacyPlan?: any }>();
-  for (const w of dailyWinsRows || []) {
-    const tasks: string[] = [];
-    for (let i = 1; i <= 5; i++) {
-      const t = w[`task_${i}`];
-      const done = Boolean(w[`done_${i}`]);
-      if (t && String(t).trim()) {
-        tasks.push(`- ${String(t).trim()} -> ${done ? "[WYKONANE]" : "[NIEWYKONANE]"}`);
-      }
-    }
-    if (tasks.length > 0) {
-      datesMap.set(w.date, { powerListTasks: tasks });
-    }
-  }
-
-  for (const p of plannings || []) {
-    const existing = datesMap.get(p.date) || { powerListTasks: [] };
-    existing.legacyPlan = p;
-    datesMap.set(p.date, existing);
-  }
-
-  const sortedDates = Array.from(datesMap.keys()).sort().reverse();
-  const planningsText = sortedDates.length > 0
-    ? sortedDates
-        .map((date) => {
-          const entry = datesMap.get(date)!;
-          const parts: string[] = [`[Data: ${date}]`];
-          if (entry.powerListTasks.length > 0) {
-            parts.push(`Power List (5 zadań dnia):\n${entry.powerListTasks.join("\n")}`);
-          }
-          if (entry.legacyPlan?.planning_summary) {
-            const plan = entry.legacyPlan.planning_summary;
-            const prodArtifact =
-              plan.production_artifact?.artifact || plan.one_clear_move || "—";
-            const minViable = plan.minimum_viable_day || "—";
-            const p2 = entry.legacyPlan.p2_parsed || {};
-            const biggestCost = p2.biggest_cost || "—";
-            const blockers = p2.blocker_candidates?.join("; ") || "—";
-            parts.push(
-              `Plan wieczorny: ${prodArtifact} | Minimum: ${minViable}\nKoszt: ${biggestCost} | Blokery: ${blockers}`
-            );
-          }
-          return parts.join("\n");
-        })
-        .join("\n\n")
-    : "";
-
-  return { planningsText, planningsCount };
+export function formatPlanningsText(dailyWinsRows: any[]): { planningsText: string; planningsCount: number } {
+  const days = (dailyWinsRows || []).flatMap((w: any) => {
+    const tasks = [1, 2, 3, 4, 5].flatMap((i) => {
+      const title = String(w[`task_${i}`] ?? "").trim();
+      return title ? [`- ${title} -> ${w[`done_${i}`] ? "[WYKONANE]" : "[NIEWYKONANE]"}`] : [];
+    });
+    return tasks.length ? [{ date: String(w.date), text: `[Data: ${w.date}]\nPower List (5 zadań dnia):\n${tasks.join("\n")}` }] : [];
+  });
+  days.sort((a, b) => b.date.localeCompare(a.date));
+  return { planningsText: days.map((d) => d.text).join("\n\n"), planningsCount: days.length };
 }
 
 export function formatDailyReflectionsText(dailyReflections: any[]): string {
