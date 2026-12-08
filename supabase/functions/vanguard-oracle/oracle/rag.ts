@@ -22,7 +22,7 @@ export async function retrieveRagContext(
   const intent = classifyIntentSafe(current_query || '');
   const wantsFullBiometrics = intent === 'biometric';
   const wantsMedical = wantsFullBiometrics ||
-    /\b(badani|krew|lab|marker|cholesterol|ferrytyn|witamin|morpholog|glukoz|hemoglob|zdrow|tsh|ft3|leukocyt|erytrocyt|żelazo|zelazo)\w*/i.test(current_query || '');
+    /(?<![\p{L}\p{N}_])(bada[nń]|krew|lab|marker|cholesterol|ferrytyn|witamin|morpholog|glukoz|hemoglob|zdrow|tsh|ft3|leukocyt|erytrocyt|żelaz|zelaz)/iu.test(current_query || '');
   const wantsClarifications = intent === 'identity' ||
     /\b(pamiętasz|pamietasz|mówiłeś|mowiles|odpowiadałeś|pytałeś|preferenc)\w*/i.test(current_query || '');
 
