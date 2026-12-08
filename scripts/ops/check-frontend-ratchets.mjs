@@ -338,7 +338,7 @@ for (const key of Object.keys(patternDefinitions)) {
   const references = new Set();
   for (const file of allFiles) {
     const content = fs.readFileSync(file, "utf8");
-    for (const match of content.matchAll(/(--[\w-]+)\s*:/g)) definitions.add(match[1]);
+    for (const match of content.matchAll(/(--[\w-]+)['"]?\s*:/g)) definitions.add(match[1]);
     for (const match of content.matchAll(/var\((--[\w-]+)/g)) references.add(match[1]);
   }
   counts.patternCount_undefinedCssVariables = [...references]

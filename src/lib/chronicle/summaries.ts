@@ -1,7 +1,7 @@
 import { bucketSeries, daysWithData, periodValue, type DatedValue } from './aggregate';
 import type { PeriodWindow } from './periods';
 import { DEFAULT_CLOSER_TARGETS, type CloserWeeklyTargets } from '../closer/closerDayModel';
-import { shiftDateStr } from '../date';
+import { daysBetweenDateStr, shiftDateStr } from '../date';
 import { formatValue, makeTile, type ChronicleSummaryData } from './summaryTypes';
 import { DEFAULT_LIFE_TARGETS, incomeLabel, type LifeTargets } from '../lifeGoals';
 
@@ -103,7 +103,7 @@ export function buildCialoSummary(rows: CialoRows, win: PeriodWindow, targets: L
   };
 }
 
-const daysIn = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00Z`).getTime() - new Date(`${a}T12:00:00Z`).getTime()) / 86400000) + 1;
+const daysIn = (a: string, b: string) => daysBetweenDateStr(a, b) + 1;
 
 export function buildDuchSummary(rows: DuchRows, win: PeriodWindow): ChronicleSummaryData {
   const { start, end, prevStart, prevEnd } = win;
@@ -168,7 +168,7 @@ export function buildKontoSummary(rows: KontoRows, win: PeriodWindow, today: str
   const entered = series((l) => l.dials + l.appointments + l.sales_calls + l.sales_closed).filter((r) => (r.value ?? 0) > 0);
   const yesterday = shiftDateStr(today, -1);
   const lastDay = end < yesterday ? end : yesterday;
-  const daysCounted = lastDay < start ? 0 : Math.round((new Date(`${lastDay}T12:00:00Z`).getTime() - new Date(`${start}T12:00:00Z`).getTime()) / 86400000) + 1;
+  const daysCounted = lastDay < start ? 0 : daysBetweenDateStr(start, lastDay) + 1;
   const missing = daysCounted - (daysCounted > 0 ? daysWithData(entered, start, lastDay) : 0);
   const dialsNow = sum(dials, start, end) ?? 0;
   const notes = [dialsNow > 0 && bookedNow != null ? `Z rozmowy odebranej na umówienie ${Math.round((bookedNow / dialsNow) * 1000) / 10}%.` : 'Brak rozmów odebranych w tym okresie.'];

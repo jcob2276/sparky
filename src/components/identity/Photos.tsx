@@ -19,7 +19,7 @@ import {
   uploadProgressPhotoFile,
   type ProgressPhoto,
 } from '../../lib/photosApi';
-import { requestPhysiqueAnalysis, type PhysiqueAnalysisResult } from '../../lib/physiqueApi';
+import { parsePhysiqueAnalysis, requestPhysiqueAnalysis, type PhysiqueAnalysisResult } from '../../lib/physiqueApi';
 import PhysiqueAnalysisModal from './PhysiqueAnalysisModal';
 import PhotosTimelineList from './PhotosTimelineList';
 import { PhotoComparisonCard } from './PhotoComparisonCard';
@@ -77,8 +77,9 @@ export default function Photos() {
   async function handleAnalyze(photo: ProgressPhoto) {
     try {
       setAnalyzingId(photo.id);
-      if (photo.ai_analysis) {
-        setActiveAnalysis(photo.ai_analysis as unknown as PhysiqueAnalysisResult);
+      const stored = parsePhysiqueAnalysis(photo.ai_analysis);
+      if (stored) {
+        setActiveAnalysis(stored);
         setActiveAnalysisDate(photo.date ? format(parseISO(photo.date), 'dd.MM.yyyy') : undefined);
         return;
       }

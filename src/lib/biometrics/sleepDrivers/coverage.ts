@@ -1,4 +1,4 @@
-import { shiftDateStr } from '../../date';
+import { daysBetweenDateStr, shiftDateStr } from '../../date';
 import { DRIVER_IDS } from './meta';
 import type { NightRecord } from './inputTypes';
 import type { DriverCoverage, DriverId } from './types';
@@ -8,9 +8,6 @@ const WEATHER_DRIVERS = new Set<DriverId>(['night_temp_c', 'night_humidity_pct',
 /** Poniżej tylu nocy nie pokazujemy żadnego efektu (patrz classifyEvidence). */
 const MIN_NIGHTS_NOTE = 8;
 
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
-}
 
 function noteFor(driver: DriverId, n: number, firstDate: string | null, lastDate: string | null, stale: boolean): string | null {
   if (n === 0) {
@@ -37,7 +34,7 @@ export function buildCoverage(nights: NightRecord[]): DriverCoverage[] {
     const dates = nights.filter((n) => n.drivers[driver] != null).map((n) => n.date).sort();
     const firstDate = dates[0] ?? null;
     const lastDate = dates.at(-1) ?? null;
-    const stale = lastDate != null && lastNight != null && daysBetween(lastDate, lastNight) > STALE_DAYS;
+    const stale = lastDate != null && lastNight != null && daysBetweenDateStr(lastDate, lastNight) > STALE_DAYS;
     return { driver, n: dates.length, firstDate, lastDate, stale, note: noteFor(driver, dates.length, firstDate, lastDate, stale) };
   });
 }

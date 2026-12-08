@@ -9,15 +9,15 @@
   "patternCount_shoutingTypography": 53,
   "patternCount_mojibake": 0,
   "patternCount_invalidAlphaColorConcat": 0,
-  "patternCount_imagesWithoutAlt": 1,
+  "patternCount_imagesWithoutAlt": 0,
   "patternCount_unknownInternalRoutes": 0,
   "patternCount_functionsV1": 0,
   "patternCount_setUTCDate": 0,
   "patternCount_toIsoStringSplitSlice": 0,
   "patternCount_asAny": 0,
-  "patternCount_fixedInset": 2,
+  "patternCount_fixedInset": 0,
   "patternCount_sessionProp": 0,
-  "patternCount_asUnknown": 13,
+  "patternCount_asUnknown": 5,
   "patternCount_inlineHex": 3,
   "patternCount_rawControls": 0,
   "patternCount_arbitraryDesignValues": 177,
@@ -30,5 +30,5 @@
   "patternCount_staticInlineStyleValues": 7,
   "patternCount_embeddedCssVisualValues": 14,
   "patternCount_localCssNumericValues": 379,
-  "patternCount_undefinedCssVariables": 7
+  "patternCount_undefinedCssVariables": 0
 }

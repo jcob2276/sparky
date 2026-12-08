@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { describe, expect, it, vi } from 'vitest';
 import type { Note } from './notesApi';
-import { buildNotesArchive, noteAsMarkdown, noteAsText } from './notesExport';
+import { buildNotesArchive, exportSingleNotePdf, noteAsMarkdown, noteAsText } from './notesExport';
 
 vi.mock('./noteAttachmentsApi', () => ({
   listUserNoteAttachments: vi.fn().mockResolvedValue([]),
@@ -73,5 +73,16 @@ describe('notes export', () => {
     const sourcePath = Object.keys(zip.files).find(path => path.startsWith('notes/') && path.endsWith('-note-1.md'))!;
     const targetPath = Object.keys(zip.files).find(path => path.startsWith('notes/') && path.endsWith('-target.md'))!;
     expect(await zip.file(sourcePath)!.async('string')).toContain(`[Nowy tytuł](${targetPath.slice('notes/'.length)})`);
+  });
+
+  it('opens a print window for PDF instead of silently falling back', async () => {
+    const write = vi.fn();
+    const printable = { opener: window, document: { write, close: vi.fn(), body: {} } };
+    const open = vi.spyOn(window, 'open').mockReturnValue(printable as unknown as Window);
+    await exportSingleNotePdf({ ...note, drawing_preview_path: null });
+    expect(open).toHaveBeenCalledWith('', '_blank');
+    expect(printable.opener).toBeNull();
+    expect(write.mock.calls[0][0]).toContain('Plan podróży');
+    open.mockRestore();
   });
 });

@@ -1,15 +1,15 @@
 export type DrawingTool = 'pen' | 'pencil' | 'fountain' | 'marker' | 'highlighter';
 
-export interface DrawingPoint {
+export type DrawingPoint = {
   x: number;
   y: number;
   pressure: number;
   tiltX: number;
   tiltY: number;
   time: number;
-}
+};
 
-export interface DrawingStroke {
+export type DrawingStroke = {
   id: string;
   type: 'stroke';
   tool: DrawingTool;
@@ -18,9 +18,9 @@ export interface DrawingStroke {
   opacity: number;
   points: DrawingPoint[];
   layerId?: string;
-}
+};
 
-export interface DrawingShape {
+export type DrawingShape = {
   id: string;
   type: 'shape';
   shape: 'line' | 'arrow' | 'rectangle' | 'ellipse' | 'polygon';
@@ -33,9 +33,9 @@ export interface DrawingShape {
   endY: number;
   layerId?: string;
   points?: Array<{ x: number; y: number }>;
-}
+};
 
-interface DrawingText {
+type DrawingText = {
   id: string;
   type: 'text';
   text: string;
@@ -44,24 +44,24 @@ interface DrawingText {
   x: number;
   y: number;
   layerId?: string;
-}
+};
 
 export type DrawingElement = DrawingStroke | DrawingShape | DrawingText;
 
-interface DrawingViewport {
+type DrawingViewport = {
   x: number;
   y: number;
   zoom: number;
-}
+};
 
-export interface DrawingLayer {
+export type DrawingLayer = {
   id: string;
   name: string;
   visible: boolean;
   locked: boolean;
-}
+};
 
-export interface DrawingDocument {
+export type DrawingDocument = {
   schemaVersion: 1;
   width: number;
   height: number;
@@ -71,7 +71,7 @@ export interface DrawingDocument {
   layers: DrawingLayer[];
   activeLayerId: string;
   updatedAt: string;
-}
+};
 
 export function createDrawingDocument(width: number, height: number): DrawingDocument {
   return {

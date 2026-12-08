@@ -1,4 +1,4 @@
-import { getTodayWarsaw } from '../../../lib/date';
+import { daysBetweenDateStr, getTodayWarsaw } from '../../../lib/date';
 import React, { useMemo, useState } from 'react';
 import { Card } from '../../ui/Card';
 import { StatHero } from '../../ui/StatHero';
@@ -57,11 +57,7 @@ export default function LeniePanelMini({ logs, phoneUsage, oura }: LeniePanelMin
     return computeLenieStats(logs ?? []);
   }, [logs, todayStr]);
 
-  const daysFree = lastDate
-    ? Math.round(
-        (new Date(todayStr + 'T12:00:00Z').getTime() - new Date(lastDate + 'T12:00:00Z').getTime()) / 86400000
-      )
-    : null;
+  const daysFree = lastDate ? daysBetweenDateStr(lastDate, todayStr) : null;
 
   const freeColor =
     daysFree === null  ? 'text-text-muted'

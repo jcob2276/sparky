@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { DrawingDocument } from './drawing/drawingModel';
 import { parseDrawingDocument } from './drawing/drawingModel';
-import type { Json } from './database.types';
 import { supabase } from './supabase';
 
 const BUCKET = 'note-attachments';
@@ -80,7 +79,7 @@ export async function saveNoteDrawing(
     user_id: userId,
     note_id: noteId,
     schema_version: document.schemaVersion,
-    document: document as unknown as Json,
+    document: document,
     width: document.width,
     height: document.height,
     ...(previewPath ? { preview_storage_path: previewPath } : {}),

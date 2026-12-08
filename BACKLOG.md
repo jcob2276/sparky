@@ -47,8 +47,8 @@ Zasady i dokumenty domenowe: [indeks](docs/README.md).
 
 - [ ] Odbiór na zalogowanej aplikacji: edycja, przeniesienie, usunięcie i zapis wstecz dają
   zgodne strain/world state oraz podsumowania dotkniętych i zależnych dni
-  (`workoutSideEffects.ts` → `strainRanges`).
-  **Zostaje:** trening odtworzony z kolejki offline nie uruchamia przeliczenia obciążenia.
+  (`workoutSideEffects.ts` → `strainRanges`); trening i posiłek odtworzone z kolejki offline
+  uruchamiają te same przeliczenia (`offlineReplayEffects.ts`).
 
 ### Część III / DC-12 — replay odświeża konsumentów
 <a id="dc-12"></a>
@@ -104,9 +104,6 @@ Zasady i dokumenty domenowe: [indeks](docs/README.md).
   zachowanie bieżącej przy akcji zbiorczej i powrót do logowania na drugim urządzeniu.
   Backend zarządzania jest zastosowany. Obowiązuje standardowa ważność wydanego JWT;
   natychmiastowa blokada wszystkich API wymaga osobnej decyzji o szerszych regułach dostępu.
-- [ ] `npm run test:edge`: `deno.lock` ma inny hash `esm.sh/tslib@2.8.1` niż serwowany plik,
-  więc `_shared` i część funkcji nie startuje. Sprawdzić źródło zmiany przed aktualizacją locka,
-  potem dopiąć do skryptu pozostałe testy funkcji.
 - [ ] Po zakończeniu równoległej pracy uruchomić pełną regresję i niezależny przegląd.
   Zestawy kontroli: [CONTRIBUTING](CONTRIBUTING.md), [backend](docs/BACKEND_CONTRACT.md)
   i [frontend](docs/FRONTEND_GUIDE.md). Lokalny test nie potwierdza wdrożenia.
@@ -140,8 +137,9 @@ Zasady i dokumenty domenowe: [indeks](docs/README.md).
 ### Część V — Kartoteka
 <a id="kartoteka"></a>
 
-- [ ] Testy i rzeczywisty zapis/odczyt `MedicalRecordsView` / `medical_events`,
-  w tym izolacja właściciela.
+- [ ] Rzeczywisty zapis/odczyt `MedicalRecordsView` / `medical_events` na zalogowanej aplikacji.
+  Testy API (filtr właściciela, błąd nie jest pustą listą, wycofanie dokumentu przy
+  nieudanym imporcie wyników) są w `medicalRecordsApi.test.ts`.
 
 ### Zakład C — kontekst wyników badań
 <a id="kontekst-badan"></a>

@@ -5,12 +5,12 @@ export type NoteSortField = 'updated_at' | 'created_at' | 'title';
 type NoteSortDirection = 'asc' | 'desc';
 export type NoteTagMode = 'all' | 'any';
 
-export interface NoteCollectionPreferences {
+export type NoteCollectionPreferences = {
   view: 'list' | 'gallery';
   sortField: NoteSortField;
   direction: NoteSortDirection;
   groupByDate: boolean;
-}
+};
 
 export interface NoteSection {
   key: string;

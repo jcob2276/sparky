@@ -38,6 +38,11 @@ export function shiftDateStr(dateStr: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Calendar days from `from` to `to` (YYYY-MM-DD), negative when `to` is earlier; DST-immune like shiftDateStr. */
+export function daysBetweenDateStr(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
+}
+
 /** Returns the Europe/Warsaw UTC offset suffix (e.g. "+02:00") for a given instant, DST-aware. */
 export function warsawOffsetSuffix(instant: Date): string {
   const offsetStr = new Intl.DateTimeFormat('en-US', {
