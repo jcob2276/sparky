@@ -2,7 +2,6 @@ import {
   DEFAULT_NOTE_COLLECTION_PREFERENCES,
   type NoteCollectionPreferences,
 } from './noteOrganization';
-import type { Json } from './database.types';
 import { supabase } from './supabase';
 
 export type NoteViewPreferenceMap = Record<string, NoteCollectionPreferences>;
@@ -56,7 +55,7 @@ export async function saveNoteViewPreferences(
 ): Promise<void> {
   const { error } = await supabase.from('user_settings').upsert({
     user_id: userId,
-    notes_view_preferences: value as unknown as Json,
+    notes_view_preferences: value,
     updated_at: new Date().toISOString(),
   }, { onConflict: 'user_id' });
   if (error) throw new Error(error.message);

@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Json } from './database.types';
 import type { Note } from './notesApi';
 import { supabase } from './supabase';
 
-export interface SmartFolderRuleV1 {
+export type SmartFolderRuleV1 = {
   version: 1;
   tags: string[];
   tagMode: 'all' | 'any';
@@ -12,7 +11,7 @@ export interface SmartFolderRuleV1 {
   hasAttachments: boolean | null;
   isLocked: boolean | null;
   updatedWithinDays: number | null;
-}
+};
 
 export interface NoteSmartFolder {
   id: string;
@@ -94,7 +93,7 @@ export async function createNoteSmartFolder(
   const { error } = await supabase.from('note_smart_folders').insert({
     user_id: userId,
     name: name.trim(),
-    rule: rule as unknown as Json,
+    rule: rule,
   });
   if (error) throw new Error(error.message);
 }
@@ -106,7 +105,7 @@ export async function updateNoteSmartFolder(
   if (patch.rule) parseSmartFolderRule(patch.rule);
   const { error } = await supabase.from('note_smart_folders').update({
     ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
-    ...(patch.rule ? { rule: patch.rule as unknown as Json } : {}),
+    ...(patch.rule ? { rule: patch.rule } : {}),
     updated_at: new Date().toISOString(),
   }).eq('id', id);
   if (error) throw new Error(error.message);

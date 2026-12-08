@@ -2,22 +2,22 @@ import { supabase } from './supabase';
 import { fetchDailyWinTasksForDay, removeDailyWinTasks, createDailyWinTasks } from './dailyWinTasksApi';
 import { shiftDateStr } from './date';
 import { getWeekStartWarsaw, shiftWeekStart } from './growth/growth';
-import type { Json, Tables, TablesInsert } from './database.types';
+import type { Tables, TablesInsert } from './database.types';
 import { invalidateGoalSpineCache } from './goal/goalSpine.queries';
 import { isOfflineError, queueOfflineWrite } from './offlineQueue';
 
-export interface MorningPlanSlotInput {
+export type MorningPlanSlotInput = {
   slot: number;
   title: string;
   category: string;
   todo_id: string | null;
-}
+};
 
-export interface MorningPlanScheduleInput {
+export type MorningPlanScheduleInput = {
   todo_id: string;
   scheduled_time: string;
   duration_minutes: number;
-}
+};
 
 /** Atomic DB write for morning plan (wins + slots + todo schedules). Calendar stays separate. */
 export async function submitMorningPlanRpc(
@@ -29,8 +29,8 @@ export async function submitMorningPlanRpc(
   const args = {
     p_user_id: userId,
     p_date: date,
-    p_slots: slots as unknown as Json,
-    p_schedules: schedules as unknown as Json,
+    p_slots: slots,
+    p_schedules: schedules,
   };
   try {
     const { data, error } = await supabase.rpc('submit_morning_plan', args);
