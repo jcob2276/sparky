@@ -224,7 +224,7 @@ export const runComputeCorrelations = async (
       const lagText = f.lag_days > 0 ? ` z opóźnieniem ${f.lag_days}d` : '';
       const fact_text = `${xLabel} koreluje z ${yLabel}${lagText} (${f.natural_effect})`;
       const { error: upsertErr } = await supabase.from('vanguard_entity_links').upsert({
-        user_id: userId, source_entity: xLabel, source_type: 'metric', relation: 'koreluje_z',
+        user_id: userId, source_entity: xLabel, source_type: 'metric', relation: 'jest_w_związku_z',
         target_entity: yLabel, target_type: 'metric', confidence_score: f.r, memory_type: 'correlation',
         status: 'active', temporal_status: 'current', fact_text,
         metadata: { x_metric: f.x_metric, y_metric: f.y_metric, lag_days: f.lag_days, r: f.r, p: f.p, n: f.n, discovered_at: new Date().toISOString() },

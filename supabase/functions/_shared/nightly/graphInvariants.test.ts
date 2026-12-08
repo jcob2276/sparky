@@ -67,6 +67,7 @@ Deno.test('runGraphInvariantCheck — detects duplicate active claims for same s
 
   const supabase = buildMock({
     entities: [],
+    relations: [{ id: 'rel-1' }],
     claims: duplicateClaims,
     entity_aliases: [],
   });
@@ -88,4 +89,15 @@ Deno.test('runGraphInvariantCheck — unique subject+relation pairs: no duplicat
   const violations = await runGraphInvariantCheck(supabase as any, USER_ID);
   const dup = violations.find((v) => v.invariant === 'duplicate_active_claims');
   assertEquals(dup, undefined);
+});
+
+Deno.test('runGraphInvariantCheck — many objects for a non-singleton relation are not a violation', async () => {
+  const claims = [
+    { id: 'claim-1', subject_id: 'entity-A', relation_id: 'rel-many', object_id: 'obj-X', status: 'active' },
+    { id: 'claim-2', subject_id: 'entity-A', relation_id: 'rel-many', object_id: 'obj-Y', status: 'active' },
+  ];
+
+  const supabase = buildMock({ entities: [], relations: [], claims, entity_aliases: [] });
+  const violations = await runGraphInvariantCheck(supabase as any, USER_ID);
+  assertEquals(violations.length, 0);
 });
