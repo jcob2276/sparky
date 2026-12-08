@@ -78,13 +78,6 @@ async function fetchHeartrateWindowed(
 /** Surowe tętno i szeregi snu są trzymane tylko tyle dni; dłuższa historia żyje w dziennym rollupie. */
 const HR_RETENTION_DAYS = 14
 
-function avgOf(obj: any): number | null {
-  if (!obj || !Array.isArray(obj.items)) return null
-  const vals = obj.items.filter((v: any) => v !== null && v !== undefined)
-  if (!vals.length) return null
-  return vals.reduce((a: number, b: number) => a + b, 0) / vals.length
-}
-
 async function upsertChunked(
   supabase: any, table: string, rows: any[], conflict: string, ignoreDuplicates = true, chunkSize = 500
 ): Promise<number> {
@@ -204,39 +197,7 @@ export const runTimeseries = async (req: Request) => {
 
       // ── 5. daily_activity (removed as unused MET timeline) ───────────────
 
-      // ── 6. workouts ───────────────────────────────────────────────────────
-      const workouts = await fetchAllPages(`${OURA_BASE}/workout?${dateRange}`, headers)
-      const workoutRows = workouts.map((w: any) => ({
-        user_id: uid,
-        oura_id: w.id || `${w.start_datetime || ''}_${w.activity || ''}`,
-        day: w.day || null,
-        activity: w.activity || null,
-        intensity: w.intensity || null,
-        calories: w.calories ?? null,
-        distance: w.distance ?? null,
-        start_datetime: w.start_datetime || null,
-        end_datetime: w.end_datetime || null,
-        label: w.label || null,
-        source: w.source || null,
-      }))
-      await record('workouts', 'oura_workouts', workoutRows, 'user_id,oura_id', false)
-
-      // ── 7. sessions ────────────────────────────────────────────────────────
-      const sessions = await fetchAllPages(`${OURA_BASE}/session?${dateRange}`, headers)
-      const sessionRows = sessions.map((s: any) => ({
-        user_id: uid,
-        oura_id: s.id || `${s.start_datetime || ''}_${s.type || ''}`,
-        day: s.day || null,
-        type: s.type || null,
-        start_datetime: s.start_datetime || null,
-        end_datetime: s.end_datetime || null,
-        avg_heart_rate: avgOf(s.heart_rate),
-        avg_hrv: avgOf(s.heart_rate_variability),
-        mood: s.mood || null,
-        motion_count: s.motion_count ?? null,
-        raw: s,
-      }))
-      await record('sessions', 'oura_sessions', sessionRows, 'user_id,oura_id', false)
+      // ── 6-7. workouts / sessions (removed: no oura_workouts / oura_sessions tables) ──
 
       // ── 8. Prune high-res timeseries older than 14 days to prevent bloat ───
       // allSettled, not all — prune is best-effort housekeeping and must not throw
