@@ -156,7 +156,6 @@
 | `vanguard_behavioral_patterns` | `edge:_shared`, `edge:recap`, `edge:vanguard-analyst`, `edge:vanguard-eval-interview`, `edge:vanguard-wiki-compiler`, `src/lib/generalMemoryApi` | `fn:get_desktop_dashboard_data` |
 | `vanguard_calendar` | `edge:_shared`, `edge:calendar-write`, `edge:vanguard-oracle`, `edge:vanguard-push-reminder`, `pkg:domain`, `src/components`, `src/hooks/useSyncActivities`, `src/hooks/useSyncOura`, `src/lib/calendarAgendaApi`, `src/lib/calendarApi`, `src/lib/dashboardApi`, `src/lib/morningPlanApi`, `src/lib/workspacePrefetch` | `fn:push_reminder_snapshot`, `fn:replace_calendar_window`, `fn:trg_deduplicate_calendar_sleep`, `fn:trg_sync_oura_sleep_to_calendar`, `fn:trg_sync_strava_activity_to_calendar`, `fn:trg_sync_workout_session_to_calendar` |
 | `vanguard_calendar_watch` | `edge:_shared`, `edge:calendar-watch` | — |
-| `vanguard_context_caches` ⚠ | — | — |
 | `vanguard_core_memory_revisions` | `src/lib/coreMemoryHistoryApi` | `fn:record_core_memory_revision`, `fn:restore_core_memory_revision` |
 | `vanguard_curation_reports` ⚠ | — | — |
 | `vanguard_curiosity_queue` | `edge:recap`, `edge:vanguard-analyst`, `edge:vanguard-eval-interview`, `src/lib/generalMemoryApi` | — |
