@@ -32,20 +32,33 @@ export async function insertDeviceSignalEvents(
   return { ok: true };
 }
 
-/** All signal events of one Warsaw day, ascending. */
+const DAY_PAGE = 1000;
+const DAY_MAX_PAGES = 10;
+
+/**
+ * All signal events of one Warsaw day, ascending. A busy day has ~2000 events and PostgREST caps a response at
+ * 1000 rows, so the day is read in pages (a single `.limit(5000)` silently dropped the evening).
+ */
 export async function fetchDeviceSignalsForDay(
   userId: string,
   dateStr: string,
 ): Promise<DeviceSignalEventRow[]> {
   const { start, end } = getWarsawDayBoundaries(dateStr);
-  const { data, error } = await supabase
-    .from('device_signal_events')
-    .select('ts, kind, payload')
-    .eq('user_id', userId)
-    .gte('ts', start)
-    .lt('ts', end)
-    .order('ts', { ascending: true })
-    .limit(5000);
-  if (error) throw error;
-  return data ?? [];
+  const rows: DeviceSignalEventRow[] = [];
+  for (let page = 0; page < DAY_MAX_PAGES; page += 1) {
+    const { data, error } = await supabase
+      .from('device_signal_events')
+      .select('ts, kind, payload')
+      .eq('user_id', userId)
+      .gte('ts', start)
+      .lt('ts', end)
+      .order('ts', { ascending: true })
+      .order('id', { ascending: true })
+      .range(page * DAY_PAGE, page * DAY_PAGE + DAY_PAGE - 1);
+    if (error) throw error;
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < DAY_PAGE) break;
+  }
+  return rows;
 }
