@@ -24,6 +24,7 @@ import { resolvePastPredictions, generateTomorrowPredictions } from '../_shared/
 import { resolveOracleRecommendations } from '../_shared/nightly/recommendations.ts';
 import { runRescoreWorkoutSessions, runRescoreWorkoutSessionsInternal } from '../_shared/nightly/rescore.ts';
 import { runGraphInvariantCheck } from '../_shared/nightly/graphInvariants.ts';
+import { embedMissingStreamRows } from '../_shared/nightly/streamEmbeddings.ts';
 import { resolvePersonalTargets } from '../_shared/personalTargets.ts';
 
 async function runLedgerStep(
@@ -242,6 +243,9 @@ Deno.serve(serveJson(async (req, ctx) => {
       }
       return { violations: violations.length };
     });
+
+    // 9. stream rows saved while embeddings failed (non-critical)
+    await runLedgerStep(supabase, userId, runId, 'embed-missing-stream', false, () => embedMissingStreamRows(supabase, userId));
 
     console.log('[vanguard-nightly] Pipeline finished successfully.');
     return {
