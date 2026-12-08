@@ -25,7 +25,9 @@ describe('Functional iOS token contract', () => {
     expect(light).toContain('--attention: #854D0E;');
     expect(dark).toContain('--background: #000000;');
     expect(dark).toContain('--surface: #1C1C1E;');
-    expect(dark).toContain('--surface-3: #2C2C2E;');
+    // Pola i chipy leżą na kartach: każdy poziom musi się różnić od poprzedniego.
+    expect(dark).toContain('--surface-2: #2C2C2E;');
+    expect(dark).toContain('--surface-3: #3A3A3C;');
   });
 
   it('defines geometry by component role', () => {

@@ -29,5 +29,5 @@ function scheduleFoodQualityAnalysis(userId: string, date: string): void {
 export function scheduleNutritionRefresh(userId: string, date: string): void {
   void invalidateWorldStateDays(userId, [date]);
   scheduleFoodQualityAnalysis(userId, date);
-  scheduleStrainRecompute(userId);
+  scheduleStrainRecompute(userId, [date]);
 }

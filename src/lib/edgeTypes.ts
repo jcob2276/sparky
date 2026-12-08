@@ -9,7 +9,7 @@
  * `Promise<EdgeFunctionResponses['analyze-training-load']>`.
  * Unregistered function names fall back to `Record<string, unknown>`.
  */
-
+import type { SparkyMcpResponses } from './sparkyMcpApi';
 interface AnalyzeFoodQualitySingle {
   success?: boolean; mode: 'single'; date?: string; items_scored?: number;
   day_quality_score?: number; day_quality_analysis?: string;
@@ -316,13 +316,12 @@ interface VanguardOracleResponse {
 }
 
 interface FoodIntegrityAuditResponse {
-  users: number;
-  results: Array<Record<string, number>>;
+  users: number; results: Array<Record<string, number>>;
 }
 
 // ── Registry ─────────────────────────────────────────────────────────
 
-export type EdgeFunctionResponses = import('./sparkyMcpApi').SparkyMcpResponses & {
+export type EdgeFunctionResponses = SparkyMcpResponses & {
   'analyze-food-quality': AnalyzeFoodQualityResponse;
   'analyze-training-load': AnalyzeTrainingLoadResponse;
   'recap': RecapResponse;

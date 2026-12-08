@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { confirmMealCapture } = vi.hoisted(() => ({ confirmMealCapture: vi.fn() }));
 vi.mock('./nutritionTrackerApi', () => ({ confirmMealCapture }));
+vi.mock('./recentDuplicate', () => ({ confirmIfRecentDuplicate: vi.fn(async () => true) }));
 
 import { saveParsedFoodItems } from './foodLogging';
 

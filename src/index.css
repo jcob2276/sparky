@@ -723,6 +723,12 @@
   --notes-editor-font-size: 16px;
   --notes-mobile-radius: 14px;
   --notes-compact-radius: 12px;
+  --workspace-bar-radius: 999px;
+  --workspace-bar-blur: blur(20px) saturate(135%);
+  --workspace-bar-shadow: 0 10px 32px var(--shadow-warm), 0 2px 8px var(--shadow-warm-soft);
+  --workspace-action-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 28%, transparent);
+  --workspace-press-transform: scale(0.97);
+  --workspace-trigger-min-width: 132px;
   --workspace-action-transition: transform 140ms var(--ease-out), filter 140ms var(--ease-out);
   --workspace-trigger-transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out);
   --workspace-tools-fade: workspace-tools-fade 160ms ease-out;
@@ -1015,8 +1021,8 @@
   --color-info-hover: #409CFF;
 
   --surface-1: var(--surface);
-  --surface-2: #1C1C1E;
-  --surface-3: #2C2C2E;
+  --surface-2: #2C2C2E;
+  --surface-3: #3A3A3C;
   --surface-tonal: color-mix(in srgb, var(--primary) 14%, var(--surface));
   --surface-tonal-strong: color-mix(in srgb, var(--primary) 22%, var(--surface));
 }

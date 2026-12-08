@@ -38,7 +38,7 @@ export function LinksBulkActionBar({
   return (
     <aside
       aria-label="Pasek masowych akcji linków"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[var(--z-floating-bar)] flex flex-col items-center gap-2"
+      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[var(--z-floating)] flex flex-col items-center gap-2"
     >
       {showCategoryMenu && (
         <div className="rounded-lg border border-border-custom bg-background/95 p-2 shadow-xl backdrop-blur-md min-w-[170px] animate-in fade-in zoom-in-95">

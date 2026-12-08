@@ -1,7 +1,6 @@
 /* eslint-disable max-lines-per-function */
 import { describe, expect, it } from 'vitest';
 import {
-  parseWorldState,
   parseStrainComponents,
   parseGcHrZones,
   parseStravaSplits,
@@ -11,60 +10,6 @@ import {
 } from './db-json-guards';
 
 describe('db-json-guards', () => {
-  describe('parseWorldState', () => {
-    it('returns null if input is not an object', () => {
-      expect(parseWorldState(null)).toBeNull();
-      expect(parseWorldState([])).toBeNull();
-      expect(parseWorldState('not an object')).toBeNull();
-    });
-
-    it('parses valid world state', () => {
-      const valid = {
-        biometrics: {
-          readiness_score: 85,
-          oura_history: [{ date: '2026-07-15' }],
-        },
-        execution: {
-          today_win: { id: 'win-1', title: 'Win' },
-        },
-        training: {
-          has_workout_today: true,
-        },
-        nutrition: {
-          weekly_calories: 2500,
-          protein_today: 150,
-        },
-      };
-
-      const result = parseWorldState(valid);
-      expect(result).not.toBeNull();
-      expect(result?.biometrics.readiness_score).toBe(85);
-      expect(result?.biometrics.oura_history).toEqual([{ date: '2026-07-15' }]);
-      expect(result?.execution.today_win).toEqual({ id: 'win-1', title: 'Win' });
-      expect(result?.training.has_workout_today).toBe(true);
-      expect(result?.nutrition.weekly_calories).toBe(2500);
-      expect(result?.nutrition.protein_today).toBe(150);
-    });
-
-    it('gracefully falls back on missing or malformed fields', () => {
-      const partial = {
-        biometrics: {
-          readiness_score: 'not a number', // invalid
-        },
-        training: {},
-      };
-
-      const result = parseWorldState(partial);
-      expect(result).not.toBeNull();
-      expect(result?.biometrics.readiness_score).toBeNull();
-      expect(result?.biometrics.oura_history).toBeNull();
-      expect(result?.execution.today_win).toBeNull();
-      expect(result?.training.has_workout_today).toBe(false);
-      expect(result?.nutrition.weekly_calories).toBeNull();
-      expect(result?.nutrition.protein_today).toBeNull();
-    });
-  });
-
   describe('parseStrainComponents', () => {
     it('returns null if input is not an object', () => {
       expect(parseStrainComponents(null)).toBeNull();

@@ -1,6 +1,5 @@
 import { supabase } from '../supabase'
-import { invalidateWorldStateDays } from '../worldStateApi'
-import { scheduleStrainRecompute } from './strainRefresh'
+import { scheduleWorkoutRefresh } from './workoutSideEffects'
 import { rpcWithOfflineFallback } from '../offlineQueue'
 import { shiftDateStr } from '../date'
 import {
@@ -14,7 +13,6 @@ import { canonicalExerciseName } from './exerciseHistoryAliases'
 import { sessionRpeRirMismatch } from '@vanguard/domain'
 
 export * from './workoutDraft'
-import { scheduleTrainingLoadAnalysis } from './trainingInsight'
 
 function logsToExercises(logs: Array<{
   exercise_name: string
@@ -219,9 +217,7 @@ export async function saveWorkoutSession(
   })
 
   if (!queued) {
-    void invalidateWorldStateDays(userId, [opts.workoutDate])
-    scheduleTrainingLoadAnalysis(userId, opts.workoutDate)
-    scheduleStrainRecompute(userId)
+    scheduleWorkoutRefresh(userId, [opts.workoutDate])
   }
 
   const mismatch = sessionRpeRirMismatch(

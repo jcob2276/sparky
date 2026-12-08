@@ -15,6 +15,7 @@
   ],
   "ignoreIssues": {},
   "ignoreDependencies": [
+    "jsr",
     "npm"
   ],
   "ignoreBinaries": [

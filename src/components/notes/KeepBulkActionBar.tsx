@@ -37,7 +37,7 @@ export default function KeepBulkActionBar({
   return (
     <aside
       aria-label="Pasek masowych akcji notatek"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[var(--z-floating-bar)] flex flex-col items-center gap-2"
+      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[var(--z-floating)] flex flex-col items-center gap-2"
     >
       {showPalette && (
         <div className="rounded-lg border border-border-custom bg-background/95 p-2 shadow-xl backdrop-blur-md animate-in fade-in zoom-in-95">
