@@ -13,3 +13,7 @@ CREATE POLICY "Zalogowani mogą wrzucać zdjęcia" ON storage.objects
     bucket_id = 'progress-photos'
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
   );
+
+-- todo-attachments: ten sam przypadek (publiczny bucket, aplikacja czyta teraz przez podpisane URL-e).
+-- Na 2026-12-08 bucket jest pusty; polityki właściciela (owner = auth.uid()) już istnieją.
+UPDATE storage.buckets SET public = false WHERE id = 'todo-attachments';
