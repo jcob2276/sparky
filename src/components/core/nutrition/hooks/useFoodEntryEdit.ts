@@ -13,6 +13,7 @@ import {
   updateFoodEntry,
   removeFoodEntry,
 } from '../../../../lib/health/foodLogging';
+import { errorMessage } from '../../../../lib/errorMessage';
 
 interface UseFoodEntryEditOptions {
   userId: string | undefined;
@@ -113,7 +114,7 @@ export function useFoodEntryEdit({
       notify(note, 'success');
       haptics.success();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Przeliczenie nie powiodło się');
+      setError(errorMessage(err, 'Przeliczenie nie powiodło się'));
     } finally {
       setEditReestimating(false);
     }
@@ -147,7 +148,7 @@ export function useFoodEntryEdit({
       onSaved?.();
       await loadLists();
     } catch (err: unknown) {
-      setError(err instanceof Error ? (err as Error).message : 'Aktualizacja nie powiodła się');
+      setError(errorMessage(err, 'Aktualizacja nie powiodła się'));
     } finally {
       setEditSaving(false);
     }
@@ -164,7 +165,7 @@ export function useFoodEntryEdit({
       onSaved?.();
       await loadLists();
     } catch (err: unknown) {
-      setError(err instanceof Error ? (err as Error).message : 'Usunięcie nie powiodło się');
+      setError(errorMessage(err, 'Usunięcie nie powiodło się'));
     } finally {
       setEditDeleting(false);
     }

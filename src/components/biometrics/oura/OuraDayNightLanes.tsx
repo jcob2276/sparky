@@ -1,7 +1,8 @@
+import { clamp } from '@vanguard/domain';
 import { Coffee, Dumbbell, Pill, Utensils } from 'lucide-react';
 import type { DayNightTimeline, DayTimelineMarker, DayTimelineMarkerKind } from '../../../lib/biometrics/ouraDayTimeline.types';
 import {
-  areaPath, clamp, EVENT_ROW, linearScale, linePath, paddedExtent, splitOnGaps, stackMarkerRows, stageRects,
+  areaPath, EVENT_ROW, linearScale, linePath, paddedExtent, splitOnGaps, stackMarkerRows, stageRects,
   type LinearScale, type PlotFrame, type TimedValue,
 } from './ouraDayNightLayout';
 import { caffeineGap, formatClock, valueAt } from './ouraDayNightReadout';

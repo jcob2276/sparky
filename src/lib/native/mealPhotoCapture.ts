@@ -1,6 +1,7 @@
 import { Camera, CameraResultType, CameraSource, type Photo } from '@capacitor/camera';
 import { Capacitor } from '@capacitor/core';
 import { isNativePlatform } from './platform';
+import { errorMessage } from '../errorMessage';
 
 async function photoToFile(photo: Photo): Promise<File> {
   if (photo.base64String) {
@@ -47,7 +48,7 @@ async function photoToFile(photo: Photo): Promise<File> {
 }
 
 function isUserCancel(error: unknown): boolean {
-  const msg = error instanceof Error ? error.message : String(error);
+  const msg = errorMessage(error);
   return /cancel|dismiss|no image|no photo|closed/i.test(msg);
 }
 

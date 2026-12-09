@@ -5,6 +5,7 @@ import { invokeEdge } from '../supabase';
 import type { PeriodCompareResponse } from '../edgeTypes';
 import { describeWeekInsightError } from '../weekAiInsight';
 import { isPeriodCompareResponse, loadInsight, saveInsight } from '../aiInsightStore';
+import { readStoredJson, writeStoredJson } from '../storedJson';
 
 export interface ComparePeriod {
   label: string;
@@ -28,20 +29,11 @@ export function compareCacheKey(userId: string, a: ComparePeriod, b: ComparePeri
 }
 
 function readCache(key: string): PeriodCompareResponse | null {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as PeriodCompareResponse) : null;
-  } catch {
-    return null;
-  }
+  return readStoredJson(key) as PeriodCompareResponse | null;
 }
 
 function writeCache(key: string, value: PeriodCompareResponse): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* storage unavailable: the result still shows for this session */
-  }
+  writeStoredJson(key, value);
 }
 
 /** AI porównuje dwa okresy tylko na żądanie; wynik jest pamiętany w przeglądarce i na koncie dla tej pary okresów i dnia. */

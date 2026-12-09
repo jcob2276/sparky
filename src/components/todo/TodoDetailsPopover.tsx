@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { Pressable } from '../ui/ControlPrimitives';
 import { createPortal } from 'react-dom';
 import type { PopoverAnchor } from './TodoAnchoredPopover';
+import { clamp } from '@vanguard/domain';
 
 interface Props {
   /** The row the window grows from; measured when the window mounts and on resize. */
@@ -26,7 +27,6 @@ interface Placement {
   side: 'left' | 'right' | 'below' | 'above';
 }
 
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
 function place(anchor: PopoverAnchor, height: number): Placement {
   const vw = window.innerWidth;

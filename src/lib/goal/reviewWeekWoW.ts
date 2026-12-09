@@ -1,5 +1,6 @@
-import { addDays } from './reviewCycle';
+
 import type { ReviewDietDay, ReviewDietSummary, ReviewHabitSummary, ReviewWeekSnapshot } from './reviewCycle.types';
+import { shiftDateStr } from '../date';
 
 const TIME_PL = new Intl.DateTimeFormat('pl-PL', {
   timeZone: 'Europe/Warsaw',
@@ -111,7 +112,7 @@ export function buildDietSummary(
 ): ReviewDietSummary | undefined {
   const byDate = new Map(nutritionRows.map((r) => [r.date, r]));
   const days: ReviewDietDay[] = Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(weekStart, i);
+    const date = shiftDateStr(weekStart, i);
     const row = byDate.get(date);
     const kcal = row?.calories != null && row.calories > 0 ? Math.round(row.calories) : null;
     const protein = row?.protein != null && row.protein > 0 ? Math.round(row.protein) : null;

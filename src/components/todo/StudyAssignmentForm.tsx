@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { ControlInput, Pressable } from '../ui/ControlPrimitives';
+import { errorMessage } from '../../lib/errorMessage';
 
 interface StudyAssignmentFormProps {
   onSave: (title: string, dueDate: string) => Promise<void>;
@@ -25,7 +26,7 @@ export default function StudyAssignmentForm({ onSave }: StudyAssignmentFormProps
       form.reset();
       titleRef.current?.focus();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Nie udało się zapisać zadania. Spróbuj ponownie.');
+      setError(errorMessage(cause, 'Nie udało się zapisać zadania. Spróbuj ponownie.'));
     } finally {
       setSaving(false);
     }

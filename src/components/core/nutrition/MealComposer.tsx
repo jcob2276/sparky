@@ -9,6 +9,7 @@ import { pickMealPhotoNative } from '../../../lib/native/mealPhotoCapture';
 import { isNativePlatform } from '../../../lib/native/platform';
 import { notify } from '../../../lib/notify';
 import MealComposerView from './MealComposerView';
+import { errorMessage } from '../../../lib/errorMessage';
 
 function sumDayMacros(entries: Array<{ carbs: number | null; fat: number | null }>) {
   return {
@@ -42,7 +43,7 @@ export default function MealComposer({ onSaved, refreshSignal = 0, launchAction 
       const file = await pickMealPhotoNative('camera');
       if (file) await c.scanPhoto(file);
     } catch (error: unknown) {
-      notify(error instanceof Error ? error.message : 'Nie udało się otworzyć aparatu', 'error');
+      notify(errorMessage(error, 'Nie udało się otworzyć aparatu'), 'error');
     }
   });
   const signedIn = Boolean(session);

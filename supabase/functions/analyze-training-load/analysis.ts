@@ -9,24 +9,19 @@ import { buildSystemPrompt, buildUserMsg } from './prompts.ts';
 import { fetchTrainingRawData } from './trainingRepo.ts';
 import { computeTrainingMetrics } from './loadCalculator.ts';
 import { formatHealthCoachContext } from '../_shared/healthCoachContext.ts';
-import { activitySourceLabel, activityHeartRateZones } from '@vanguard/domain';
+import { activitySourceLabel, activityHeartRateZones, shiftDateStr } from '@vanguard/domain';
 
 export async function analyzeTrainingLoad(supabase: any, userId: string, apiKey: string) {
   const now = new Date();
   const warsaw = getWarsawDateString;
   const today = warsaw(now);
 
-  const addWarsawDays = (dateStr: string, days: number) => {
-    const d = new Date(dateStr + 'T12:00:00Z');
-    d.setUTCDate(d.getUTCDate() + days);
-    return d.toISOString().split('T')[0];
-  };
-  const w0Start = addWarsawDays(today, -6);
-  const w4Start = addWarsawDays(today, -27);
+  const w0Start = shiftDateStr(today, -6);
+  const w4Start = shiftDateStr(today, -27);
 
   // ── Parallel data fetch ───────────────────────────────────────────────────
   const { strainAll, workoutsAll, stravaAll, ouraAll, planContext, queryErrors, context } =
-    await fetchTrainingRawData(supabase, userId, w4Start, w0Start, today, addWarsawDays);
+    await fetchTrainingRawData(supabase, userId, w4Start, w0Start, today);
 
   // ── Calculate training load metrics ───────────────────────────────────────
   const metrics = computeTrainingMetrics({

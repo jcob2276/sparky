@@ -5,9 +5,9 @@ import {
 } from '../../../lib/biometrics/ouraSleepRegularity';
 import { formatShortDateWarsaw } from '../../../lib/date';
 import Skeleton from '../../ui/Skeleton';
-import { clamp } from './ouraDayNightLayout';
 import { OuraSleepRegularityPlot } from './OuraSleepRegularityPlot';
 import { useElementWidth } from './useElementWidth';
+import { clamp } from '@vanguard/domain';
 
 const TOOLTIP_WIDTH = 176;
 

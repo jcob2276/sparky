@@ -1,4 +1,5 @@
 import type { LibraryType } from './shelfModel';
+import { foldPl } from '@vanguard/domain';
 
 type ImportSource = 'manual' | 'paste' | 'csv';
 
@@ -22,13 +23,10 @@ export interface ListParseResult {
 const MAX_ROWS = 1000;
 const MAX_TEXT = 200;
 
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ł/g, 'l');
-}
 
 /** Rozpoznaje słowo opisujące rodzaj (książki, filmy, kursy…). */
 export function typeFromWord(word: string): LibraryType | null {
-  const w = fold(word.trim());
+  const w = foldPl(word.trim());
   if (/^(ksiazk|book|literatur|czytan)/.test(w)) return 'book';
   if (/^(film|movie|serial|seri|video|wideo|kino|obejrzan)/.test(w)) return 'video';
   if (/^(kurs|course|szkolen)/.test(w)) return 'course';
@@ -220,7 +218,7 @@ function pagesFrom(raw: string | undefined): number | null {
 export function parseLibraryCsv(text: string, today: string): CsvParseResult {
   const table = parseCsv(text);
   if (table.length < 2) return { rows: [], skipped: 0, format: 'unknown' };
-  const headers = table[0].map((h) => fold(h.trim()));
+  const headers = table[0].map((h) => foldPl(h.trim()));
   const col = (...names: string[]) => headers.findIndex((h) => names.includes(h));
   const cell = (row: string[], index: number) => (index >= 0 ? (row[index] ?? '').trim() : '');
 
@@ -242,7 +240,7 @@ export function parseLibraryCsv(text: string, today: string): CsvParseResult {
   let skipped = 0;
   for (const row of table.slice(1)) {
     if (rows.length >= MAX_ROWS) break;
-    if (isGoodreads && iShelf >= 0 && fold(cell(row, iShelf)) !== 'read') continue;
+    if (isGoodreads && iShelf >= 0 && foldPl(cell(row, iShelf)) !== 'read') continue;
     let title = clip(cell(row, iTitle));
     if (!hasContent(title)) {
       skipped += 1;

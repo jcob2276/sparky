@@ -15,6 +15,7 @@ import type { StravaActivityRow } from '../desktop/shell/useDesktopData';
 import { useUserId } from '../../store/useStore';
 import './workout/muscleHeatmap.css';
 import { isRunSport } from '../../lib/runSports';
+import { errorMessage } from '../../lib/errorMessage';
 
 const PERIODS = [
   { label: '7d', days: 7 },
@@ -136,7 +137,7 @@ export default function MuscleHeatmap({
         );
       } catch (err: unknown) {
         console.error('[Action Error]', err);
-        notify(err instanceof Error ? err.message : 'Wystąpił błąd', 'error');
+        notify(errorMessage(err, 'Wystąpił błąd'), 'error');
       } finally {
         setLoading(false);
       }

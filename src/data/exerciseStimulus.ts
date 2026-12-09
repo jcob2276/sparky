@@ -1,4 +1,4 @@
-import { normalize } from './exercises'
+import { foldPl } from '@vanguard/domain'
 
 const TAG_SET_WEIGHTS = [1, 0.55, 0.35, 0.25]
 
@@ -174,8 +174,8 @@ const STIMULUS_PROFILES: Array<{ patterns: string[]; stimulus: Record<string, { 
 ]
 
 export function stimulusForExercise(name: string, fallbackTags: string[] = []): Record<string, { direct?: number; indirect?: number }> {
-  const key = normalize(String(name || ''))
-  const profile = STIMULUS_PROFILES.find((p) => p.patterns.some((pattern) => key.includes(normalize(pattern))))
+  const key = foldPl(String(name || ''))
+  const profile = STIMULUS_PROFILES.find((p) => p.patterns.some((pattern) => key.includes(foldPl(pattern))))
   if (profile) return profile.stimulus as Record<string, { direct?: number; indirect?: number }>
 
   return fallbackTags.reduce<Record<string, { direct?: number; indirect?: number }>>((acc, tag, index) => {

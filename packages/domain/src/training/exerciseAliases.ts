@@ -1,17 +1,4 @@
-function normalizeKey(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/ą/g, 'a')
-    .replace(/ć/g, 'c')
-    .replace(/ę/g, 'e')
-    .replace(/ł/g, 'l')
-    .replace(/ń/g, 'n')
-    .replace(/ó/g, 'o')
-    .replace(/ś/g, 's')
-    .replace(/ź/g, 'z')
-    .replace(/ż/g, 'z');
-}
-
+import { foldPl } from '../text.ts';
 /** Same ruch pod różnymi nazwami — pierwsza nazwa w grupie jest kanoniczna. */
 export const EXERCISE_ALIAS_GROUPS: readonly (readonly string[])[] = [
   [
@@ -56,9 +43,9 @@ export function canonicalExerciseName(exerciseName: string): string {
   const trimmed = exerciseName.trim();
   if (!trimmed) return trimmed;
 
-  const key = normalizeKey(trimmed);
+  const key = foldPl(trimmed);
   for (const group of EXERCISE_ALIAS_GROUPS) {
-    if (group.some((name) => normalizeKey(name) === key)) {
+    if (group.some((name) => foldPl(name) === key)) {
       return group[0];
     }
   }
@@ -69,9 +56,9 @@ export function historyNamesFor(exerciseName: string): string[] {
   const trimmed = exerciseName.trim();
   if (!trimmed) return [];
 
-  const key = normalizeKey(trimmed);
+  const key = foldPl(trimmed);
   for (const group of EXERCISE_ALIAS_GROUPS) {
-    if (group.some((name) => normalizeKey(name) === key)) {
+    if (group.some((name) => foldPl(name) === key)) {
       return [...new Set(group.map((n) => n.trim()).filter(Boolean))];
     }
   }
@@ -81,7 +68,7 @@ export function historyNamesFor(exerciseName: string): string[] {
 export function matchedHistoryAlias(queryName: string, loggedAs: string): string | null {
   const names = historyNamesFor(queryName);
   if (names.length <= 1) return null;
-  if (normalizeKey(loggedAs) === normalizeKey(queryName)) return null;
-  if (names.some((n) => normalizeKey(n) === normalizeKey(loggedAs))) return loggedAs;
+  if (foldPl(loggedAs) === foldPl(queryName)) return null;
+  if (names.some((n) => foldPl(n) === foldPl(loggedAs))) return loggedAs;
   return null;
 }

@@ -1,3 +1,4 @@
+import { clipText } from '@vanguard/domain'
 /** Pure prompt + response shaping for the Tydzień AI analysis (no Deno or DB imports, so it can be tested anywhere). */
 
 interface WeekInsightTask {
@@ -59,29 +60,25 @@ Zasady:
 - "summary": 2 zdania o tym, co w tym tygodniu naprawdę się działo.
 Zwróć wyłącznie JSON: {"summary":string,"changes":[{"title":string,"why":string,"how":string}],"patterns":[{"theme":string,"evidence":string}]}`
 
-function clip(text: string, max: number): string {
-  const clean = text.replace(/\s+/g, ' ').trim()
-  return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean
-}
 
 /** Facts as plain text the model can quote from. */
 export function buildWeekInsightUserPrompt(facts: WeekInsightFacts): string {
   const days = facts.days.map((day) => {
     const score = day.score != null ? `ocena ${day.score}/10` : 'bez oceny'
     const tasks = day.tasks.length
-      ? day.tasks.map((t) => `${t.done ? '✓' : '✗'} ${clip(t.title, 80)}${t.category ? ` [${t.category}]` : ''}`).join('; ')
+      ? day.tasks.map((t) => `${t.done ? '✓' : '✗'} ${clipText(t.title, 80)}${t.category ? ` [${t.category}]` : ''}`).join('; ')
       : 'brak planu'
-    const note = day.note ? `; opinia: "${clip(day.note, 300)}"` : ''
+    const note = day.note ? `; opinia: "${clipText(day.note, 300)}"` : ''
     return `${day.date} (${day.weekday}) ${score}; zadania: ${tasks}${note}`
   })
   const journal = facts.journal.length
-    ? facts.journal.map((entry) => `[${entry.date}] ${clip(entry.text, MAX_JOURNAL_CHARS)}`)
+    ? facts.journal.map((entry) => `[${entry.date}] ${clipText(entry.text, MAX_JOURNAL_CHARS)}`)
     : ['(brak wpisów)']
   return `DNI (ostatnie 7):\n${days.join('\n')}\n\nDZIENNIK GŁOSOWY (Telegram):\n${journal.join('\n')}`
 }
 
 function str(value: unknown, max: number): string {
-  return typeof value === 'string' ? clip(value, max) : ''
+  return typeof value === 'string' ? clipText(value, max) : ''
 }
 
 /** Turns the model's JSON into the shape the app renders; null when there is no usable summary. */

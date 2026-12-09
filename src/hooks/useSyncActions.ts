@@ -5,6 +5,7 @@ import { NETWORK_TIMEOUT_MS } from '../lib/constants';
 import { invokeEdge } from '../lib/supabase';
 import { calendarKeys, biometricsKeys } from '../lib/queryKeys';
 import { assertSyncSucceeded } from '../lib/syncApi';
+import { errorMessage } from '../lib/errorMessage';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
@@ -168,7 +169,7 @@ export function useSyncActions({
       }
     } catch (err: unknown) {
       console.error('[Action Error]', err);
-      notify(err instanceof Error ? err.message : 'Wystąpił błąd podczas synchronizacji', 'error');
+      notify(errorMessage(err, 'Wystąpił błąd podczas synchronizacji'), 'error');
     } finally {
       setSyncing(false);
     }

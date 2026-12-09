@@ -2,6 +2,7 @@ import { supabase } from '../supabase';
 import { createTodoItem } from '../todo/todo';
 import { unwrap } from '../supabaseUtils';
 import type { Note } from '../notesApi';
+import { escapeHtml } from '../escapeHtml';
 
 interface LinkCaptureFields {
   id?: string;
@@ -10,14 +11,6 @@ interface LinkCaptureFields {
   description?: string | null;
   takeaways?: string[] | null;
   notes?: string | null;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function htmlToPlainText(html: string): string {

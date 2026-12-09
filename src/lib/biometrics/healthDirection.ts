@@ -1,4 +1,5 @@
 import { shiftDateStr } from '../date';
+import { mean } from '@vanguard/domain';
 
 interface SummaryDay {
   date: string;
@@ -12,10 +13,6 @@ interface DirectionInput { asOf: string; summaries?: SummaryDay[]; enhanced?: En
 function measured(value: number | null | undefined, score = false): number | null {
   return value != null && Number.isFinite(value) && (score ? value >= 0 && value <= 100 : value > 0)
     ? value : null;
-}
-
-function mean(values: number[]): number | null {
-  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }
 
 export function buildHealthDirection({ asOf, summaries = [], enhanced = [] }: DirectionInput) {

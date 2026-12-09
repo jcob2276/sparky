@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useCalendarEvents } from '../../../lib/calendarApi';
-import { addDays, type CalRow } from '../calendarHelpers';
+import { type CalRow } from '../calendarHelpers';
 import { SEARCH_MIN_CHARS, SEARCH_WINDOW_DAYS, pickSearchResults } from '../calendarSearch';
+import { shiftDateStr } from '../../../lib/date';
 
 const DEBOUNCE_MS = 250;
 
@@ -19,8 +20,8 @@ export function useCalendarSearchResults(userId: string | undefined, query: stri
   const active = Boolean(userId) && term.length >= SEARCH_MIN_CHARS;
   const { data, isFetching } = useCalendarEvents(
     active ? userId! : '',
-    active ? addDays(today, -SEARCH_WINDOW_DAYS) : '',
-    active ? addDays(today, SEARCH_WINDOW_DAYS) : '',
+    active ? shiftDateStr(today, -SEARCH_WINDOW_DAYS) : '',
+    active ? shiftDateStr(today, SEARCH_WINDOW_DAYS) : '',
   );
 
   const results = useMemo(

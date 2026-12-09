@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { addDays } from '../calendarHelpers';
+import { shiftDateStr } from '../../../lib/date';
+
 
 interface UseCalendarWeatherParams {
   today: string;
@@ -110,14 +111,14 @@ export function useCalendarWeather({ today, homeLat, homeLng }: UseCalendarWeath
         }
       }
 
-      const forecastStart = addDays(today, -7);
-      const forecastEnd = addDays(today, 14);
+      const forecastStart = shiftDateStr(today, -7);
+      const forecastEnd = shiftDateStr(today, 14);
       const openMeteoUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&start_date=${forecastStart}&end_date=${forecastEnd}&daily=weather_code,temperature_2m_max,temperature_2m_min&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&timezone=Europe/Warsaw`;
       const res = await fetch(openMeteoUrl, { signal });
       if (!res.ok) throw new Error('Failed to fetch Open-Meteo');
       const data = await res.json();
 
-      const tomorrowDate = addDays(today, 1);
+      const tomorrowDate = shiftDateStr(today, 1);
       const hourlyUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&start_date=${today}&end_date=${tomorrowDate}&hourly=temperature_2m,weather_code,precipitation_probability&timezone=Europe/Warsaw`;
       const hourlyRes = await fetch(hourlyUrl, { signal });
       const hourlyData: Record<string, WeatherHourlyPoint[]> = {};

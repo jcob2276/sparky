@@ -1,9 +1,8 @@
-import { isRunSport, APP_NAME } from "@vanguard/domain";
+import { isRunSport, APP_NAME, shiftDateStr } from "@vanguard/domain";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import type { Database } from "../_shared/database.types.ts";
 import { deepseekChat, parseJsonFromContent } from "../_shared/deepseek.ts";
 import { LLM_TASKS } from "../_shared/llm/tasks.ts";
-import { addDaysStr } from "./helpers.ts";
 import type {
   WeeklyReviewRow,
   DailyWinResultRow,
@@ -28,7 +27,7 @@ export async function runMonthlyRecap(
   monthEndDate.setUTCDate(0);
   const monthEndStr = monthEndDate.toISOString().split("T")[0];
   // include week starting up to 6 days before monthStart (week might start in prev month)
-  const weekWindowStart = addDaysStr(monthStart, -6);
+  const weekWindowStart = shiftDateStr(monthStart, -6);
 
   const [
     reviewsRes, winsRes, kpiRes,

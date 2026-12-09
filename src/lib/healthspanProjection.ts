@@ -1,4 +1,4 @@
-import type { HealthspanEvidence, HealthspanInput } from '@vanguard/domain';
+import { mean, type HealthspanEvidence, type HealthspanInput } from '@vanguard/domain';
 import { daysBetweenDateStr } from './date';
 import {
   deduplicateHealthspanActivities,
@@ -106,9 +106,6 @@ export function mergeOuraHealthspanRows(
   return [...byDate.values()].sort((left, right) => left.date.localeCompare(right.date));
 }
 
-const average = (values: number[]) => (
-  values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null
-);
 const rounded = (value: number, digits = 1) => {
   const scale = 10 ** digits;
   return Math.round(value * scale) / scale;
@@ -157,8 +154,8 @@ function sleepRegularity(rows: HealthspanOuraRow[]): number | null {
     return [minute];
   });
   if (minutes.length < 3) return null;
-  const mean = average(minutes) ?? 0;
-  const deviation = Math.sqrt(average(minutes.map((value) => (value - mean) ** 2)) ?? 0);
+  const center = mean(minutes) ?? 0;
+  const deviation = Math.sqrt(mean(minutes.map((value) => (value - center) ** 2)) ?? 0);
   return rounded(Math.max(0, 100 - deviation * 0.8));
 }
 
@@ -214,7 +211,7 @@ export function projectHealthspanEvidence(input: ProjectionInput): HealthspanInp
   const stressRows = oura.filter((row) => (
     row.stress_high_minutes != null || row.recovery_high_minutes != null
   ));
-  const stressBalance = average(stressRows.map((row) => {
+  const stressBalance = mean(stressRows.map((row) => {
     const stress = Math.max(0, row.stress_high_minutes ?? 0);
     const recovery = Math.max(0, row.recovery_high_minutes ?? 0);
     return stress + recovery > 0 ? recovery / (stress + recovery) * 100 : 50;
@@ -232,10 +229,10 @@ export function projectHealthspanEvidence(input: ProjectionInput): HealthspanInp
     chronologicalAge: input.chronologicalAge,
     sex: input.sex,
     vo2Max: selectedVo2,
-    restingHeartRate: evidence(average(rhrValues), 'oura', latestOuraDate, rhrValues.length, 'measured'),
-    sleepDurationHours: evidence(average(sleepValues), 'oura', latestOuraDate, sleepValues.length, 'measured'),
+    restingHeartRate: evidence(mean(rhrValues), 'oura', latestOuraDate, rhrValues.length, 'measured'),
+    sleepDurationHours: evidence(mean(sleepValues), 'oura', latestOuraDate, sleepValues.length, 'measured'),
     sleepRegularity: evidence(sleepRegularity(oura), 'oura', latestOuraDate, oura.filter((row) => row.bedtime_start).length, 'derived'),
-    stepsDaily: evidence(average(stepValues), 'oura', latestOuraDate, stepValues.length, 'measured'),
+    stepsDaily: evidence(mean(stepValues), 'oura', latestOuraDate, stepValues.length, 'measured'),
     moderateVigorousMinutesWeekly: evidence(
       aerobicMinutes || null,
       'garmin',

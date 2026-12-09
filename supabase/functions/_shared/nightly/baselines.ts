@@ -1,7 +1,5 @@
-export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-
-export const mean = (xs: number[]): number | null =>
-  xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+import { clamp, mean } from '@vanguard/domain';
+export { clamp, mean };
 
 export const sampleSD = (xs: number[]): number | null => {
   if (xs.length < 2) return null;

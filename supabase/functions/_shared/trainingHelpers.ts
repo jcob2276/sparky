@@ -1,3 +1,5 @@
+import { formatPace } from '@vanguard/domain';
+
 export function epley(weight: number, reps: number): number | null {
   if (!weight || !reps || reps <= 0) return null;
   return reps === 1 ? weight : weight * (1 + reps / 30);
@@ -10,8 +12,7 @@ export function avg(arr: number[]): number | null {
 
 export function fmtPace(sec: number, distM: number): string {
   if (!sec || !distM) return '—';
-  const spk = sec / (distM / 1000);
-  return `${Math.floor(spk / 60)}:${String(Math.round(spk % 60)).padStart(2, '0')} /km`;
+  return `${formatPace(sec / (distM / 1000))} /km`;
 }
 
 function pct(curr: number | null, base: number | null): string {

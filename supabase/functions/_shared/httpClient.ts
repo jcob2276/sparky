@@ -1,3 +1,4 @@
+import { errorMessage } from "./errorMessage.ts";
 /**
  * httpClient.ts — Shared outbound HTTP primitive for edge functions.
  *
@@ -55,7 +56,7 @@ export async function fetchWithRetry(
       clearTimeout(timeoutId);
       lastErr = err;
       if (attempt < retries) {
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = errorMessage(err);
         console.warn(`[${logTag}] fetch failed on attempt ${attempt + 1}/${retries + 1}: ${msg}, retrying...`);
         await sleep(retryDelayMs * Math.pow(2, attempt));
         continue;

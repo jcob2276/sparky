@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { Pressable, ControlInput } from '../../ui/ControlPrimitives';
 import { upsertCustomFood } from '../../../lib/health/foodLibraryApi';
 import type { FoodBase } from '../../../lib/health/foodTypes';
+import { errorMessage } from '../../../lib/errorMessage';
 
 export default function MealComposerCustomProduct({
   userId,
@@ -38,7 +39,7 @@ export default function MealComposerCustomProduct({
       setProtein('');
       setGrams('100');
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Nie udało się zapisać produktu');
+      setError(errorMessage(cause, 'Nie udało się zapisać produktu'));
     } finally {
       setLoading(false);
     }

@@ -3,6 +3,7 @@ import { Settings2 } from 'lucide-react';
 import { calculateAvailableMinutes, DEFAULT_DAY_CAPACITY, formatMinutes, type DayCapacitySettings } from '../../lib/todo/dayCapacity';
 import { useTodayCalendarEvents } from '../calendar/hooks/useTodayCalendarEvents';
 import { ControlInput, ControlSelect, Pressable } from '../ui/ControlPrimitives';
+import { readStoredJson, writeStoredJson } from '../../lib/storedJson';
 
 interface Props {
   userId: string;
@@ -11,12 +12,8 @@ interface Props {
 }
 
 function loadSettings(key: string): DayCapacitySettings {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? { ...DEFAULT_DAY_CAPACITY, ...JSON.parse(raw) } : DEFAULT_DAY_CAPACITY;
-  } catch {
-    return DEFAULT_DAY_CAPACITY;
-  }
+  const parsed = readStoredJson(key);
+  return parsed && typeof parsed === 'object' ? { ...DEFAULT_DAY_CAPACITY, ...parsed } : DEFAULT_DAY_CAPACITY;
 }
 
 export default function DayCapacityBar({ userId, today, plannedMinutes }: Props) {
@@ -36,11 +33,7 @@ export default function DayCapacityBar({ userId, today, plannedMinutes }: Props)
   const pct = available > 0 ? Math.min(100, Math.round((plannedMinutes / available) * 100)) : 100;
 
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(settings));
-    } catch {
-      /* quota exceeded in Safari Private mode */
-    }
+    writeStoredJson(storageKey, settings);
   }, [settings, storageKey]);
 
   const update = (patch: Partial<DayCapacitySettings>) => setSettings((current) => ({ ...current, ...patch }));

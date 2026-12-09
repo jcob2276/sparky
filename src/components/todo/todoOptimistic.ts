@@ -1,4 +1,5 @@
 import type { TodoItemRow } from './useTodoData';
+import { errorMessage } from '../../lib/errorMessage';
 
 type SetItems = (updater: TodoItemRow[] | ((prev: TodoItemRow[]) => TodoItemRow[])) => void;
 type SetError = (message: string) => void;
@@ -24,7 +25,7 @@ export function applyOptimisticPatch(
   setItems((prev) => prev.map((i) => (i.id === original.id ? { ...i, ...patch } : i)));
 
   mutate().catch((err: unknown) => {
-    setError(err instanceof Error ? err.message : String(err));
+    setError(errorMessage(err));
     setItems((prev) => prev.map((i) => (i.id === original.id ? { ...i, ...rollback } : i)));
   });
 }

@@ -3,7 +3,8 @@ import {
   CONSISTENCY_TOLERANCE_MIN, formatAxisClock, type RegularityNight, type SleepRegularity,
 } from '../../../lib/biometrics/ouraSleepRegularity';
 import { daysBetweenDateStr, shiftDateStr } from '../../../lib/date';
-import { clamp, linearScale } from './ouraDayNightLayout';
+import { linearScale } from './ouraDayNightLayout';
+import { clamp } from '@vanguard/domain';
 
 const HEIGHT = 264;
 const MARGIN = { top: 12, right: 10, bottom: 28, left: 44 };

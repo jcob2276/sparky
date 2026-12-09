@@ -1,4 +1,4 @@
-import { TIMEZONE } from '../../lib/date';
+import { TIMEZONE, formatDurationClock, formatPace, shiftDateStr } from '../../lib/date';
 import type { StravaCleanActivity, StravaSplit, StravaBestEffort, GcHrZone } from './exportStatsTypes';
 import type { Tables as DatabaseTables } from '../database.types';
 import { parseGcHrZones, parseStravaSplits, parseStravaBestEfforts } from '../db-json-guards';
@@ -24,17 +24,8 @@ export function renderStravaSection({
 }: StravaSectionParams): string {
   const result = md;
 
-  const fmtPaceMd = (secPerKm: number) => {
-    if (!secPerKm) return '—';
-    const m = Math.floor(secPerKm / 60);
-    const s = Math.round(secPerKm % 60);
-    return `${m}:${String(s).padStart(2, '0')}/km`;
-  };
-  const fmtTimeMd = (sec: number) => {
-    if (!sec) return '—';
-    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
-  };
+  const fmtPaceMd = (secPerKm: number) => (secPerKm ? `${formatPace(secPerKm)}/km` : '—');
+  const fmtTimeMd = (sec: number) => (sec ? formatDurationClock(sec) : '—');
 
   let out = result + `#### 🏃 Kardio & Aktywności (Garmin/Strava)\n\n`;
   dayStrava.forEach(a => {
@@ -97,9 +88,7 @@ export function renderStravaSection({
 
     // HRV context from Oura: pre-run (day of run) + post-run (day after)
     const runDate = toWarsawDate(a.start_date ?? '');
-    const [ry, rm, rd] = runDate.split('-').map(Number);
-    const nextDateObj = new Date(ry, rm - 1, rd + 1);
-    const nextDate = `${nextDateObj.getFullYear()}-${String(nextDateObj.getMonth() + 1).padStart(2, '0')}-${String(nextDateObj.getDate()).padStart(2, '0')}`;
+    const nextDate = shiftDateStr(runDate, 1);
     const ouraPreRun = (ouraData ?? [])?.find(o => o.date === runDate);
     const ouraPostRun = (ouraData ?? [])?.find(o => o.date === nextDate);
     const enhancedPre = (ouraEnhanced ?? [])?.find(o => o.date === runDate);

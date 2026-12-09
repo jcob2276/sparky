@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { NETWORK_TIMEOUT_MS } from '../../../lib/constants';
 import { invokeEdge } from '../../../lib/supabase';
 import type { Database } from '../../../lib/database.types';
+import { errorMessage } from '../../../lib/errorMessage';
 
 type TodoItemRow = Database['public']['Tables']['todo_items']['Row'];
 
@@ -16,7 +17,7 @@ export function useTodoRunHelpers({ userId, setBusy, setError, fetchAll }: UseTo
   const run = async (fn: () => Promise<unknown> | unknown) => {
     setBusy(true);
     try { await fn(); await fetchAll(); }
-    catch (err: unknown) { setError(err instanceof Error ? err.message : String(err)); }
+    catch (err: unknown) { setError(errorMessage(err)); }
     finally { setBusy(false); }
   };
 

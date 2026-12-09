@@ -12,6 +12,7 @@ import {
 } from '../../../lib/noteAttachmentsApi';
 import { notify } from '../../../lib/notify';
 import { notesKeys } from '../../../lib/queryKeys';
+import { errorMessage } from '../../../lib/errorMessage';
 
 export function useNoteAttachmentsController(noteId: string, userId: string) {
   const queryClient = useQueryClient();
@@ -26,7 +27,7 @@ export function useNoteAttachmentsController(noteId: string, userId: string) {
       await queryClient.invalidateQueries({ queryKey: notesKeys.attachments(noteId) });
       notify(files.length === 1 ? 'Dodano załącznik' : `Dodano ${files.length} załączników`, 'success');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Nie udało się dodać załącznika', 'error');
+      notify(errorMessage(error, 'Nie udało się dodać załącznika'), 'error');
     } finally {
       setBusy(false);
     }
@@ -42,7 +43,7 @@ export function useNoteAttachmentsController(noteId: string, userId: string) {
       );
       notify('Załącznik usunięty', 'info');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Nie udało się usunąć załącznika', 'error');
+      notify(errorMessage(error, 'Nie udało się usunąć załącznika'), 'error');
     } finally {
       setBusy(false);
     }
@@ -62,7 +63,7 @@ export function useNoteAttachmentsController(noteId: string, userId: string) {
       }
       await queryClient.invalidateQueries({ queryKey: notesKeys.attachments(noteId) });
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Nie udało się zapisać nagrania', 'error');
+      notify(errorMessage(error, 'Nie udało się zapisać nagrania'), 'error');
     } finally {
       setBusy(false);
     }
@@ -76,7 +77,7 @@ export function useNoteAttachmentsController(noteId: string, userId: string) {
       await queryClient.invalidateQueries({ queryKey: notesKeys.attachments(noteId) });
       notify('Skan dokumentu został zapisany', 'success');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Nie udało się zapisać skanu', 'error');
+      notify(errorMessage(error, 'Nie udało się zapisać skanu'), 'error');
       throw error;
     } finally {
       setBusy(false);

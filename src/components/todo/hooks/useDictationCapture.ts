@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAudioFileExtension, getSupportedAudioMimeType } from '../../../lib/audioRecorder';
 import { transcribeVoiceRecording } from '../../../lib/voicePlanningApi';
 import { notify } from '../../../lib/notify';
+import { errorMessage } from '../../../lib/errorMessage';
 
 type DictationState = 'idle' | 'recording' | 'processing';
 
@@ -39,7 +40,7 @@ export function useDictationCapture(onTranscript: (text: string) => Promise<void
       if (!text) notify('Nie usłyszałem nic wyraźnego — spróbuj jeszcze raz', 'error');
       else await onTranscriptRef.current(text);
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Nie udało się przetworzyć nagrania', 'error');
+      notify(errorMessage(err, 'Nie udało się przetworzyć nagrania'), 'error');
     } finally {
       setState('idle');
     }

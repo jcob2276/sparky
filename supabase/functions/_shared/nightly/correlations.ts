@@ -13,6 +13,7 @@ import { correlationInterestScore, isInterestingCorrelation } from '../correlati
 import { getWarsawDateString } from '../time.ts'
 import { fetchAndPrepareCorrelationData } from './correlationsDataFetcher.ts'
 import { clampCorrelationWindow, correlationWindowStart } from './correlationWindow.ts'
+import { errorMessage } from '../errorMessage.ts'
 
 interface CorrelationResult {
   id: string
@@ -251,7 +252,7 @@ export const runComputeCorrelations = async (
 
     return { success: true, results: output, coverage, stats, window_days: windowDays, filtered: !includeWeak, mode: 'discovery' }
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err)
+    const message = errorMessage(err)
     console.error('[compute-correlations]', err)
     throw new Error(message)
   }

@@ -4,6 +4,7 @@
  * Cytaty z datą, bez interpretacji; model sam decyduje, czy pasują. Fetch nigdy nie rzuca.
  * Starsze niż okno 90 dni z `match_vanguard_content` też są szukane (dziennik trwa od maja).
  */
+import { clipText } from "@vanguard/domain";
 import { getEmbedding } from "../../_shared/openai.ts";
 
 export interface EchoRow { table_name: string; content: string; source_date: string; similarity: number }
@@ -13,20 +14,17 @@ const MIN_ECHO_CHARS = 80;
 const MIN_AGE_DAYS = 2;
 const MAX_ECHOES = 3;
 
-function daysBetween(fromDate: string, today: string): number {
-  return Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / 86400000);
-}
-
 function plAgo(days: number): string {
   if (days < 14) return `${days} dni temu`;
   if (days < 60) return `${Math.round(days / 7)} tyg. temu`;
   return `${Math.round(days / 30)} mies. temu`;
 }
 
-function excerpt(text: string, n = 260): string {
-  const t = text.replace(/\s+/g, ' ').trim();
-  return t.length > n ? `${t.slice(0, n - 1)}…` : t;
+function daysBetween(fromDate: string, today: string): number {
+  return Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / 86400000);
 }
+
+const excerpt = (text: string, n = 260): string => clipText(text, n);
 
 /** Wybiera do 3 najlepszych ech: dość długie, nie z ostatnich dni (te i tak są w kontekście), po jednym na dzień. */
 export function pickEchoes(rows: EchoRow[], today: string): EchoRow[] {

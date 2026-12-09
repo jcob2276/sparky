@@ -1,4 +1,4 @@
-import { TIMEZONE } from '@vanguard/domain';
+import { TIMEZONE, median } from '@vanguard/domain';
 import { shiftDateStr, warsawTimeOfDay } from '../date';
 
 /**
@@ -67,13 +67,6 @@ function weekdayShort(date: string): string {
   const long = new Date(`${date}T12:00:00Z`)
     .toLocaleDateString('pl-PL', { timeZone: TIMEZONE, weekday: 'long' });
   return WEEKDAY_SHORT[long] ?? long.slice(0, 2);
-}
-
-function median(values: number[]): number | null {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 /** Population standard deviation. */

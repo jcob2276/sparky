@@ -6,6 +6,7 @@ import { isNativePlatform } from '../../../lib/native/platform';
 import { ControlInput, ControlTextarea, Pressable } from '../../ui/ControlPrimitives';
 import Spinner from '../../ui/Spinner';
 import { MealPhotoSourceSheet } from './MealPhotoSourceSheet';
+import { errorMessage } from '../../../lib/errorMessage';
 
 export function ComposerInput({
   text, setText, parsing, saving, scanningPhoto, searchOpen,
@@ -44,7 +45,7 @@ export function ComposerInput({
       }
       input?.click();
     } catch (cause: unknown) {
-      notify(cause instanceof Error ? cause.message : failure, 'error');
+      notify(errorMessage(cause, failure), 'error');
     }
   };
 

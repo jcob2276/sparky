@@ -9,6 +9,7 @@ import { useUserId } from '../../store/useStore';
 import TrainingHubAppearanceSheet from './workout/TrainingHubAppearanceSheet';
 import { useTreningAccent } from './workout/useTreningAccent';
 import './workout/treningTheme.css';
+import { errorMessage } from '../../lib/errorMessage';
 
 const MINUTE_PRESETS = [10, 15, 20, 30];
 const MAX_MINUTES = 180;
@@ -71,7 +72,7 @@ export default function SaunaLoggerModal({ onBack, onSaved }: { onBack: () => vo
       onBack();
     } catch (err: unknown) {
       haptics.error();
-      notify(err instanceof Error ? err.message : String(err), 'error');
+      notify(errorMessage(err), 'error');
     } finally {
       setSaving(false);
     }

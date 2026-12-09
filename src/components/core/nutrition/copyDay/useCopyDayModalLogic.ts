@@ -13,6 +13,7 @@ import {
 } from '../../../../lib/health/composerTodayMealsApi';
 import type { MealTypeId } from '../../../../lib/health/foodLogging';
 import { mealLabelForType } from '../../../../lib/health/mealComposerUtils';
+import { errorMessage } from '../../../../lib/errorMessage';
 
 function toSummariesRecord(items?: RecentDaySummary[]): Record<string, RecentDaySummary> {
   const record: Record<string, RecentDaySummary> = {};
@@ -221,7 +222,7 @@ export function useCopyDayModalLogic({
       onCopied();
       onClose();
     } catch (cause) {
-      notify(cause instanceof Error ? cause.message : 'Nie udało się skopiować pozycji', 'error');
+      notify(errorMessage(cause, 'Nie udało się skopiować pozycji'), 'error');
     } finally {
       setCopying(false);
     }
@@ -240,7 +241,7 @@ export function useCopyDayModalLogic({
       onCopied();
       onClose();
     } catch (cause) {
-      notify(cause instanceof Error ? cause.message : 'Nie udało się skopiować posiłku', 'error');
+      notify(errorMessage(cause, 'Nie udało się skopiować posiłku'), 'error');
     } finally {
       setCopying(false);
     }

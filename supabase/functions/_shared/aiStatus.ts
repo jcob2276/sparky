@@ -1,5 +1,6 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import type { Database } from './database.types.ts'
+import { errorMessage } from './errorMessage.ts'
 
 export type AiProvider = 'vision' | 'text'
 export type AiErrorKind = 'quota' | 'overload' | 'balance' | 'other'
@@ -7,7 +8,7 @@ export type AiErrorKind = 'quota' | 'overload' | 'balance' | 'other'
 /** Sprowadza błąd dostawcy AI do rodzaju, który aplikacja umie wytłumaczyć. */
 export function classifyAiError(error: unknown): AiErrorKind {
   const status = typeof (error as { status?: unknown })?.status === 'number' ? (error as { status: number }).status : null
-  const message = error instanceof Error ? error.message : String(error)
+  const message = errorMessage(error)
   if (status === 429 || /\b429\b|quota/i.test(message)) return 'quota'
   if (status === 402 || /\b402\b|insufficient balance/i.test(message)) return 'balance'
   if (status === 503 || /\b503\b|overload|high demand|timed out|timeout/i.test(message)) return 'overload'

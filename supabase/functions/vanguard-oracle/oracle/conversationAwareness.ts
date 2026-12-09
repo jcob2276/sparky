@@ -7,6 +7,7 @@
  */
 
 import { getWarsawDateString as warsawDay } from '../../../../packages/domain/src/date.ts';
+import { clipText } from '@vanguard/domain';
 
 interface AwarenessChatRow { role: string; content: string; created_at: string | null }
 interface AwarenessMealRow { name: string; calories: number | null; protein: number | null; created_at: string | null }
@@ -44,10 +45,6 @@ export function humanGap(fromMs: number, toMs: number): string {
   return `${days} ${days === 1 ? 'dzień' : 'dni'} temu`;
 }
 
-function clip(s: string, n: number): string {
-  const t = s.replace(/\s+/g, ' ').trim();
-  return t.length > n ? `${t.slice(0, n - 1)}…` : t;
-}
 
 function endsWithQuestion(content: string): boolean {
   return /\?\s*$/.test(content.replace(/\[SPLIT\]/g, ' ').trim());
@@ -75,7 +72,7 @@ function chatLines(input: AwarenessInput): string[] {
   const lastAssistant = rows.find((r) => r.role === 'assistant');
   if (lastAssistant && endsWithQuestion(lastAssistant.content)) {
     const ago = humanGap(new Date(lastAssistant.created_at as string).getTime(), now.getTime());
-    lines.push(`Twoje ostatnie pytanie do Jakuba (${ago}): „${clip(lastAssistant.content, 140)}". Jeśli obecna wiadomość to odpowiedź na nie, potraktuj ją jak odpowiedź.`);
+    lines.push(`Twoje ostatnie pytanie do Jakuba (${ago}): „${clipText(lastAssistant.content, 140)}". Jeśli obecna wiadomość to odpowiedź na nie, potraktuj ją jak odpowiedź.`);
   }
   const streak = trailingQuestionStreak(rows);
   if (streak >= 1) {
@@ -90,7 +87,7 @@ function mealLine(input: AwarenessInput): string {
   const last = meals[0];
   const ago = humanGap(new Date(last.created_at as string).getTime(), input.now.getTime());
   const kcal = last.calories != null ? `, ${Math.round(last.calories)} kcal` : '';
-  return `Ostatni zalogowany posiłek: ${hhmm(last.created_at)} (${ago}) — ${clip(last.name, 60)}${kcal}. Wpisów dziś: ${meals.length}.`;
+  return `Ostatni zalogowany posiłek: ${hhmm(last.created_at)} (${ago}) — ${clipText(last.name, 60)}${kcal}. Wpisów dziś: ${meals.length}.`;
 }
 
 function eventLines(input: AwarenessInput): string[] {
@@ -103,7 +100,7 @@ function eventLines(input: AwarenessInput): string[] {
     const when = s <= nowMs && en >= nowMs
       ? `TRWA teraz (do ${hhmm(e.end_time)})`
       : `za ${Math.max(1, Math.round((s - nowMs) / 60000))} min (${hhmm(e.start_time)})`;
-    out.push(`- ${clip(e.summary, 70)} — ${when}${e.location ? `, ${clip(e.location, 40)}` : ''}`);
+    out.push(`- ${clipText(e.summary, 70)} — ${when}${e.location ? `, ${clipText(e.location, 40)}` : ''}`);
   }
   return out.length ? ['Najbliższe wydarzenia kalendarza:', ...out] : ['Najbliższe 6 h w kalendarzu: pusto.'];
 }
@@ -112,7 +109,7 @@ function todoLines(input: AwarenessInput): string[] {
   const overdue = input.todos.filter((t) => t.due_date && t.due_date < input.todayDate);
   const today = input.todos.filter((t) => t.due_date === input.todayDate);
   if (overdue.length === 0 && today.length === 0) return [];
-  const fmt = (t: AwarenessTodoRow) => `${t.is_important ? '★ ' : ''}${clip(t.title, 60)}`;
+  const fmt = (t: AwarenessTodoRow) => `${t.is_important ? '★ ' : ''}${clipText(t.title, 60)}`;
   const lines: string[] = [];
   if (today.length) lines.push(`Zadania na dziś otwarte (${today.length}): ${today.slice(0, 4).map(fmt).join('; ')}.`);
   if (overdue.length) lines.push(`Zaległe (${overdue.length}), najstarsze: ${overdue.slice(0, 3).map((t) => `${fmt(t)} (termin ${t.due_date})`).join('; ')}.`);
@@ -123,7 +120,7 @@ function pendingLines(input: AwarenessInput): string[] {
   if (input.pending.length === 0) return [];
   return [
     'Zaplanowane pingi do Jakuba (jeszcze nie wysłane):',
-    ...input.pending.slice(0, 3).map((p) => `- ${hhmm(p.send_after)}: ${clip(p.text.replace(/\n.*/s, ''), 90)}`),
+    ...input.pending.slice(0, 3).map((p) => `- ${hhmm(p.send_after)}: ${clipText(p.text.replace(/\n.*/s, ''), 90)}`),
   ];
 }
 

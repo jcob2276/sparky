@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Calendar, History } from 'lucide-react';
 import { Pressable } from '../../ui/ControlPrimitives';
 import { useHaptics } from '../../../hooks/useHaptics';
-import { shiftDateStr } from '../../../lib/date';
+import { shiftDateStr, MONTH_TITLES_PL } from '../../../lib/date';
 
 interface MealDatePickerPopoverProps {
   logDate: string;
@@ -11,11 +11,6 @@ interface MealDatePickerPopoverProps {
   onSelectDate: (date: string) => void;
   onClose: () => void;
 }
-
-const MONTH_NAMES = [
-  'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
-  'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień',
-];
 
 const WEEKDAY_SHORT = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
 
@@ -220,7 +215,7 @@ export default function MealDatePickerPopover({
       onClick={(e) => e.stopPropagation()}
     >
       <PopoverHeader
-        monthName={MONTH_NAMES[viewMonth]}
+        monthName={MONTH_TITLES_PL[viewMonth]}
         year={viewYear}
         onPrev={goPrevMonth}
         onNext={goNextMonth}

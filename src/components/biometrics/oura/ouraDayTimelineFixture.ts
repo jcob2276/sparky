@@ -5,6 +5,7 @@ import type {
   DayTimelinePoint,
   DayTimelineSleepSegment,
 } from '../../../lib/biometrics/ouraDayTimeline.types';
+import { stageAt } from './ouraDayNightReadout';
 
 /** Realistic night 17→18 Oct 2026 (CEST = UTC+2). Used by the chart tests and for UI work without live data. */
 const MIN = 60_000;
@@ -43,10 +44,7 @@ const STAGE_HRV: Record<SleepStage, number> = { awake: 38, light: 52, rem: 46, d
 
 const sleepSegments = buildSegments();
 
-function stageAtMs(ms: number): SleepStage | null {
-  const hit = sleepSegments.find((s) => ms >= Date.parse(s.start) && ms < Date.parse(s.end));
-  return hit ? hit.stage : null;
-}
+const stageAtMs = (ms: number): SleepStage | null => stageAt(sleepSegments, ms);
 
 function buildHr(): DayTimelinePoint[] {
   const points: DayTimelinePoint[] = [];

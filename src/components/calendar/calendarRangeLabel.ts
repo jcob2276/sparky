@@ -1,4 +1,5 @@
-import { addDays, getISOWeekNumber } from './calendarHelpers';
+import { getISOWeekNumber } from './calendarHelpers';
+import { shiftDateStr } from '../../lib/date';
 
 export function formatRangeLabel(
   calView: string,
@@ -17,7 +18,7 @@ export function formatRangeLabel(
     return `${selDate.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} (Tydz. ${weekNum})`;
   }
   if (calView === '3dni') {
-    const endStr = addDays(selectedDay, 2);
+    const endStr = shiftDateStr(selectedDay, 2);
     const [ey, em, ed] = endStr.split('-').map(Number);
     const endDate = new Date(ey, em - 1, ed);
     if (compact) {
@@ -31,7 +32,7 @@ export function formatRangeLabel(
     return `${d} ${selDate.toLocaleDateString('pl-PL', { month: 'short' })} – ${ed} ${endDate.toLocaleDateString('pl-PL', { month: 'short', year: 'numeric' })} (Tydz. ${weekNum})`;
   }
   if (calView === 'tydzien') {
-    const weekEnd = addDays(weekStart, 6);
+    const weekEnd = shiftDateStr(weekStart, 6);
     const [sy, sm, sd] = weekStart.split('-').map(Number);
     const [ey, em, ed] = weekEnd.split('-').map(Number);
     const sDate = new Date(sy, sm - 1, sd);

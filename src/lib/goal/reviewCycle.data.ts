@@ -2,23 +2,23 @@ import { getSprintInfoForDate } from '@vanguard/domain';
 import { supabase } from '../supabase';
 import type { Json } from '../database.types';
 import { invalidateGoalSpineCache } from './goalSpine.queries';
-import { addDays, computeDueReviews, sprintKey, type DueReview, type ReviewCycleState } from './reviewCycle';
+import { computeDueReviews, sprintKey, type DueReview, type ReviewCycleState } from './reviewCycle';
 
 import { fetchReviewLadder } from './reviewLadder.data';
 import { fetchMonthStats } from './reviewMonthContext.data';
 import { fetchWeekReviewContext } from './reviewWeekContext.data';
 import { asScores, type PillarGoals, type ReviewAnswers, type ReviewContext } from './reviewCycle.types';
+import { shiftDateStr } from '../date';
 
 export * from './reviewCycle.types';
-
 
 const goalsFrom = (row: { goal_cialo?: string | null; goal_duch?: string | null; goal_konto?: string | null } | null) =>
   row ? { cialo: row.goal_cialo?.trim() || undefined, duch: row.goal_duch?.trim() || undefined, konto: row.goal_konto?.trim() || undefined } : null;
 
 async function fetchReviewCycleState(userId: string, today: string): Promise<ReviewCycleState> {
   const [weeks, months, sprints] = await Promise.all([
-    supabase.from('weekly_reviews').select('week_start').eq('user_id', userId).not('review_completed_at', 'is', null).gte('week_start', addDays(today, -45)),
-    supabase.from('monthly_reviews').select('month_start').eq('user_id', userId).not('completed_at', 'is', null).gte('month_start', addDays(today, -120)),
+    supabase.from('weekly_reviews').select('week_start').eq('user_id', userId).not('review_completed_at', 'is', null).gte('week_start', shiftDateStr(today, -45)),
+    supabase.from('monthly_reviews').select('month_start').eq('user_id', userId).not('completed_at', 'is', null).gte('month_start', shiftDateStr(today, -120)),
     supabase.from('sprint_reviews').select('personal_year, sprint_number').eq('user_id', userId).not('completed_at', 'is', null),
   ]);
   if (weeks.error) throw weeks.error;
@@ -65,10 +65,10 @@ async function fetchPeriodReviewContext(userId: string, due: DueReview): Promise
       .from('monthly_reviews')
       .select('goal_cialo, goal_duch, goal_konto')
       .eq('user_id', userId)
-      .eq('month_start', addDays(due.periodStart, -28))
+      .eq('month_start', shiftDateStr(due.periodStart, -28))
       .maybeSingle();
   } else {
-    const sprint = getSprintInfoForDate(addDays(due.periodStart, 1));
+    const sprint = getSprintInfoForDate(shiftDateStr(due.periodStart, 1));
     goalsQuery = supabase
       .from('sprint_goals')
       .select('goal_cialo, goal_duch, goal_konto')
@@ -140,7 +140,7 @@ export async function closeReview(userId: string, due: DueReview, answers: Revie
     );
     if (error) throw error;
   } else {
-    const closing = getSprintInfoForDate(addDays(due.periodStart, 1));
+    const closing = getSprintInfoForDate(shiftDateStr(due.periodStart, 1));
     const upcoming = getSprintInfoForDate(due.nextStart);
     const review = await supabase.from('sprint_reviews').upsert(
       {

@@ -17,6 +17,8 @@ import DrawingLayers from './DrawingLayers';
 import { notesKeys } from '../../../lib/queryKeys';
 import { downloadBlob } from '../../../lib/download';
 import { isNativePlatform } from '../../../lib/native/platform';
+import { errorMessage } from '../../../lib/errorMessage';
+import { writeStoredJson } from '../../../lib/storedJson';
 
 interface DrawingEditorProps {
   userId: string;
@@ -66,7 +68,7 @@ export default function DrawingEditor({ userId, noteId, onClose, onInsertText }:
   useEffect(() => {
     if (!dirty) return;
     const timer = window.setTimeout(() => {
-      try { localStorage.setItem(draftKey(noteId), JSON.stringify(document)); } catch { /* quota */ }
+      writeStoredJson(draftKey(noteId), document);
     }, 300);
     return () => window.clearTimeout(timer);
   }, [dirty, document, noteId]);
@@ -88,7 +90,7 @@ export default function DrawingEditor({ userId, noteId, onClose, onInsertText }:
       await queryClient.invalidateQueries({ queryKey: notesKeys.all });
       notify('Rysunek zapisany', 'success');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Nie udało się zapisać rysunku', 'error');
+      notify(errorMessage(error, 'Nie udało się zapisać rysunku'), 'error');
     } finally {
       setBusy(false);
     }
@@ -107,7 +109,7 @@ export default function DrawingEditor({ userId, noteId, onClose, onInsertText }:
       setOcrText(text);
       notify(text ? 'Pismo zostało rozpoznane' : 'Nie rozpoznano tekstu', text ? 'success' : 'info');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'OCR nie powiódł się', 'error');
+      notify(errorMessage(error, 'OCR nie powiódł się'), 'error');
     } finally {
       setBusy(false);
     }

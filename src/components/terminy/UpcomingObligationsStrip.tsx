@@ -1,16 +1,13 @@
 import { useMemo } from 'react';
-import { getTodayWarsaw, type LifeObligationKind } from '@vanguard/domain';
-import { Cake, Car, CheckCircle2, CreditCard, FileText, HeartPulse, Home, CalendarClock } from 'lucide-react';
+import { getTodayWarsaw } from '@vanguard/domain';
+import { CheckCircle2, CalendarClock } from 'lucide-react';
 import { Pressable } from '../ui/ControlPrimitives';
 import { useLifeObligations } from '../../lib/lifeObligationsApi';
 import { formatLongDateWarsaw } from '../../lib/date';
 import { countdownLabel, deriveAll } from './terminyDerived';
 import { nextQuietRow, upcomingRows } from './upcoming';
 import { useCompleteObligation } from './useCompleteObligation';
-
-const KIND_ICON: Record<LifeObligationKind, typeof Cake> = {
-  people: Cake, vehicle: Car, document: FileText, home: Home, finance: CreditCard, health_admin: HeartPulse,
-};
+import { KIND_ICON } from './kindIcons';
 
 interface Props {
   userId: string | undefined;

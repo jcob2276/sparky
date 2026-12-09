@@ -1,7 +1,7 @@
 import { Pressable } from '../../ui/ControlPrimitives';
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { HOURS, PX_PER_HOUR, dayLabel, addDays, weekMon, formatWeekdayShort, getISOWeekNumber } from '../calendarHelpers';
+import { HOURS, PX_PER_HOUR, dayLabel, weekMon, formatWeekdayShort, getISOWeekNumber } from '../calendarHelpers';
 import { WMO_WEATHER_DESC, getWMOWeatherIcon } from '../CalendarWeather';
 import { renderTimeGutter, renderDayColumn, renderAllDayTodos } from './CalendarGridColumns';
 import { AllDayStrip } from './AllDayStrip';
@@ -10,6 +10,7 @@ import type { CalendarTodo } from '../hooks/useCalendarTodos';
 import type { WeatherState } from '../hooks/useCalendarWeather';
 import type { GoalChip } from './types';
 import { useWeekDayScores } from '../hooks/useWeekDayScores';
+import { shiftDateStr } from '../../../lib/date';
 
 interface CalendarWeekViewProps {
   weekStart: string;
@@ -63,7 +64,7 @@ function CalendarWeekPeriodHeader({
         <ChevronLeft size={16} className="text-text-muted" />
       </Pressable>
       <div className="text-center flex items-center gap-2 min-w-0 px-1">
-        <span className="text-xs sm:text-sm font-semibold text-text-primary truncate">{dayLabel(weekStart)} – {dayLabel(addDays(weekStart, 6))}</span>
+        <span className="text-xs sm:text-sm font-semibold text-text-primary truncate">{dayLabel(weekStart)} – {dayLabel(shiftDateStr(weekStart, 6))}</span>
         <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold text-2xs border border-primary/25 shrink-0">
           Tydz. {currentWeekNumber}
         </span>
@@ -175,7 +176,7 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
   const avgScore = scoredDays.length ? (scoredDays.reduce((a, b) => a + b, 0) / scoredDays.length).toFixed(1) : null;
 
   const moveWeek = (offset: number) => {
-    const week = addDays(weekStart, offset);
+    const week = shiftDateStr(weekStart, offset);
     setWeekStart(week);
     setSelectedDay(week);
   };

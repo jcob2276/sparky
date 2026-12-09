@@ -4,7 +4,7 @@
  * Indeks (~80 KB) ładuje się leniwie, same zdjęcia przychodzą z CDN dopiero gdy karta ćwiczenia jest widoczna.
  */
 import { useEffect, useState } from 'react';
-import { normalize } from '../../data/exercises';
+import { foldPl } from '@vanguard/domain';
 
 const IMAGE_CDN = 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/';
 
@@ -112,7 +112,7 @@ let byName: Map<string, IndexRow> | null = null;
 function loadIndex(): Promise<IndexRow[]> {
   indexPromise ??= import('../../data/exerciseImageIndex.json').then((mod) => {
     const rows = (mod.default ?? mod).flatMap((row): IndexRow[] => (row.length >= 4 ? [[row[0], row[1], row[2], row[3]]] : []));
-    byName = new Map(rows.map((row) => [normalize(row[1]), row]));
+    byName = new Map(rows.map((row) => [foldPl(row[1]), row]));
     return rows;
   });
   return indexPromise;
@@ -131,10 +131,10 @@ function toVisual(row: IndexRow, nameOverride?: string): ExerciseVisual {
 /** Szuka zdjęcia po nazwie z dziennika (polskiej z listy albo angielskiej), a gdy się nie da — po słowach kluczowych. */
 function findExerciseVisual(name: string): ExerciseVisual | null {
   if (!byName) return null;
-  const key = normalize(name.trim());
+  const key = foldPl(name.trim());
   if (!key) return null;
-  const mappedKey = Object.entries(POLISH_TO_ENGLISH).find(([pl]) => normalize(pl) === key)?.[1];
-  const row = byName.get(normalize(mappedKey ?? name)) ?? null;
+  const mappedKey = Object.entries(POLISH_TO_ENGLISH).find(([pl]) => foldPl(pl) === key)?.[1];
+  const row = byName.get(foldPl(mappedKey ?? name)) ?? null;
   if (row) return toVisual(row);
   if (key.length >= 5) {
     const partial = [...byName.entries()].find(([candidate]) => candidate === key || candidate.startsWith(key));
@@ -160,6 +160,6 @@ export function useExerciseVisual(name: string): ExerciseVisual | null {
 }
 
 export function polishNamesMissingFromIndex(rows: ReadonlyArray<ReadonlyArray<string>>): string[] {
-  const known = new Set(rows.map((row) => normalize(row[1])));
-  return Object.values(POLISH_TO_ENGLISH).filter((english) => !known.has(normalize(english)));
+  const known = new Set(rows.map((row) => foldPl(row[1])));
+  return Object.values(POLISH_TO_ENGLISH).filter((english) => !known.has(foldPl(english)));
 }

@@ -1,3 +1,4 @@
+import { foldPl } from '../text.ts';
 /** Atwater: kcal z makro. Błonnik i polialkohole mieszczą się w tolerancji, alkohol ma osobny wyjątek. */
 const KCAL_PER_G = { protein: 4, carbs: 4, fat: 9 } as const;
 /** Czysty tłuszcz ma ~900 kcal/100 g; wyżej to błąd danych (np. porcja zapisana jako 100 g). */
@@ -39,7 +40,7 @@ export function macroEnergyKcal(food: Pick<EnergyCheckInput, 'protein' | 'carbs'
 }
 
 function normalizeName(name: string | undefined): string {
-  return (name ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l');
+  return foldPl(name ?? '');
 }
 
 /**

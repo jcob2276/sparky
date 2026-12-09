@@ -7,6 +7,7 @@ import { resolvePlaceName, type LocationPoi } from '@vanguard/domain';
 import { upsertLocationPoints, type LocationHistoryInsert } from '../locationHistoryApi';
 import { LocationBuffer, type BufferedLocationPoint } from './locationBufferPlugin';
 import { isAndroid } from './platform';
+import { errorMessage } from '../errorMessage';
 
 const BATCH_SIZE = 200;
 const MAX_BATCHES_PER_FLUSH = 10;
@@ -63,7 +64,7 @@ async function runFlush(userId: string, loadPois: () => Promise<LocationPoi[]>):
     }
     return { uploaded, pending };
   } catch (err: unknown) {
-    return { uploaded, pending, error: err instanceof Error ? err.message : 'flush_failed' };
+    return { uploaded, pending, error: errorMessage(err, 'flush_failed') };
   }
 }
 

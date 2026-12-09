@@ -12,6 +12,7 @@ import { createServiceClient, getServiceRoleKey, resolveUserScope } from '../_sh
 import { serveJson } from '../_shared/http.ts'
 import { requireWidgetUser, sha256Hex, WidgetHttpError as HttpError } from '../_shared/widgetAuth.ts'
 import { getWarsawDateString } from '../_shared/time.ts'
+import { defaultMealType } from '@vanguard/domain'
 
 interface PortionItem {
   name: string
@@ -28,14 +29,6 @@ interface PortionItem {
 }
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack']
-
-function defaultMealType(): string {
-  const hour = Number(new Date().toLocaleString('en-US', { timeZone: 'Europe/Warsaw', hour: '2-digit', hour12: false }))
-  if (hour < 11) return 'breakfast'
-  if (hour < 16) return 'lunch'
-  if (hour < 21) return 'dinner'
-  return 'snack'
-}
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 

@@ -1,3 +1,4 @@
+import { shiftDateStr } from '@vanguard/domain'
 
 const ARCHIVE_LAG_DAYS = 6
 const HOURLY = 'relative_humidity_2m'
@@ -28,12 +29,6 @@ export interface WeatherDailyRow {
 
 const num = (v: number | null | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const round1 = (v: number | null): number | null => (v == null ? null : Math.round(v * 10) / 10)
-
-function shiftDay(day: string, delta: number): string {
-  const d = new Date(`${day}T12:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + delta)
-  return d.toISOString().slice(0, 10)
-}
 
 /** Pure: odpowiedz Open-Meteo => wiersze weather_daily (wilgotnosc = srednia z godzin doby). */
 export function parseWeatherDaily(userId: string, payload: OpenMeteoDaily): WeatherDailyRow[] {
@@ -75,7 +70,7 @@ async function fetchRange(url: string): Promise<OpenMeteoDaily> {
 // deno-lint-ignore no-explicit-any
 export async function syncWeatherDaily(supabase: any, userId: string, start: string, today: string): Promise<void> {
   try {
-    const yesterday = shiftDay(today, -1)
+    const yesterday = shiftDateStr(today, -1)
     const { data: last } = await supabase.from('weather_daily').select('date').eq('user_id', userId)
       .order('date', { ascending: false }).limit(1).maybeSingle()
     if (last?.date && last.date >= yesterday) return
@@ -84,7 +79,7 @@ export async function syncWeatherDaily(supabase: any, userId: string, start: str
     if (home?.home_lat == null || home?.home_lng == null) return
 
     const base = `latitude=${Number(home.home_lat)}&longitude=${Number(home.home_lng)}&daily=${DAILY}&hourly=${HOURLY}&timezone=Europe%2FWarsaw`
-    const archiveEnd = shiftDay(today, -ARCHIVE_LAG_DAYS)
+    const archiveEnd = shiftDateStr(today, -ARCHIVE_LAG_DAYS)
     const [archive, recent] = await Promise.all([
       archiveEnd >= start
         ? fetchRange(`https://archive-api.open-meteo.com/v1/archive?${base}&start_date=${start}&end_date=${archiveEnd}`)

@@ -1,4 +1,5 @@
 import type {MealPreferences} from './mealPlan.ts';
+import { foldPl } from '../text.ts';
 export const MEAL_PREFERENCES_KEY='health_coach:meal_preferences';
 export function parseMealPreferences(raw:unknown):MealPreferences {
   if(raw == null) return {revision:0,confirmed:false,maxPrepMinutes:45,excluded:[],allergies:[],preferences:'',pattern:'any'};
@@ -11,7 +12,6 @@ export function parseMealPreferences(raw:unknown):MealPreferences {
     || row.pattern != null && !['any','vegetarian','vegan'].includes(String(row.pattern))) throw new Error('Sprawdź czas przygotowania, wykluczenia i deklarację alergii.');
   return {revision:Number(row.revision),confirmed:row.confirmed,maxPrepMinutes:Number(row.maxPrepMinutes),excluded:row.excluded.map(value=>value.trim()),allergies:row.allergies.map(value=>value.trim()),preferences:row.preferences.trim(),pattern:(row.pattern ?? 'any') as MealPreferences['pattern']};
 }
-const normalized=(value:string)=>value.toLocaleLowerCase('pl').normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ł','l');
 const ALLERGEN_NAMES:Record<string,string[]>={
   mleko:['mleko','nabial','jogurt','twarog','ser ','kefir','maslo','smietan','serwat','kazein','whey'],
   gluten:['pszen','zyt','jeczm','owsian','bulka','chleb','makaron','kus kus','kuskus','maka'],
@@ -23,9 +23,9 @@ const ALLERGEN_NAMES:Record<string,string[]>={
 const MEAT=['kurcz','drob','wolow','wieprz','indyk','szynk','kielbas','boczek','bekon','mieso','jagniec','kacz','gesin','cielec'];
 /** Name screening supplements label review. It cannot certify absence of hidden allergens or cross-contact. */
 export function mealProductExcluded(name:string,prefs:Pick<MealPreferences,'excluded'>&Partial<Pick<MealPreferences,'allergies'|'pattern'>>):boolean {
-  const product=normalized(name);
-  const excluded=prefs.excluded.map(normalized),allergies=(prefs.allergies ?? []).flatMap(item=>{
-    const key=normalized(item);return Object.hasOwn(ALLERGEN_NAMES,key)?ALLERGEN_NAMES[key]:[key];
+  const product=foldPl(name);
+  const excluded=prefs.excluded.map(foldPl),allergies=(prefs.allergies ?? []).flatMap(item=>{
+    const key=foldPl(item);return Object.hasOwn(ALLERGEN_NAMES,key)?ALLERGEN_NAMES[key]:[key];
   });
   const pattern=prefs.pattern === 'vegetarian' || prefs.pattern === 'vegan'?[...MEAT,...ALLERGEN_NAMES.ryby,...ALLERGEN_NAMES.skorupiaki,...ALLERGEN_NAMES.mieczaki]:[];
   if(prefs.pattern === 'vegan') pattern.push(...ALLERGEN_NAMES.mleko,...ALLERGEN_NAMES.jajka,'miod','zelatyn');

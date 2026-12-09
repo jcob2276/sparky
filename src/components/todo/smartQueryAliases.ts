@@ -1,3 +1,4 @@
+import { foldPl } from '@vanguard/domain';
 /**
  * Polish aliases for the smart-query language (`termin:tydzień` === `due:week`).
  * Canonical tokens stay English so saved smart lists keep working; aliases are
@@ -24,18 +25,11 @@ const VALUE_ALIASES: Record<string, Record<string, string>> = {
 
 const TOKEN_RE = /(\w+):(\S+)/g;
 
-export function foldDiacritics(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/ł/g, 'l')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
-}
 
 function canonicalizeToken(key: string, value: string): { key: string; value: string } {
-  const foldedKey = foldDiacritics(key);
+  const foldedKey = foldPl(key);
   const canonicalKey = KEY_ALIASES[foldedKey] ?? key.toLowerCase();
-  const canonicalValue = VALUE_ALIASES[canonicalKey]?.[foldDiacritics(value)] ?? value;
+  const canonicalValue = VALUE_ALIASES[canonicalKey]?.[foldPl(value)] ?? value;
   return { key: canonicalKey, value: canonicalValue };
 }
 

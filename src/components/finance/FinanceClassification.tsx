@@ -7,6 +7,7 @@ import { formatCurrency } from '../../lib/finance/formatMoney';
 import { notify } from '../../lib/notify';
 import { ControlInput, Pressable } from '../ui/ControlPrimitives';
 import { BankCategoryEditor } from './bank/BankCategoryEditor';
+import { errorMessage } from '../../lib/errorMessage';
 
 export function FinanceClassification({ userId, transactions, month }: {
   userId: string;
@@ -57,7 +58,7 @@ export function FinanceClassification({ userId, transactions, month }: {
             notify('Kategoria zaktualizowana', 'success');
             return true;
           } catch (error) {
-            notify(error instanceof Error ? error.message : 'Nie udało się zapisać kategorii.', 'error');
+            notify(errorMessage(error, 'Nie udało się zapisać kategorii.'), 'error');
             return false;
           }
         }} />}

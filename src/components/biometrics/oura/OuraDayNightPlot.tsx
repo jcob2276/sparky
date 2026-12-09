@@ -1,9 +1,10 @@
 import { useMemo, type KeyboardEvent, type PointerEvent } from 'react';
 import type { DayNightTimeline } from '../../../lib/biometrics/ouraDayTimeline.types';
-import { buildPlotFrame, clamp, hourTicks, linearScale, type ViewWindow } from './ouraDayNightLayout';
+import { buildPlotFrame, hourTicks, linearScale, type ViewWindow } from './ouraDayNightLayout';
 import { buildChartAriaLabel, describeMoment, formatClock, toSeries } from './ouraDayNightReadout';
 import { CaffeineLane, EventsLane, HypnogramLane, SeriesLane } from './OuraDayNightLanes';
 import { OuraDayNightTooltip } from './OuraDayNightTooltip';
+import { clamp } from '@vanguard/domain';
 
 const KEY_STEP_MS = 15 * 60_000;
 

@@ -11,19 +11,13 @@
 import { createServiceClient } from '../_shared/supabase.ts'
 import { serveJson } from '../_shared/http.ts'
 import { getWarsawDateString } from '../_shared/time.ts'
-import { buildNoteInsertRow, buildTodoInsertRow } from '@vanguard/domain'
+import { buildNoteInsertRow, buildTodoInsertRow, shiftDateStr } from '@vanguard/domain'
 import { requireWidgetUser, WidgetHttpError } from '../_shared/widgetAuth.ts'
 
 type Db = ReturnType<typeof createServiceClient>
 
 const TASK_LIMIT = 40
 const NOTE_LIMIT = 30
-
-function shiftDay(date: string, days: number): string {
-  const d = new Date(`${date}T12:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
-}
 
 const ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
 
@@ -79,7 +73,7 @@ async function handle(req: Request, db: Db) {
     case 'add_task': {
       const title = String(body.title ?? '').trim().slice(0, 300)
       if (!title) throw new WidgetHttpError(400, 'Wpisz treść zadania.')
-      const due = body.due === 'today' ? today : body.due === 'tomorrow' ? shiftDay(today, 1) : null
+      const due = body.due === 'today' ? today : body.due === 'tomorrow' ? shiftDateStr(today, 1) : null
       const important = body.important === true
       const row = buildTodoInsertRow({ user_id: userId, title, due_date: due, priority: important ? 'high' : 'normal', is_important: important })
       const { error } = await db.from('todo_items').insert(row)

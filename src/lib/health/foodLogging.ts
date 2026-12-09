@@ -1,4 +1,3 @@
-import { getWarsawHour } from '../../lib/date';
 import { supabase } from '../supabase'
 import { invokeEdge } from '../supabase'
 import { TIMEOUTS } from '../constants'
@@ -9,6 +8,7 @@ import type { MicronutrientSources } from '@vanguard/domain'
 import type { MacroSource } from './foodTrust'
 import { recordEstimateFeedback } from './estimateFeedbackApi'
 import { confirmIfRecentDuplicate } from './recentDuplicate'
+import { errorMessage } from '../errorMessage'
 
 export const MEAL_TYPES = [
   { id: 'breakfast', label: 'Śniadanie' },
@@ -76,13 +76,7 @@ export interface TodayNutritionSnapshot {
 
 export * from './foodFavorites'
 
-export function defaultMealType(): MealTypeId {
-  const hour = getWarsawHour()
-  if (hour < 11) return 'breakfast'
-  if (hour < 16) return 'lunch'
-  if (hour < 21) return 'dinner'
-  return 'snack'
-}
+export { defaultMealType } from '@vanguard/domain'
 
 export async function parseFoodNL(text: string, userId: string, _accessToken: string): Promise<ParsedFoodItem[]> {
   let json: { items?: ParsedFoodItem[] }
@@ -92,7 +86,7 @@ export async function parseFoodNL(text: string, userId: string, _accessToken: st
       signal: AbortSignal.timeout(TIMEOUTS.llmHeavy),
     }) as { items?: ParsedFoodItem[] }
   } catch (e: unknown) {
-    const msg = e instanceof Error ? (e as Error).message : String(e)
+    const msg = errorMessage(e)
     if (/timed out|timeout|abort/i.test(msg)) {
       throw new Error('Parsowanie trwało za długo — spróbuj ponownie za chwilę.', { cause: e })
     }

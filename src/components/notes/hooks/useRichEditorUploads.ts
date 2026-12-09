@@ -2,6 +2,7 @@
 import { notify } from '../../../lib/notify';
 import { uploadNoteAttachment } from '../../../lib/noteAttachmentsApi';
 import { notesKeys } from '../../../lib/queryKeys';
+import { errorMessage } from '../../../lib/errorMessage';
 
 interface UseRichEditorUploadsOptions {
   noteId?: string;
@@ -42,7 +43,7 @@ export function useRichEditorUploads({
       handleInput();
       notify('Zdjęcie dodane do notatki', 'success');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Nie udało się dodać załącznika', 'error');
+      notify(errorMessage(error, 'Nie udało się dodać załącznika'), 'error');
     }
     e.target.value = '';
   };

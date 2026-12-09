@@ -4,13 +4,12 @@ import Button from '../../ui/Button';
 import { Pressable } from '../../ui/ControlPrimitives';
 import {
   monthLabel,
-  addDays,
   weekMon,
 } from '../calendarHelpers';
 import { WMO_WEATHER_DESC, getWMOWeatherIcon } from '../CalendarWeather';
 import { renderTimeGutter, renderDayColumn, renderAllDayTodos } from './CalendarGridColumns';
 import { AllDayStrip } from './AllDayStrip';
-import { formatLongDateWarsaw, formatWarsawDate, formatWeekdayWarsaw } from '../../../lib/date';
+import { formatLongDateWarsaw, formatWarsawDate, formatWeekdayWarsaw, shiftDateStr } from '../../../lib/date';
 import type { CalRow } from '../calendarHelpers';
 import type { CalendarTodo } from '../hooks/useCalendarTodos';
 import type { WeatherState } from '../hooks/useCalendarWeather';
@@ -72,7 +71,7 @@ export const CalendarDayView: React.FC<CalendarDayViewProps> = ({
   gridRef,
 }) => {
   const monday = weekMon(selectedDay);
-  const days = Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+  const days = Array.from({ length: 7 }, (_, index) => shiftDateStr(monday, index));
   const selectDay = (day: string) => {
     setSelectedDay(day);
     setWeekStart(weekMon(day));
@@ -107,7 +106,7 @@ export const CalendarDayView: React.FC<CalendarDayViewProps> = ({
         <Button
           variant="ghost"
           onClick={() => {
-            const d = addDays(selectedDay, -1);
+            const d = shiftDateStr(selectedDay, -1);
             setSelectedDay(d);
             setWeekStart(weekMon(d));
           }}
@@ -142,7 +141,7 @@ export const CalendarDayView: React.FC<CalendarDayViewProps> = ({
         <Button
           variant="ghost"
           onClick={() => {
-            const d = addDays(selectedDay, 1);
+            const d = shiftDateStr(selectedDay, 1);
             setSelectedDay(d);
             setWeekStart(weekMon(d));
           }}

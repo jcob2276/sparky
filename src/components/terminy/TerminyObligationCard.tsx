@@ -6,12 +6,7 @@ import {
   type LifeObligationRecurrence,
 } from '@vanguard/domain';
 import {
-  Cake,
-  Car,
   FileText,
-  Home,
-  CreditCard,
-  HeartPulse,
   Trash2,
   Clock,
   CheckCircle2,
@@ -28,15 +23,7 @@ import {
   initialsFrom,
   type DerivedObligation,
 } from './terminyDerived';
-
-const KIND_ICON: Record<LifeObligationKind, typeof Cake> = {
-  people: Cake,
-  vehicle: Car,
-  document: FileText,
-  home: Home,
-  finance: CreditCard,
-  health_admin: HeartPulse,
-};
+import { KIND_ICON } from './kindIcons';
 
 const KIND_ACCENT: Record<LifeObligationKind, string> = {
   people: 'text-danger bg-danger/12 ring-1 ring-danger/25',

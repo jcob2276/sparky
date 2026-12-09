@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { addDays } from '../components/calendar/calendarHelpers';
+
 import type { CalendarEvent } from '../lib/calendarApi';
 import { formatWarsawDate } from '../lib/date';
+import { shiftDateStr } from '../lib/date';
 
 interface UseSyncActivitiesProps {
   userId: string | undefined;
@@ -47,8 +48,8 @@ export function useSyncActivities({
       if (stravaErr) throw stravaErr;
 
       // 3. Fetch current calendar events for range
-      const fromISO = addDays(selectedDay, -10) + 'T00:00:00Z';
-      const toISO = addDays(selectedDay, 10) + 'T23:59:59Z';
+      const fromISO = shiftDateStr(selectedDay, -10) + 'T00:00:00Z';
+      const toISO = shiftDateStr(selectedDay, 10) + 'T23:59:59Z';
       const { data: currentEvents, error: eventsErr } = await supabase
         .from('vanguard_calendar')
         .select('*')

@@ -86,3 +86,4 @@ export * from './training/index.ts';
 export * from './caffeine.ts';
 
 export * from './coreMemory.ts';
+export * from './text.ts';

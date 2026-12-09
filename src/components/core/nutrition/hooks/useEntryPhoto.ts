@@ -5,6 +5,7 @@ import { prepareVisionUpload } from '../../../../lib/imageThumbnail';
 import { assignEntryMealGroup } from '../../../../lib/health/foodLogging';
 import { deleteMealPhoto, fetchMealPhotoUrls, saveMealPhoto } from '../../../../lib/health/mealPhotoStore';
 import type { RecentEntry } from './foodEntryUtils';
+import { errorMessage } from '../../../../lib/errorMessage';
 
 const URL_STALE_MS = 30 * 60 * 1000;
 
@@ -46,7 +47,7 @@ export function useEntryPhoto(
       await refreshViews();
       if (!groupId) onGroupAssigned?.();
     } catch (cause: unknown) {
-      notify(cause instanceof Error ? cause.message : 'Nie udało się zapisać zdjęcia', 'error');
+      notify(errorMessage(cause, 'Nie udało się zapisać zdjęcia'), 'error');
     } finally {
       setBusy(false);
     }
@@ -60,7 +61,7 @@ export function useEntryPhoto(
       queryClient.setQueryData(['meal-photo', userId, groupId], null);
       await refreshViews();
     } catch (cause: unknown) {
-      notify(cause instanceof Error ? cause.message : 'Nie udało się usunąć zdjęcia', 'error');
+      notify(errorMessage(cause, 'Nie udało się usunąć zdjęcia'), 'error');
     } finally {
       setBusy(false);
     }

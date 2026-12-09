@@ -1,8 +1,8 @@
+import { foldPl } from '@vanguard/domain';
 /**
  * @file exerciseStickMap.ts
  * @role Mapuje nazwy ćwiczeń z dziennika na lekkie animacje stickmana (SVG+CSS).
  */
-import { normalize } from '../../data/exercises';
 
 /** Wspólne wzorce ruchu — jeden plik CSS na kilka ćwiczeń. */
 export type StickMotion =
@@ -119,7 +119,7 @@ const BY_KEYWORD: [RegExp, StickMotion][] = [
 
 /** Zwraca wzorzec animacji albo null (wtedy zostaje zdjęcie / ikona). */
 export function stickMotionForExercise(name: string): StickMotion | null {
-  const key = normalize(name.trim());
+  const key = foldPl(name.trim());
   if (!key) return null;
   const exact = BY_NAME[key];
   if (exact) return exact;

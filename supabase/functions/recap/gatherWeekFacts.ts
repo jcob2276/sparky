@@ -1,8 +1,8 @@
-import { HEALTH_THRESHOLDS, getSprintInfoForDate, getWarsawDateString, warsawDayBoundsISO } from "@vanguard/domain";
+import { HEALTH_THRESHOLDS, getSprintInfoForDate, getWarsawDateString, shiftDateStr, warsawDayBoundsISO } from "@vanguard/domain";
 import { targetForDay } from "../_shared/nutritionTargetForDay.ts";
 import { DAILY_WIN_TASK_COLUMNS, withLegacySlots } from "../_shared/dailyWinTasks.ts";
 import { averageOver, completeNutritionDays } from "./nutritionDays.ts";
-import { addDaysStr, monthThemeSourceForWeek, mean, isVoiceEntry, avgBedtimeLabel } from "./helpers.ts";
+import { monthThemeSourceForWeek, mean, isVoiceEntry, avgBedtimeLabel } from "./helpers.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import type { Database } from "../_shared/database.types.ts";
 
@@ -13,7 +13,7 @@ const PILLAR_LABEL: Record<string, string> = { cialo: "Ciało", duch: "Duch", ko
 type Row = any;
 
 export async function gatherWeekFacts(db: SupabaseClient<Database>, userId: string, weekStart: string) {
-  const weekEnd = addDaysStr(weekStart, 6);
+  const weekEnd = shiftDateStr(weekStart, 6);
   // Zakres tygodnia w strefie Warszawy (połowa otwarta w praktyce: od 00:00 pierwszego do 23:59:59 ostatniego dnia).
   const { fromISO: weekFrom } = warsawDayBoundsISO(weekStart);
   const { toISO: weekTo } = warsawDayBoundsISO(weekEnd);
@@ -38,7 +38,7 @@ export async function gatherWeekFacts(db: SupabaseClient<Database>, userId: stri
     db.from("projects").select("id, name, goal, status").eq("user_id", userId).eq("status", "active"),
     db.from("goal_kpis").select("id, name, unit, target, project_id, higher_is_better").eq("user_id", userId),
     // KPI liczą tydzień od poniedziałku, przegląd od niedzieli: tydzień od niedzieli pokrywa KPI z dnia następnego.
-    db.from("kpi_entries").select("kpi_id, value").eq("user_id", userId).in("week_start", [weekStart, addDaysStr(weekStart, 1)]),
+    db.from("kpi_entries").select("kpi_id, value").eq("user_id", userId).in("week_start", [weekStart, shiftDateStr(weekStart, 1)]),
     db.from("daily_reconciliations").select("date, day_score, mode, user_response").eq("user_id", userId).gte("date", weekStart).lte("date", weekEnd).order("date"),
     db.from("vanguard_behavioral_patterns").select("pattern_type, title, evidence_text, status, confidence, occurrence_count").eq("user_id", userId).neq("status", "archived").neq("status", "user_rejected").order("confidence", { ascending: false }),
     db.from("vanguard_curiosity_queue").select("hypothesis, provocation, category, confidence_score").eq("user_id", userId).eq("status", "pending").order("confidence_score", { ascending: false }).limit(5),

@@ -1,12 +1,8 @@
 import { progressPct, type LearningAssignment } from '../../../lib/learning/learningModel';
-
-const MONTH_NAMES = [
-  'styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec',
-  'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień',
-];
+import { MONTH_NAMES_PL } from '../../../lib/date';
 
 function monthLabel(monthStart: string): string {
-  const name = MONTH_NAMES[Number(monthStart.slice(5, 7)) - 1] ?? monthStart;
+  const name = MONTH_NAMES_PL[Number(monthStart.slice(5, 7)) - 1] ?? monthStart;
   return `${name} ${monthStart.slice(0, 4)}`;
 }
 

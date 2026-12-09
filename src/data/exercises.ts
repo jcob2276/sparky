@@ -1,8 +1,4 @@
-export function normalize(s: string): string {
-  return s.toLowerCase()
-    .replace(/ą/g,'a').replace(/ć/g,'c').replace(/ę/g,'e').replace(/ł/g,'l')
-    .replace(/ń/g,'n').replace(/ó/g,'o').replace(/ś/g,'s').replace(/ź/g,'z').replace(/ż/g,'z');
-}
+import { foldPl } from '@vanguard/domain';
 
 export { rirEffectiveness } from '@vanguard/domain';
 
@@ -70,7 +66,7 @@ export const EXERCISES = [
 
 // Exercise name → tags lookup (normalized keys)
 const EXERCISE_MAP = new Map(
-  EXERCISES.map(e => [normalize(e.name), e.tags])
+  EXERCISES.map(e => [foldPl(e.name), e.tags])
 );
 
 export const MUSCLE_TAGS = [
@@ -98,7 +94,7 @@ export * from './exerciseStimulus'
 
 // Find tags for a given exercise name (fuzzy, normalized)
 export function tagsForExercise(name: string): string[] {
-  const key = normalize(name.trim());
+  const key = foldPl(name.trim());
   if (EXERCISE_MAP.has(key)) return EXERCISE_MAP.get(key) || [];
   // Partial match fallback
   for (const [k, tags] of EXERCISE_MAP) {

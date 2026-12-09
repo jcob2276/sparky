@@ -1,4 +1,4 @@
-import { HEALTH_THRESHOLDS, MIN_FULL_DAY_KCAL } from '@vanguard/domain';
+import { clipText, HEALTH_THRESHOLDS, MIN_FULL_DAY_KCAL } from '@vanguard/domain';
 /** Pure core of the AI period comparison: facts per period, the prompt, and response shaping (no Deno or DB imports). */
 
 export interface PeriodRows {
@@ -79,10 +79,6 @@ const MAX_NOTES = 7
 const MAX_JOURNAL = 12
 const MAX_JOURNAL_CHARS = 450
 
-export function clip(text: string, max: number): string {
-  const clean = text.replace(/\s+/g, ' ').trim()
-  return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean
-}
 
 /** Date in Warsaw: an entry at 00:30 belongs to the new day, not to the previous UTC day. */
 export function warsawDay(iso: string): string {
@@ -173,7 +169,7 @@ export function buildPeriodFacts(label: string, start: string, end: string, rows
     }
     const note = win.day_note
     if (typeof note === 'string' && note.trim() && typeof win.date === 'string') {
-      notes.push({ date: win.date, text: clip(note, 300) })
+      notes.push({ date: win.date, text: clipText(note, 300) })
     }
   }
   notes.sort((a, b) => a.date.localeCompare(b.date))
@@ -181,7 +177,7 @@ export function buildPeriodFacts(label: string, start: string, end: string, rows
   const scoreValues = rows.scores.map((s) => s.day_score)
   const journal = rows.journal
     .filter((entry) => entry.content && entry.content.trim() && entry.timestamp)
-    .map((entry) => ({ date: warsawDay(entry.timestamp as string), text: clip(entry.content as string, MAX_JOURNAL_CHARS) }))
+    .map((entry) => ({ date: warsawDay(entry.timestamp as string), text: clipText(entry.content as string, MAX_JOURNAL_CHARS) }))
     .sort((a, b) => a.date.localeCompare(b.date))
 
   return {

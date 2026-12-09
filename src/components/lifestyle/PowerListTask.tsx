@@ -2,17 +2,9 @@ import { Check, Link2 } from 'lucide-react';
 import { Pressable } from '../ui/ControlPrimitives';
 import { useHaptics } from '../../hooks/useHaptics';
 import { TIMEZONE } from '../../lib/date';
+import { PROJECT_DOT_COLOR } from '../shared/projectDotColor';
 
 type SphereIconType = React.ComponentType<{ size?: number | string; className?: string }>;
-
-const COLOR_DOT: Record<string, string> = {
-  indigo: 'bg-primary',
-  violet: 'bg-primary',
-  sky: 'bg-info',
-  emerald: 'bg-success',
-  amber: 'bg-warning',
-  rose: 'bg-danger',
-};
 
 export interface PowerListTaskProps {
   index: number;
@@ -84,7 +76,7 @@ export default function PowerListTask({
         </span>
         {linkedProject && (
           <span className="mt-0.5 flex items-center gap-1.5 text-2xs font-medium text-text-muted">
-            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${COLOR_DOT[linkedProject.color || ''] || 'bg-primary'}`} />
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${PROJECT_DOT_COLOR[linkedProject.color || ''] || 'bg-primary'}`} />
             <span className="truncate">{linkedProject.name}</span>
           </span>
         )}

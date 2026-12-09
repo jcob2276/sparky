@@ -8,6 +8,7 @@ import { userSettingsKeys } from '../../lib/queryKeys';
 import { invalidateLifeTargets } from '../../lib/lifeTargetsApi';
 import { notify } from '../../lib/notify';
 import type { Tables } from '../../lib/database.types';
+import { errorMessage } from '../../lib/errorMessage';
 
 export function useSettingsForm() {
   const session = useSession();
@@ -70,7 +71,7 @@ export function useSettingsForm() {
       invalidateLifeTargets(queryClient, userId);
       notify('Ustawienia zapisane.', 'success');
     } catch (e: unknown) {
-      notify(e instanceof Error ? e.message : 'Błąd zapisu', 'error');
+      notify(errorMessage(e, 'Błąd zapisu'), 'error');
     } finally {
       setSaving(false);
     }

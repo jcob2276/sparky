@@ -3,7 +3,8 @@
  * Źródłem prawdy jest tabela exercise_settings; tu trzymamy lokalną kopię, bo trening czyta ją synchronicznie
  * przy każdej zaliczonej serii i musi działać bez sieci.
  */
-import { normalize } from '../../data/exercises';
+import { readStoredJson, writeStoredJson } from '../storedJson';
+import { foldPl } from '@vanguard/domain';
 
 export interface ExerciseSettings {
   name: string;
@@ -22,7 +23,7 @@ const REST_MAX_SECONDS = 900;
 const STORAGE_KEY = 'sparky_exercise_settings_v1';
 export const EXERCISE_SETTINGS_EVENT = 'sparky-exercise-settings-changed';
 
-export const exerciseKey = (name: string) => normalize(name.trim()).replace(/\s+/g, ' ');
+export const exerciseKey = (name: string) => foldPl(name.trim()).replace(/\s+/g, ' ');
 
 const emptySettings = (name: string): ExerciseSettings => ({
   name: name.trim(), restSeconds: null, note: '', alternatives: [], splitLoad: false, baseWeightKg: null,
@@ -31,20 +32,12 @@ const emptySettings = (name: string): ExerciseSettings => ({
 type Mirror = Record<string, ExerciseSettings>;
 
 function readMirror(): Mirror {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
-    return parsed && typeof parsed === 'object' ? (parsed as Mirror) : {};
-  } catch {
-    return {};
-  }
+  const parsed = readStoredJson(STORAGE_KEY);
+  return parsed && typeof parsed === 'object' ? (parsed as Mirror) : {};
 }
 
 function writeMirror(next: Mirror) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // brak miejsca / tryb prywatny: ustawienia i tak są w bazie
-  }
+  writeStoredJson(STORAGE_KEY, next);
   window.dispatchEvent(new CustomEvent(EXERCISE_SETTINGS_EVENT));
 }
 

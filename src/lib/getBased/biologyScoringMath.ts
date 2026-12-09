@@ -4,6 +4,7 @@
 
 import type { MarkerSeries } from '../health/medicalAnalytics';
 import { bridgeForMarkerKey, GETBASED_OPTIMAL, toCanonicalValue } from './markerBridge';
+import { clamp } from '@vanguard/domain';
 
 export type ScoreTone = 'excellent' | 'good' | 'strained' | 'poor' | 'concerning' | 'severe';
 
@@ -29,10 +30,6 @@ const TONE_LABELS: Record<ScoreTone, string> = {
   concerning: 'Concerning',
   severe: 'Severe',
 };
-
-export function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
-}
 
 function lerp(value: number, inMin: number, inMax: number, outMin: number, outMax: number): number {
   if (inMax === inMin) return outMax;

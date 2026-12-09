@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { clamp } from '@vanguard/domain';
 import {
-  areaPath, buildPlotFrame, clamp, hourTicks, linearScale, linePath, paddedExtent, resolveViewWindow, splitOnGaps, stackMarkerRows, stageRects,
+  areaPath, buildPlotFrame, hourTicks, linearScale, linePath, paddedExtent, resolveViewWindow, splitOnGaps, stackMarkerRows, stageRects,
 } from './ouraDayNightLayout';
 
 describe('ouraDayNightLayout', () => {

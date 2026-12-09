@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useWarsawDayChange } from '../../hooks/useWarsawDayChange';
 import { formatShortDateWarsaw, getTodayWarsaw } from '../../lib/date';
-import { addDays, weekStartOf } from '../../lib/goal/reviewCycle';
+import { weekStartOf } from '../../lib/goal/reviewCycle';
 import { fetchMonthStats } from '../../lib/goal/reviewMonthContext.data';
 import type { ReviewMonthStats } from '../../lib/goal/reviewCycle.types';
 import { reviewCycleKeys } from '../../lib/queryKeys';
@@ -12,6 +12,7 @@ import { useUserId } from '../../store/useStore';
 import Button from '../ui/Button';
 import Skeleton from '../ui/Skeleton';
 import ReviewMonthMirror from './ReviewMonthMirror';
+import { shiftDateStr } from '../../lib/date';
 
 function MonthOverviewView({ range, stats, loading, failed, retry }: {
   range: string;
@@ -49,8 +50,8 @@ export default function MonthOverviewPage() {
   const [today, setToday] = useState(getTodayWarsaw);
   useWarsawDayChange(() => setToday(getTodayWarsaw()));
   const thisWeek = weekStartOf(today);
-  const periodStart = addDays(thisWeek, -28);
-  const periodEnd = addDays(thisWeek, -1);
+  const periodStart = shiftDateStr(thisWeek, -28);
+  const periodEnd = shiftDateStr(thisWeek, -1);
   const query = useQuery({
     queryKey: reviewCycleKeys.monthOverview(userId ?? '', periodStart),
     queryFn: () => fetchMonthStats(userId ?? '', { periodStart, periodEnd }),

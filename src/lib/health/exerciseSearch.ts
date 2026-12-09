@@ -2,14 +2,14 @@
  * PL/EN exercise search: alias expansion, token match, ranking.
  * OpenGym alphabetical order put "Band bench press" above "Barbell…" — score fixes that.
  */
-import { normalize } from '../../data/exercises';
 import {
   canonicalExerciseName,
   historyNamesFor,
 } from './exerciseHistoryAliases';
+import { foldPl } from '@vanguard/domain';
 
 function normalizeExerciseQuery(s: string): string {
-  return normalize(s)
+  return foldPl(s)
     .replace(/[-_/]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();

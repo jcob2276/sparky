@@ -2,6 +2,7 @@ import { getTodayWarsaw } from '../../../../lib/date';
 import { rpcWithOfflineFallback } from '../../../../lib/offlineQueue';
 import { notify } from '../../../../lib/notify';
 import { confirmIfRecentDuplicate } from '../../../../lib/health/recentDuplicate';
+import { errorMessage } from '../../../../lib/errorMessage';
 
 const OFFLINE_QUEUED_MESSAGE =
   'Brak sieci — posiłek zapisany lokalnie, zsynchronizuje się automatycznie';
@@ -78,5 +79,5 @@ export async function addFoodEntryRpc(
 }
 
 export function toSaveErrorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : SAVE_FAILED_MESSAGE;
+  return errorMessage(err, SAVE_FAILED_MESSAGE);
 }

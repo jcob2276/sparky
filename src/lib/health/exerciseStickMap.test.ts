@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { EXERCISES, normalize } from '../../data/exercises';
+import { EXERCISES } from '../../data/exercises';
 import { stickMotionForExercise } from './exerciseStickMap';
+import { foldPl } from '@vanguard/domain';
 
 describe('exerciseStickMap', () => {
   it('maps core lifts to stick motions', () => {
@@ -17,7 +18,7 @@ describe('exerciseStickMap', () => {
 
   it('covers strength log exercises (core + accessories)', () => {
     const trainable = EXERCISES.filter((e) => !e.tags.includes('wellness') && !e.tags.includes('plyo'));
-    const missing = trainable.filter((e) => stickMotionForExercise(e.name) == null).map((e) => normalize(e.name));
+    const missing = trainable.filter((e) => stickMotionForExercise(e.name) == null).map((e) => foldPl(e.name));
     expect(missing).toEqual([]);
   });
 

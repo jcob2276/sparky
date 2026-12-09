@@ -1,6 +1,7 @@
 import { useEffect, useRef, type TouchEventHandler } from 'react';
-import { addDays, weekMon } from '../calendarHelpers';
+import { weekMon } from '../calendarHelpers';
 import { isInteractiveTarget, minutesFromColumnEvent } from './useCalendarDragSelect';
+import { shiftDateStr } from '../../../lib/date';
 
 interface Options {
   calView: string;
@@ -53,7 +54,7 @@ export function useCalendarGridSwipe(options: Options) {
     const dx = clientX - gesture.x;
     const dy = clientY - gesture.y;
     if (Math.abs(dx) < 64 || Math.abs(dx) <= Math.abs(dy) * 1.8) return;
-    const next = addDays(options.selectedDay, dx < 0 ? 1 : -1);
+    const next = shiftDateStr(options.selectedDay, dx < 0 ? 1 : -1);
     options.setSelectedDay(next);
     options.setWeekStart(weekMon(next));
   };

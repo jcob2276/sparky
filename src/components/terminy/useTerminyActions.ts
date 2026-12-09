@@ -13,6 +13,7 @@ import {
   downloadICSFile,
   type DerivedObligation,
 } from './terminyDerived';
+import { errorMessage } from '../../lib/errorMessage';
 
 interface UseTerminyActionsParams {
   userId?: string;
@@ -45,7 +46,7 @@ export function useTerminyActions({
       }
       onSuccessSave();
     } catch (caught: unknown) {
-      notify(caught instanceof Error ? caught.message : 'Nie udało się zapisać', 'error');
+      notify(errorMessage(caught, 'Nie udało się zapisać'), 'error');
     }
   };
 
@@ -55,7 +56,7 @@ export function useTerminyActions({
       await remove.mutateAsync(id);
       notify('Usunięto', 'success');
     } catch (caught: unknown) {
-      notify(caught instanceof Error ? caught.message : 'Nie udało się usunąć', 'error');
+      notify(errorMessage(caught, 'Nie udało się usunąć'), 'error');
     }
   };
 
@@ -72,7 +73,7 @@ export function useTerminyActions({
         notify(`Zrealizowano! Odnowiono termin „${row.item.title}” na ${formatLongDateWarsaw(nextDate)}`, 'success');
       }
     } catch (caught: unknown) {
-      notify(caught instanceof Error ? caught.message : 'Nie udało się zaktualizować', 'error');
+      notify(errorMessage(caught, 'Nie udało się zaktualizować'), 'error');
     }
   };
 
@@ -86,7 +87,7 @@ export function useTerminyActions({
       });
       notify(`Utworzono zadanie w Todo: „${row.item.title}”`, 'success');
     } catch (caught: unknown) {
-      notify(caught instanceof Error ? caught.message : 'Nie udało się utworzyć zadania', 'error');
+      notify(errorMessage(caught, 'Nie udało się utworzyć zadania'), 'error');
     }
   };
 
@@ -109,7 +110,7 @@ export function useTerminyActions({
       });
       notify(`Dodano do Kalendarza Sparky: „${row.item.title}” (${formatLongDateWarsaw(row.nextDate)})`, 'success');
     } catch (caught: unknown) {
-      notify(caught instanceof Error ? caught.message : 'Nie udało się dodać do kalendarza', 'error');
+      notify(errorMessage(caught, 'Nie udało się dodać do kalendarza'), 'error');
     }
   };
 
@@ -120,7 +121,7 @@ export function useTerminyActions({
       await downloadICSFile(filename, ics);
       notify(`Pobrano plik iCal: ${filename}`, 'success');
     } catch (caught: unknown) {
-      notify(caught instanceof Error ? caught.message : 'Błąd generowania pliku iCal', 'error');
+      notify(errorMessage(caught, 'Błąd generowania pliku iCal'), 'error');
     }
   };
 
@@ -135,7 +136,7 @@ export function useTerminyActions({
       await downloadICSFile(filename, ics);
       notify(`Wyeksportowano ${allRows.length} terminów do ${filename}`, 'success');
     } catch (caught: unknown) {
-      notify(caught instanceof Error ? caught.message : 'Błąd generowania pliku iCal', 'error');
+      notify(errorMessage(caught, 'Błąd generowania pliku iCal'), 'error');
     }
   };
 

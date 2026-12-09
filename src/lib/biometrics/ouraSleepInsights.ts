@@ -1,4 +1,4 @@
-import { shiftDateStr, TIMEZONE } from '@vanguard/domain';
+import { shiftDateStr, TIMEZONE, median } from '@vanguard/domain';
 
 export interface OuraSleepInsightDay {
   date: string;
@@ -48,15 +48,6 @@ function midpointMinutes(day: OuraSleepInsightDay): number | null {
   const hour = Number(parts.find((part) => part.type === 'hour')?.value);
   const minute = Number(parts.find((part) => part.type === 'minute')?.value);
   return Number.isFinite(hour + minute) ? (hour % 24) * 60 + minute : null;
-}
-
-function median(values: number[]): number | null {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[middle - 1] + sorted[middle]) / 2
-    : sorted[middle];
 }
 
 function circularDifference(a: number, b: number): number {

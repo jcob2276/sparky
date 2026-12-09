@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { toLocalISO, todayStr, getISOWeekNumber } from './calendarHelpers';
 import { getMoonPhase } from '../../lib/solar';
 import { Card } from '../ui/Card';
+import { MONTH_TITLES_PL } from '../../lib/date';
 
 interface MiniCalendarProps {
   selectedDay: string;
@@ -68,11 +69,6 @@ export default function MiniCalendar({ selectedDay, onSelectDay, eventDatesSet }
     });
   }
 
-  const monthNames = [
-    'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
-    'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
-  ];
-
   const today = todayStr();
 
   return (
@@ -84,7 +80,7 @@ export default function MiniCalendar({ selectedDay, onSelectDay, eventDatesSet }
     >
       <div className="flex items-center justify-between px-0.5">
         <span className="text-xs sm:text-sm font-semibold text-text-primary">
-          {monthNames[month]} {year}
+          {MONTH_TITLES_PL[month]} {year}
         </span>
         <div className="flex gap-1 items-center">
           <Pressable

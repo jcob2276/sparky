@@ -7,6 +7,7 @@ import { notify } from '../../lib/notify';
 import { correctDocumentPerspective } from '../../lib/documentPerspective';
 import DocumentCornerEditor from './DocumentCornerEditor';
 import FullscreenExperience from '../ui/FullscreenExperience';
+import { errorMessage } from '../../lib/errorMessage';
 
 interface Props {
   onClose: () => void;
@@ -40,7 +41,7 @@ export default function DocumentScanner({ onClose, onComplete }: Props) {
         }]);
       }
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Nie udało się przetworzyć strony', 'error');
+      notify(errorMessage(error, 'Nie udało się przetworzyć strony'), 'error');
     } finally {
       setBusy(false);
     }
@@ -53,7 +54,7 @@ export default function DocumentScanner({ onClose, onComplete }: Props) {
       await onComplete(pdf, pages.map(page => page.ocrText).filter(Boolean).join('\n\n'));
       onClose();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Nie udało się utworzyć PDF', 'error');
+      notify(errorMessage(error, 'Nie udało się utworzyć PDF'), 'error');
     } finally {
       setBusy(false);
     }

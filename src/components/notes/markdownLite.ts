@@ -1,3 +1,5 @@
+import { escapeHtml } from '../../lib/escapeHtml';
+
 /**
  * Notatki wklejone/zaimportowane jako surowy markdown (bez tagów HTML) pokazujemy jako sformatowany tekst.
  * Tylko do wyświetlania: zapis w bazie zmienia się dopiero, gdy użytkownik sam coś edytuje.
@@ -12,7 +14,6 @@ export function looksLikeMarkdown(content: string): boolean {
   return BLOCK_MARKERS.test(content) || INLINE_MARKERS.test(content);
 }
 
-const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function inline(value: string): string {
   return escapeHtml(value)

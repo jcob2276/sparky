@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { notify } from '../../lib/notify';
 import { redoLastAction, undoLastAction } from '../../lib/actionHistory';
+import { errorMessage } from '../../lib/errorMessage';
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -16,7 +17,7 @@ export default function ActionHistoryController() {
       event.preventDefault();
       const operation = event.shiftKey ? redoLastAction() : undoLastAction();
       void operation.catch((error: unknown) => {
-        notify(error instanceof Error ? error.message : 'Nie udało się cofnąć zmiany.', 'error');
+        notify(errorMessage(error, 'Nie udało się cofnąć zmiany.'), 'error');
       });
     };
 

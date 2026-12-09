@@ -8,6 +8,7 @@ import {
   removeReversibleAction,
   undoAction,
 } from '../../../lib/actionHistory';
+import { errorMessage } from '../../../lib/errorMessage';
 
 // Rich-text placeholder: accepted by persistence, rendered as an empty editor,
 // and discarded by the existing empty-note cleanup when the user closes it.
@@ -51,7 +52,7 @@ async function updateNoteAction(
         await updateNoteApi(id, { ...patch, updated_at: updatedAt });
       } catch (err) {
         setNotes((prev) => sortNotes(prev.map((n) => (n.id === id ? original : n))));
-        setError(err instanceof Error ? err.message : 'Nie zapisano archiwizacji w chmurze.');
+        setError(errorMessage(err, 'Nie zapisano archiwizacji w chmurze.'));
       }
     }, 5000);
     const actionId = registerReversibleAction({
@@ -80,7 +81,7 @@ async function updateNoteAction(
         label: 'Cofnij',
         onClick: () => {
           void undoAction(actionId).catch((err: unknown) => {
-            setError(err instanceof Error ? err.message : String(err));
+            setError(errorMessage(err));
           });
           dismissToast(toastId);
         },
@@ -123,7 +124,7 @@ async function deleteNoteAction(
       committed = true;
     } catch (err) {
       setNotes((prev) => sortNotes([...prev.filter(note => note.id !== id), noteToDelete]));
-      setError(err instanceof Error ? err.message : 'Nie przeniesiono notatki do Kosza.');
+      setError(errorMessage(err, 'Nie przeniesiono notatki do Kosza.'));
     }
   }, 5000);
   actionId = registerReversibleAction({
@@ -141,7 +142,7 @@ async function deleteNoteAction(
       label: 'Cofnij',
       onClick: () => {
         void undoAction(actionId).catch((err: unknown) => {
-          setError(err instanceof Error ? err.message : String(err));
+          setError(errorMessage(err));
         });
         dismissToast(toastId);
       },
@@ -164,7 +165,7 @@ async function togglePinAction(
     setNotes((prev) => {
       return sortNotes(prev.map((n) => (n.id === note.id ? { ...n, is_pinned: note.is_pinned } : n)));
     });
-    setError(err instanceof Error ? err.message : 'Nie zapisano przypięcia w chmurze.');
+    setError(errorMessage(err, 'Nie zapisano przypięcia w chmurze.'));
   }
 }
 

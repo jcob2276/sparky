@@ -23,6 +23,7 @@
 import { corsHeadersFor, createServiceClient, resolveUserScope } from './supabase.ts';
 import { requireServiceRole } from './auth.ts';
 import { logCriticalError } from './errorLogging.ts';
+import { errorMessage } from './errorMessage.ts';
 
 interface JsonCtx {
   userId: string | null;
@@ -111,16 +112,16 @@ export function serveJson(
         metadata: { method: req.method, url: req.url },
       }).catch(() => {}); // don't let audit failure mask the response
 
-      const errorMessage = err instanceof Error ? err.message : String(err);
-      const isForbidden = errorMessage.includes('Forbidden');
+      const rawMessage = errorMessage(err);
+      const isForbidden = rawMessage.includes('Forbidden');
       const isAuthError =
-        errorMessage.includes('Unauthorized') ||
-        errorMessage.includes('Missing Authorization') ||
-        errorMessage.includes('Invalid user token');
+        rawMessage.includes('Unauthorized') ||
+        rawMessage.includes('Missing Authorization') ||
+        rawMessage.includes('Invalid user token');
       const status = isForbidden ? 403 : isAuthError ? 401 : 500;
       // Detailed upstream/database messages stay in logs and audit_events. Returning
       // them to callers leaks implementation details and occasionally provider data.
-      const message = status === 500 ? 'Internal server error' : errorMessage;
+      const message = status === 500 ? 'Internal server error' : rawMessage;
 
       return new Response(JSON.stringify({ error: message }), {
         status,

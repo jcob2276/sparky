@@ -4,6 +4,7 @@
  * @see https://github.com/elkimek/get-based
  */
 
+import { clamp } from '@vanguard/domain';
 import type { MarkerSeries } from '../health/medicalAnalytics';
 import { SCORE_MARKER_KEYS, scoreHasEvidence } from '../health/medicalRetestContext';
 
@@ -11,7 +12,6 @@ import {
   type ScoreTone,
   type BiologyScoreResult,
   type Hit,
-  clamp,
   scoreAgainstRange,
   scoreHighOnly,
   scoreLowOnly,

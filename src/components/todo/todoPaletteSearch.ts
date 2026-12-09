@@ -1,4 +1,4 @@
-import { foldDiacritics } from './smartQueryAliases';
+import { foldPl } from '@vanguard/domain';
 
 export interface FuzzyMatch {
   score: number;
@@ -9,7 +9,7 @@ export interface FuzzyMatch {
 /** Folds text 1:1 (same length) so indices of the folded string map to the original. */
 function foldChars(text: string): string {
   let out = '';
-  for (let i = 0; i < text.length; i += 1) out += foldDiacritics(text[i]).charAt(0) || text[i].toLowerCase();
+  for (let i = 0; i < text.length; i += 1) out += foldPl(text[i]).charAt(0) || text[i].toLowerCase();
   return out;
 }
 

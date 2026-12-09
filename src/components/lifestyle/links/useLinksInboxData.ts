@@ -20,6 +20,7 @@ import { useSession } from '../../../store/useStore';
 import { linksKeys } from '../../../lib/queryKeys';
 import { countFilterBadges, matchesLinkQuickFilter, type LinkQuickFilter } from './linksUtils';
 import { useLinksBulkActions } from './hooks/useLinksBulkActions';
+import { errorMessage } from '../../../lib/errorMessage';
 
 export function useLinksInboxData(haptic: (pattern: number | number[]) => void) {
   const session = useSession();
@@ -161,7 +162,7 @@ export function useLinksInboxData(haptic: (pattern: number | number[]) => void) 
       );
     } catch (err: unknown) {
       console.error('[Action Error]', err);
-      notify(err instanceof Error ? err.message : 'Wystąpił błąd', 'error');
+      notify(errorMessage(err, 'Wystąpił błąd'), 'error');
     }
   };
 

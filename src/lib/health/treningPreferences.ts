@@ -1,3 +1,4 @@
+import { readStoredJson, writeStoredJson } from '../storedJson';
 /**
  * User-configurable workout settings: sound, haptics, screen wake lock, rest duration.
  * Persisted in localStorage; reactive across hub and logger.
@@ -22,29 +23,15 @@ const DEFAULT_TRENING_PREFERENCES: TreningPreferences = {
 const PREFS_KEY = 'sparky_trening_preferences';
 
 export function readTreningPreferences(): TreningPreferences {
-  try {
-    const raw = localStorage.getItem(PREFS_KEY);
-    if (!raw) return DEFAULT_TRENING_PREFERENCES;
-    const parsed = JSON.parse(raw);
-    return {
-      ...DEFAULT_TRENING_PREFERENCES,
-      ...parsed,
-    };
-  } catch {
-    return DEFAULT_TRENING_PREFERENCES;
-  }
+  const parsed = readStoredJson(PREFS_KEY);
+  return parsed && typeof parsed === 'object' ? { ...DEFAULT_TRENING_PREFERENCES, ...parsed } : DEFAULT_TRENING_PREFERENCES;
 }
 
 export function writeTreningPreferences(prefs: Partial<TreningPreferences>): TreningPreferences {
-  try {
-    const current = readTreningPreferences();
-    const updated = { ...current, ...prefs };
-    localStorage.setItem(PREFS_KEY, JSON.stringify(updated));
-    window.dispatchEvent(new CustomEvent('trening-preferences-changed', { detail: updated }));
-    return updated;
-  } catch {
-    return DEFAULT_TRENING_PREFERENCES;
-  }
+  const updated = { ...readTreningPreferences(), ...prefs };
+  writeStoredJson(PREFS_KEY, updated);
+  window.dispatchEvent(new CustomEvent('trening-preferences-changed', { detail: updated }));
+  return updated;
 }
 
 /** Plays a crisp, gentle double-tone bell via Web Audio API. 100% offline, zero network requests. */

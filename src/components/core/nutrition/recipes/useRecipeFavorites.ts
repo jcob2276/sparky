@@ -1,23 +1,15 @@
 import { useCallback, useState } from 'react';
+import { readStoredJson, writeStoredJson } from '../../../../lib/storedJson';
 
 const STORAGE_KEY = 'sparky.recipes.favorites';
 
 function read(): string[] {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null');
-    if (Array.isArray(parsed)) return parsed.filter((id): id is string => typeof id === 'string');
-  } catch {
-    // uszkodzone lub niedostępne dane: zaczynamy od pustej listy
-  }
-  return [];
+  const parsed = readStoredJson(STORAGE_KEY);
+  return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
 }
 
 function write(ids: string[]) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
-  } catch {
-    // ulubione działają także bez zapisu
-  }
+  writeStoredJson(STORAGE_KEY, ids);
 }
 
 /** Ulubione przepisy; pamiętane na tym urządzeniu. */

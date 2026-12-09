@@ -1,6 +1,7 @@
 import { NETWORK_TIMEOUT_MS } from '../constants';
 import { invokeEdge } from '../supabase';
 import type { FoodBase } from './foodTypes';
+import { foldPl } from '@vanguard/domain';
 export { searchPrivateFoodLibrary } from './foodLibraryApi';
 
 export interface ExternalFoodSearchResult {
@@ -9,13 +10,11 @@ export interface ExternalFoodSearchResult {
   incompleteCount: number;
 }
 
-const normalize = (value: string) => value
-  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLocaleLowerCase('pl');
 
 export function rankFoodResult(food: Pick<FoodBase, 'name' | 'brand'> & { useCount?: number }, query: string) {
-  const needle = normalize(query.trim());
-  const name = normalize(food.name);
-  const brand = normalize(food.brand ?? '');
+  const needle = foldPl(query.trim());
+  const name = foldPl(food.name);
+  const brand = foldPl(food.brand ?? '');
   const match = name === needle ? 100 : name.startsWith(needle) ? 70 : name.includes(needle) ? 45 : brand.includes(needle) ? 25 : 0;
   return match + Math.min(20, food.useCount ?? 0);
 }

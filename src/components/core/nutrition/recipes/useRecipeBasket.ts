@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { readStoredJson, writeStoredJson } from '../../../../lib/storedJson';
 
 const STORAGE_KEY = 'sparky.recipes.basket';
 
@@ -8,27 +9,16 @@ interface BasketState {
 }
 
 function read(): BasketState {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null');
-    if (parsed && typeof parsed === 'object') {
-      const { ids, checked } = parsed as Partial<BasketState>;
-      return {
-        ids: Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [],
-        checked: Array.isArray(checked) ? checked.filter((key) => typeof key === 'string') : [],
-      };
-    }
-  } catch {
-    // uszkodzone lub niedostępne dane: zaczynamy od pustego koszyka
-  }
-  return { ids: [], checked: [] };
+  const parsed = readStoredJson(STORAGE_KEY);
+  const { ids, checked } = (parsed && typeof parsed === 'object' ? parsed : {}) as Partial<BasketState>;
+  return {
+    ids: Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [],
+    checked: Array.isArray(checked) ? checked.filter((key) => typeof key === 'string') : [],
+  };
 }
 
 function write(state: BasketState) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // koszyk działa także bez zapisu
-  }
+  writeStoredJson(STORAGE_KEY, state);
 }
 
 /** Wybrane przepisy i odhaczone pozycje listy zakupów; pamiętane na tym urządzeniu. */

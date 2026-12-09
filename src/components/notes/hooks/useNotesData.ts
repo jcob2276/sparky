@@ -11,6 +11,8 @@ import { getNotesStorageKey, readLocalFallback } from './notesLocalFallback';
 import { useNoteListActions } from './useNoteListActions';
 import { useNoteTrashActions } from './useNoteTrashActions';
 import { useNoteFolderActions } from './useNoteFolderActions';
+import { writeStoredJson } from '../../../lib/storedJson';
+import { errorMessage } from '../../../lib/errorMessage';
 
 
 /**
@@ -57,11 +59,7 @@ export function useNotesData(userId: string) {
   // Mirror every successful cache state to localStorage — the fallback an offline session reads.
   useEffect(() => {
     if (serverNotes !== undefined && userId) {
-      try {
-        localStorage.setItem(getNotesStorageKey(userId), JSON.stringify(serverNotes));
-      } catch {
-        // ignore quota errors
-      }
+      writeStoredJson(getNotesStorageKey(userId), serverNotes);
     }
   }, [serverNotes, userId]);
 
@@ -213,7 +211,7 @@ export function useNotesData(userId: string) {
     setNotes,
     loading,
     trashLoading,
-    trashError: trashQueryError ? (trashQueryError instanceof Error ? trashQueryError.message : String(trashQueryError)) : null,
+    trashError: trashQueryError ? errorMessage(trashQueryError) : null,
     foldersLoading,
     smartFoldersLoading,
     error,

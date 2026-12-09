@@ -2,7 +2,7 @@ import { Pressable, ControlInput } from '../ui/ControlPrimitives';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Clock3, X, CalendarDays, Sun, Sofa } from 'lucide-react';
 import { parseTodoQuickInput } from '../../lib/todo/todoParser';
-import { shiftDateStr } from '../../lib/date';
+import { shiftDateStr, MONTH_TITLES_PL } from '../../lib/date';
 
 interface TodoDatePickerPopoverProps {
   inline?: boolean;
@@ -15,10 +15,6 @@ interface TodoDatePickerPopoverProps {
 }
 
 const WEEKDAY_LABELS = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
-const MONTH_LABELS = [
-  'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
-  'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień',
-];
 
 function toKey(y: number, m: number, d: number): string {
   const u = new Date(Date.UTC(y, m, d));
@@ -177,7 +173,7 @@ export default function TodoDatePickerPopover({
 
       <div className="border-t border-border-custom/40 pt-2">
         <div className="flex items-center justify-between mb-1.5 px-0.5">
-          <span className="text-sm font-semibold text-text-primary">{MONTH_LABELS[viewMonth]} {viewYear}</span>
+          <span className="text-sm font-semibold text-text-primary">{MONTH_TITLES_PL[viewMonth]} {viewYear}</span>
           <div className="flex gap-1">
             <Pressable type="button" aria-label="Poprzedni miesiąc" onClick={goPrevMonth} className="p-2 rounded-lg hover:bg-surface/60 transition-colors">
               <ChevronLeft size={13} className="text-text-muted" />

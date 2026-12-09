@@ -5,6 +5,7 @@ import { pickMealPhotoNative } from '../../../../lib/native/mealPhotoCapture';
 import { isNativePlatform } from '../../../../lib/native/platform';
 import { ControlInput, Pressable } from '../../../ui/ControlPrimitives';
 import Spinner from '../../../ui/Spinner';
+import { errorMessage } from '../../../../lib/errorMessage';
 
 interface EditPhotoControlsProps {
   hasPhoto: boolean;
@@ -32,7 +33,7 @@ export default function EditPhotoControls({ hasPhoto, busy, onPick, onRemove }: 
       }
       input?.click();
     } catch (cause: unknown) {
-      notify(cause instanceof Error ? cause.message : 'Nie udało się wybrać zdjęcia', 'error');
+      notify(errorMessage(cause, 'Nie udało się wybrać zdjęcia'), 'error');
     }
   };
 

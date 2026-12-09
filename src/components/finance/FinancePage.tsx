@@ -23,6 +23,7 @@ import { FinanceReferenceHeader, FinanceReferenceTransactionSheet } from './Fina
 import { FinanceMonthPicker, FinanceReferenceTransactions, type FinanceCategoryFilter } from './FinanceReferenceViews';
 import FinanceReferenceStart from './FinanceReferenceStart';
 import FinanceReferenceAnalysis from './FinanceReferenceAnalysis';
+import { errorMessage } from '../../lib/errorMessage';
 
 const TITLES: Record<FinanceTabKey, string> = {
   dashboard: 'Twój kapitał. Twój kierunek.',
@@ -69,7 +70,7 @@ function FinancePage() {
     try {
       await fn();
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Błąd zapisu', 'error');
+      notify(errorMessage(err, 'Błąd zapisu'), 'error');
     }
   };
 
@@ -78,7 +79,7 @@ function FinancePage() {
       await cashEntry.mutateAsync(input);
       return true;
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Błąd zapisu', 'error');
+      notify(errorMessage(err, 'Błąd zapisu'), 'error');
       return false;
     }
   };

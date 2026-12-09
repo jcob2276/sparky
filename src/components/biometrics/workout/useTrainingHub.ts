@@ -28,6 +28,7 @@ import {
   loadWorkoutTemplate,
   type WorkoutLoggerInitial,
 } from '../../../lib/health/workoutLogging';
+import { errorMessage } from '../../../lib/errorMessage';
 
 const EMPTY_RECOVERY: HubRecoverySnapshot = {
   fatigueByTag: {},
@@ -112,7 +113,7 @@ export function useTrainingHub(
     try {
       onStartWorkout(await loadWorkoutTemplate(userId, template.workoutDay));
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Nie udało się wczytać treningu.', 'error');
+      notify(errorMessage(error, 'Nie udało się wczytać treningu.'), 'error');
     } finally {
       setLoading(false);
     }

@@ -1,3 +1,4 @@
+import { clamp } from '@vanguard/domain';
 import type { SleepStage } from '../../../lib/biometrics/ouraSleepTimeline';
 
 /** Pure geometry for the day-night chart: scales, SVG paths, ticks, marker stacking. No React, no DOM. */
@@ -17,10 +18,6 @@ export interface XY {
 export interface TimedValue {
   ms: number;
   value: number;
-}
-
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 export function linearScale(domain: readonly [number, number], range: readonly [number, number]): LinearScale {
