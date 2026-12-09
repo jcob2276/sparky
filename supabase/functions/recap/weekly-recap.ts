@@ -1,8 +1,7 @@
-import { APP_NAME } from "@vanguard/domain";
+import { APP_NAME, shiftDateStr } from "@vanguard/domain";
 import { createServiceClient, resolveUserScope } from "../_shared/supabase.ts";
 import { deepseekChat, parseJsonFromContent } from "../_shared/deepseek.ts";
 import { LLM_TASKS } from "../_shared/llm/tasks.ts";
-import { addDaysStr } from "./helpers.ts";
 import { gatherWeekFacts } from "./gatherWeekFacts.ts";
 import { factsToPrompt } from "./prompts.ts";
 import { runMonthlyRecap } from "./monthlyRecap.ts";
@@ -35,8 +34,8 @@ export async function runWeeklyRecap(req: Request): Promise<unknown> {
 
     // ── PHASE BEFORE ────────────────────────────────────────────────────────
     if (phase === "before") {
-      const eightWeeksBack = addDaysStr(weekStart, -56);
-      const prevWeekStart = addDaysStr(weekStart, -7);
+      const eightWeeksBack = shiftDateStr(weekStart, -56);
+      const prevWeekStart = shiftDateStr(weekStart, -7);
 
       const [prevReviewsRes, historicalStreamRes] = await Promise.all([
         db.from("weekly_reviews").select("week_start, proud_of, do_differently, sabotage, obligation, week_highlight, week_regret, new_belief, pillar_scores, week_intention, week_goal_cialo, week_goal_duch, week_goal_konto, ai_recap").eq("user_id", userId).gte("week_start", eightWeeksBack).lt("week_start", weekStart).order("week_start"),

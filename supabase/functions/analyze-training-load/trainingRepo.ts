@@ -1,6 +1,6 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { fetchHealthCoachContext } from '../_shared/healthCoachContext.ts';
-import { type HealthCoachSource, getWarsawDayBoundaries } from '@vanguard/domain';
+import { type HealthCoachSource, getWarsawDayBoundaries, shiftDateStr } from '@vanguard/domain';
 
 export async function fetchTrainingRawData(
   supabase: SupabaseClient,
@@ -8,7 +8,6 @@ export async function fetchTrainingRawData(
   w4Start: string,
   w0Start: string,
   today: string,
-  addWarsawDays: (d: string, days: number) => string,
 ) {
   const end = new Date(getWarsawDayBoundaries(today).end).getTime();
   const context = await fetchHealthCoachContext({ supabase, userId,
@@ -41,7 +40,7 @@ export async function fetchTrainingRawData(
       .sort((a, b) => String(a.start_date).localeCompare(String(b.start_date))),
     ouraAll: recentRows('oura_daily_summary'),
     planContext: rows('training_plan_workouts').filter(row =>
-      String(row.planned_date) >= w0Start && String(row.planned_date) <= addWarsawDays(today, 7)),
+      String(row.planned_date) >= w0Start && String(row.planned_date) <= shiftDateStr(today, 7)),
     queryErrors: context.queryErrors,
     context,
   };

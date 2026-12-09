@@ -1,4 +1,5 @@
 import type { WorkoutActivity, WorkoutExercise } from './workout'
+import { readStoredJson, writeStoredJson } from '../storedJson'
 
 export interface WorkoutLoggerInitial {
   workoutName: string
@@ -22,13 +23,7 @@ const DRAFT_KEY = (userId: string) => `vanguard_workout_draft_${userId}`
 const ACTIVE_SESSION_KEY = (userId: string) => `vanguard_workout_session_active_${userId}`
 
 function readWorkoutDraftRaw(userId: string): WorkoutDraft | null {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY(userId))
-    if (!raw) return null
-    return JSON.parse(raw) as WorkoutDraft
-  } catch {
-    return null
-  }
+  return readStoredJson(DRAFT_KEY(userId)) as WorkoutDraft | null
 }
 
 /** Real session in progress — not an empty logger that was opened and closed. */
@@ -113,11 +108,7 @@ export function endWorkoutSession(userId: string): void {
 }
 
 export function saveWorkoutDraft(userId: string, draft: WorkoutDraft): void {
-  try {
-    localStorage.setItem(DRAFT_KEY(userId), JSON.stringify({ ...draft, savedAt: Date.now() }))
-  } catch {
-    /* quota */
-  }
+  writeStoredJson(DRAFT_KEY(userId), { ...draft, savedAt: Date.now() })
 }
 
 function clearWorkoutDraft(userId: string): void {

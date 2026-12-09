@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Note, updateNoteApi, sortNotes } from '../../../lib/notesApi';
 import { notify } from '../../../lib/notify';
+import { errorMessage } from '../../../lib/errorMessage';
 
 interface NoteListActionsDeps {
   notes: Note[];
@@ -33,7 +34,7 @@ export function useNoteListActions({ notes, setNotes, setBusy, setError }: NoteL
       notify(`Tag "${tagToDelete}" został usunięty ze wszystkich notatek.`, 'info');
     } catch (err: unknown) {
       console.error('Error deleting tag:', err);
-      const errMsg = err instanceof Error ? err.message : String(err);
+      const errMsg = errorMessage(err);
       setError(errMsg || 'Nie udało się usunąć tagu.');
     } finally {
       setBusy(false);

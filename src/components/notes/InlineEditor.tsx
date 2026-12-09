@@ -21,6 +21,8 @@ import NoteSaveIndicator from './NoteSaveIndicator';
 import { deriveNoteMetadata } from '../../lib/noteText';
 import NoteEditorMoreMenu from './NoteEditorMoreMenu';
 import NoteReferences from './NoteReferences';
+import { escapeHtml } from '../../lib/escapeHtml';
+import { pluralPl } from '../../lib/formatPl';
 
 interface InlineEditorProps {
   note: Note;
@@ -125,7 +127,7 @@ export default function InlineEditor({
           {plainWordCount > 0 && (
             <>
               <span className="opacity-40">·</span>
-              <span>{plainWordCount} {plainWordCount === 1 ? 'słowo' : (plainWordCount % 10 >= 2 && plainWordCount % 10 <= 4 && (plainWordCount % 100 < 10 || plainWordCount % 100 >= 20)) ? 'słowa' : 'słów'}</span>
+              <span>{plainWordCount} {pluralPl(plainWordCount, 'słowo', 'słowa', 'słów')}</span>
             </>
           )}
           <NoteSaveIndicator status={saveStatus} onRetry={retrySave} className="ml-1 text-2xs text-primary font-semibold" />
@@ -172,8 +174,7 @@ export default function InlineEditor({
         </div>
         <NoteReferences note={{ ...note, content }} notes={allNotes} onNavigate={navigateReference} />
         <NoteAttachments noteId={note.id} onInsertText={text => {
-          const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-          setContent(`${content}<p>${escaped.replace(/\n/g, '<br>')}</p>`);
+          setContent(`${content}<p>${escapeHtml(text).replace(/\n/g, '<br>')}</p>`);
         }} />
       </div>
     </div>

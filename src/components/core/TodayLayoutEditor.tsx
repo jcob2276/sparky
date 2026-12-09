@@ -4,6 +4,7 @@ import { parseTodayLayout, TODAY_SECTIONS, type TodayLayout } from '../../lib/to
 import Button from '../ui/Button';
 import IconButton from '../ui/IconButton';
 import { notify } from '../../lib/notify';
+import { errorMessage } from '../../lib/errorMessage';
 
 interface Props {
   layout: TodayLayout;
@@ -28,7 +29,7 @@ export function TodayLayoutEditor({ layout, saving, onSave, onClose }: Props) {
     setError(null);
     try { await onSave(draft); onClose(); }
     catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Nie udało się zapisać układu. Spróbuj ponownie.';
+      const message = errorMessage(cause, 'Nie udało się zapisać układu. Spróbuj ponownie.');
       setError(message);
       notify(message, 'error');
     }

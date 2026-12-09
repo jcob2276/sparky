@@ -13,6 +13,7 @@ import { notify, promptDialog } from '../../../lib/notify';
 import { getPlainText } from '../../../lib/noteText';
 import type { Note } from '../../../lib/notesApi';
 import type { NoteFolder } from '../../../lib/noteFoldersApi';
+import { errorMessage } from '../../../lib/errorMessage';
 
 interface UseKeepActionsOptions {
   userId: string;
@@ -60,7 +61,7 @@ export function useKeepActions({
       await exportNotesArchive(userId, [...notes, ...trashedNotes], folders);
       notify('Archiwum notatek zostało przygotowane', 'success');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Eksport nie powiódł się', 'error');
+      notify(errorMessage(error, 'Eksport nie powiódł się'), 'error');
     } finally {
       setExporting(false);
     }
@@ -68,7 +69,7 @@ export function useKeepActions({
 
   const handleExportNote = (note: Note) => {
     void exportSingleNote(note, folders.find((folder) => folder.id === note.folder_id)).catch((error) => {
-      notify(error instanceof Error ? error.message : 'Eksport nie powiódł się', 'error');
+      notify(errorMessage(error, 'Eksport nie powiódł się'), 'error');
     });
   };
 
@@ -85,7 +86,7 @@ export function useKeepActions({
       setEditingId(null);
       notify('Notatka została zaszyfrowana i zablokowana', 'success');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Nie udało się zablokować notatki', 'error');
+      notify(errorMessage(error, 'Nie udało się zablokować notatki'), 'error');
     }
   };
 
@@ -103,13 +104,13 @@ export function useKeepActions({
 
   const handleExportPdf = (note: Note) => {
     void exportSingleNotePdf(note, folders.find((folder) => folder.id === note.folder_id)).catch((error) => {
-      notify(error instanceof Error ? error.message : 'Eksport PDF nie powiódł się', 'error');
+      notify(errorMessage(error, 'Eksport PDF nie powiódł się'), 'error');
     });
   };
 
   const handleShareNote = (note: Note) => {
     void shareNoteCopy(note, folders.find((folder) => folder.id === note.folder_id)).catch((error) => {
-      notify(error instanceof Error ? error.message : 'Udostępnianie nie powiodło się', 'error');
+      notify(errorMessage(error, 'Udostępnianie nie powiodło się'), 'error');
     });
   };
 

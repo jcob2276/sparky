@@ -1,7 +1,7 @@
 import { Pressable } from '../../ui/ControlPrimitives';
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { HOURS, PX_PER_HOUR, dayLabel, addDays, formatWeekdayShort } from '../calendarHelpers';
+import { HOURS, PX_PER_HOUR, dayLabel, formatWeekdayShort } from '../calendarHelpers';
 import { WMO_WEATHER_DESC, getWMOWeatherIcon } from '../CalendarWeather';
 import { renderTimeGutter, renderDayColumn, renderAllDayTodos } from './CalendarGridColumns';
 import { AllDayStrip } from './AllDayStrip';
@@ -9,6 +9,7 @@ import type { CalRow } from '../calendarHelpers';
 import type { CalendarTodo } from '../hooks/useCalendarTodos';
 import type { WeatherState } from '../hooks/useCalendarWeather';
 import type { GoalChip } from './types';
+import { shiftDateStr } from '../../../lib/date';
 
 interface Calendar3DayViewProps {
   selectedDay: string;
@@ -43,12 +44,12 @@ export const Calendar3DayView: React.FC<Calendar3DayViewProps> = ({
   setEditingTodo, setEditingTodoTitle, setToastMessage, setSaving, scheduleTodoAt, handleEventClick, gridRef,
 }) => {
   const topScrollRef = React.useRef<HTMLDivElement>(null);
-  const days = [selectedDay, addDays(selectedDay, 1), addDays(selectedDay, 2)];
+  const days = [selectedDay, shiftDateStr(selectedDay, 1), shiftDateStr(selectedDay, 2)];
   const untimedByDay = days.map(day => todosForDay(day).filter(todo => !todo.scheduled_time));
   const allDayByDay = days.map(day => getEventsForDay(day).filter(ev => ev.is_all_day));
 
   const movePeriod = (offset: number) => {
-    const next = addDays(selectedDay, offset);
+    const next = shiftDateStr(selectedDay, offset);
     setSelectedDay(next);
     setWeekStart(next);
   };

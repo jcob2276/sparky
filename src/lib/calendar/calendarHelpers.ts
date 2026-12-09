@@ -44,10 +44,6 @@ export function toLocalISO(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function addDays(dateStr: string, n: number) {
-  return shiftDateStr(dateStr, n);
-}
-
 export function weekMon(dateStr: string) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));

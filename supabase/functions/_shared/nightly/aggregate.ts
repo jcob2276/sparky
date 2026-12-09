@@ -1,4 +1,4 @@
-import { DEFAULT_PROTEIN_FLOOR_G, HEALTH_THRESHOLDS } from '@vanguard/domain'
+import { DEFAULT_PROTEIN_FLOOR_G, HEALTH_THRESHOLDS, formatDurationClock, formatPace } from '@vanguard/domain'
 import { VanguardCore, computeSignals } from '../vanguardCore.ts'
 import { safeExecute } from '../supabase.ts'
 import { getWarsawDayBoundaries } from '../time.ts'
@@ -32,20 +32,12 @@ export const runSaveDailyAggregate = async (
 
   // --- Format Strava activities ---
   function fmtTime(seconds: number): string {
-    if (!seconds) return '0:00'
-    const h = Math.floor(seconds / 3600)
-    const m = Math.floor((seconds % 3600) / 60)
-    const s = seconds % 60
-    if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-    return `${m}:${String(s).padStart(2, '0')}`
+    return seconds ? formatDurationClock(seconds) : '0:00'
   }
 
   function fmtPace(movingTime: number, distanceM: number): string {
     if (!movingTime || !distanceM) return '—'
-    const secPerKm = movingTime / (distanceM / 1000)
-    const m = Math.floor(secPerKm / 60)
-    const s = Math.round(secPerKm % 60)
-    return `${m}:${String(s).padStart(2, '0')} /km`
+    return `${formatPace(movingTime / (distanceM / 1000))} /km`
   }
 
   const stravaActivities = ((stravaRaw as Record<string, unknown>[]) || []).map((a: Record<string, unknown>) => {

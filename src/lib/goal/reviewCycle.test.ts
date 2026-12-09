@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, computeDueReviews, sprintFirstSunday, weekStartOf } from './reviewCycle';
+import { computeDueReviews, sprintFirstSunday, weekStartOf } from './reviewCycle';
+import { shiftDateStr } from '../date';
 
 const state = (today: string, over: Partial<{ weeksDone: string[]; monthsDone: string[]; sprintsDone: string[] }> = {}) => ({
   today,
@@ -86,6 +87,6 @@ describe('daty pomocnicze', () => {
   });
   it('sprint startujący w niedzielę ma pierwszy tydzień od tej samej niedzieli', () => {
     expect(sprintFirstSunday('2026-11-08')).toBe('2026-11-08');
-    expect(addDays('2026-11-08', 83)).toBe('2027-01-30');
+    expect(shiftDateStr('2026-11-08', 83)).toBe('2027-01-30');
   });
 });

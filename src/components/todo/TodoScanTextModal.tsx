@@ -6,6 +6,7 @@ import { createTodoItem } from '../../lib/todo/todo';
 import type { TodoItemRow } from './useTodoData';
 import Modal from '../ui/Modal';
 import Badge from '../ui/Badge';
+import { errorMessage } from '../../lib/errorMessage';
 
 interface ExtractedTask {
   title: string;
@@ -46,7 +47,7 @@ export default function TodoScanTextModal({ userId, sectionId, onClose, onCreate
       if (!extracted.length) setError('Nie znaleziono żadnych zadań w tym tekście.');
       setTasks(extracted);
     } catch (err: unknown) {
-      setError(err instanceof Error ? (err as Error).message : String(err));
+      setError(errorMessage(err));
     } finally {
       setExtracting(false);
     }
@@ -74,7 +75,7 @@ export default function TodoScanTextModal({ userId, sectionId, onClose, onCreate
     // Keep only what failed so a retry never duplicates the tasks that were already saved.
     setTasks(failed);
     const reason = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')?.reason;
-    setError(`Nie dodano ${failed.length} z ${selected.length}: ${reason instanceof Error ? reason.message : String(reason)}`);
+    setError(`Nie dodano ${failed.length} z ${selected.length}: ${errorMessage(reason)}`);
     setCreating(false);
   };
 

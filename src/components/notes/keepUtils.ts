@@ -1,6 +1,7 @@
 import { differenceInDays } from 'date-fns';
 import { formatWarsawDate, getTodayWarsaw, TIMEZONE } from '../../lib/date';
 import { getPlainText } from '../../lib/noteText';
+import { foldPl } from '@vanguard/domain';
 export { getPlainText } from '../../lib/noteText';
 
 export function relativeDate(iso: string): string {
@@ -30,18 +31,15 @@ export function noteFullDate(iso: string): string {
   return `${day} o ${time}`;
 }
 
-const normalizeSearchText = (value: string) => (
-  value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pl-PL')
-);
 
 export function matchesNoteSearch(note: Note, query: string): boolean {
-  const terms = normalizeSearchText(query).trim().split(/\s+/).filter(Boolean);
+  const terms = foldPl(query).trim().split(/\s+/).filter(Boolean);
   if (!terms.length) return true;
   if (note.is_locked) {
-    const lockedTitle = normalizeSearchText(note.title);
+    const lockedTitle = foldPl(note.title);
     return terms.every(term => lockedTitle.includes(term));
   }
-  const haystack = normalizeSearchText([
+  const haystack = foldPl([
     note.title,
     getPlainText(note.content),
     ...note.tags,

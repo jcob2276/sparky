@@ -31,14 +31,10 @@ export interface ReviewCycleState {
   sprintsDone: ReadonlySet<string>;
 }
 
-export function addDays(date: string, days: number): string {
-  return shiftDateStr(date, days);
-}
-
 /** Niedziela otwierająca tydzień (nd–sb) zawierający podaną datę. */
 export function weekStartOf(date: string): string {
   const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
-  return addDays(date, -dow);
+  return shiftDateStr(date, -dow);
 }
 
 export function sprintKey(personalYear: number, sprintNumber: number): string {
@@ -57,28 +53,28 @@ function rangeLabel(start: string, end: string): string {
 }
 
 function weekReview(weekStart: string): DueReview {
-  const periodEnd = addDays(weekStart, 6);
+  const periodEnd = shiftDateStr(weekStart, 6);
   return {
     kind: 'week',
     key: `week:${weekStart}`,
     periodStart: weekStart,
     periodEnd,
     label: `Tydzień ${rangeLabel(weekStart, periodEnd)}`,
-    nextStart: addDays(weekStart, 7),
-    nextEnd: addDays(weekStart, 13),
+    nextStart: shiftDateStr(weekStart, 7),
+    nextEnd: shiftDateStr(weekStart, 13),
   };
 }
 
 function monthReview(blockStart: string, blockNumber: 1 | 2, sprintNumber: number): DueReview {
-  const periodEnd = addDays(blockStart, 27);
+  const periodEnd = shiftDateStr(blockStart, 27);
   return {
     kind: 'month',
     key: `month:${blockStart}`,
     periodStart: blockStart,
     periodEnd,
     label: `Miesiąc ${blockNumber}/3 sprintu ${sprintNumber} · ${rangeLabel(blockStart, periodEnd)}`,
-    nextStart: addDays(blockStart, 28),
-    nextEnd: addDays(blockStart, 55),
+    nextStart: shiftDateStr(blockStart, 28),
+    nextEnd: shiftDateStr(blockStart, 55),
   };
 }
 
@@ -90,16 +86,16 @@ export function sprintFirstSunday(sprintStart: string): string {
 function sprintReview(sprint: { personalYear: number; sprintNumber: number; sprintStart: string; sprintEnd: string }): DueReview {
   const periodStart = sprintFirstSunday(sprint.sprintStart);
   // Krótki sprint na końcu roku osobistego kończy się w sobotę przed niedzielą otwierającą kolejny sprint.
-  const nextFirstSunday = sprintFirstSunday(addDays(sprint.sprintEnd, 1));
-  const periodEnd = [addDays(periodStart, 83), addDays(nextFirstSunday, -1)].sort()[0];
+  const nextFirstSunday = sprintFirstSunday(shiftDateStr(sprint.sprintEnd, 1));
+  const periodEnd = [shiftDateStr(periodStart, 83), shiftDateStr(nextFirstSunday, -1)].sort()[0];
   return {
     kind: 'sprint',
     key: `sprint:${sprintKey(sprint.personalYear, sprint.sprintNumber)}`,
     periodStart,
     periodEnd,
     label: `Sprint ${sprint.sprintNumber} · ${rangeLabel(periodStart, periodEnd)}`,
-    nextStart: addDays(periodEnd, 1),
-    nextEnd: addDays(periodEnd, 84),
+    nextStart: shiftDateStr(periodEnd, 1),
+    nextEnd: shiftDateStr(periodEnd, 84),
   };
 }
 
@@ -111,7 +107,7 @@ export function computeDueReviews(state: ReviewCycleState): DueReview[] {
 
   // Sprint: poprzedni sprint kończy się w sobotę przed startem kolejnego,
   // więc w niedzielę startu nowego sprintu poprzedni jest już w pełni zamknięty i zaległy.
-  const prev = getSprintInfoForDate(addDays(sprint.sprintStart, -1));
+  const prev = getSprintInfoForDate(shiftDateStr(sprint.sprintStart, -1));
   if (!sprintsDone.has(sprintKey(prev.personalYear, prev.sprintNumber))) {
     due.push(sprintReview(prev));
   }
@@ -119,8 +115,8 @@ export function computeDueReviews(state: ReviewCycleState): DueReview[] {
   // Miesiące: bloki 1 i 2 bieżącego sprintu (blok 3 zamyka sprint), wymagane od niedzieli po zakończeniu bloku (sobota).
   const firstSunday = sprintFirstSunday(sprint.sprintStart);
   for (const block of [1, 2] as const) {
-    const blockStart = addDays(firstSunday, 28 * (block - 1));
-    const blockEnd = addDays(blockStart, 27);
+    const blockStart = shiftDateStr(firstSunday, 28 * (block - 1));
+    const blockEnd = shiftDateStr(blockStart, 27);
     if (today > blockEnd && !monthsDone.has(blockStart)) {
       due.push(monthReview(blockStart, block, sprint.sprintNumber));
     }
@@ -128,7 +124,7 @@ export function computeDueReviews(state: ReviewCycleState): DueReview[] {
 
   // Tygodnie (nd–sb): w niedzielę oceniasz zamknięte 7 dni (poprzednia niedziela – wczorajsza sobota).
   const thisWeek = weekStartOf(today);
-  const lastWeek = addDays(thisWeek, -7);
+  const lastWeek = shiftDateStr(thisWeek, -7);
   if (!weeksDone.has(lastWeek)) due.push(weekReview(lastWeek));
 
   return due;

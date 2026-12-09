@@ -6,6 +6,7 @@ import { combineDateTimeWarsawISO } from '../../../lib/date';
 import { createTodoItem, updateTodoItem, uploadAttachment } from '../../../lib/todo/todo';
 import { notify } from '../../../lib/notify';
 import { parseTodoBraindump } from '../../../lib/todo/braindumpApi';
+import { errorMessage } from '../../../lib/errorMessage';
 
 type TodoItemRow = Database['public']['Tables']['todo_items']['Row'];
 
@@ -28,7 +29,7 @@ export interface AddTodoOptions {
   photo?: File;
 }
 
-const EMPTY_FORM = {
+export const EMPTY_FORM = {
   title: '', notes: '', priority: 'normal', tagsText: '', due_date: '', deadline_date: '',
   recurrence: '', section_id: '', scheduled_time: '', reminder_at: '',
 };
@@ -170,7 +171,7 @@ export function useTodoQuickCapture({
         setItems((prev) => prev.filter((i) => i.id !== tempId));
         // Give the text back so a failed save never loses what was typed.
         setForm((current) => (current.title.trim() ? current : submittedForm));
-        setError(err instanceof Error ? err.message : String(err));
+        setError(errorMessage(err));
       });
   };
 
@@ -194,7 +195,7 @@ export function useTodoQuickCapture({
           section_id: task.section_id || undefined,
         }));
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(errorMessage(err));
       }
     }
     if (created.length) setItems((prev) => [...created.reverse(), ...prev]);

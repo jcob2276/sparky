@@ -1,3 +1,4 @@
+import { clipText } from "@vanguard/domain";
 import { deepseekChat, parseJsonFromContent } from "../_shared/deepseek.ts";
 import { LLM_TASKS } from "../_shared/llm/tasks.ts";
 
@@ -48,10 +49,7 @@ export function safeArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? value as T[] : [];
 }
 
-export function trimText(text: string | null | undefined, max = 380): string {
-  const s = String(text || "").replace(/\s+/g, " ").trim();
-  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
-}
+export const trimText = (text: string | null | undefined, max = 380): string => clipText(String(text || ""), max);
 
 export function compactSources(rows: any[], table: string, fields: string[]) {
   return (rows || []).map((row: any) => {

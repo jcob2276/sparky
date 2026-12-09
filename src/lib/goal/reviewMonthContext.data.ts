@@ -1,16 +1,17 @@
 import { fetchDailyWinTasks } from '../dailyWinTasksApi';
 import { supabase } from '../supabase';
-import { addDays, type DueReview } from './reviewCycle';
+import { type DueReview } from './reviewCycle';
 import type { ReviewMonthStats } from './reviewCycle.types';
 import { buildExpenses, buildTasks } from './reviewWeekContext.data';
 import { buildReviewDays } from './reviewWeekDays';
 import { buildWeekSnapshot } from './reviewWeekWoW';
+import { shiftDateStr } from '../date';
 
 const MONTH_DAYS = 28;
 
 /** Te same źródła co przegląd tygodnia, ale na 56 dni: miesiąc i poprzednie 28 dni do porównania. */
 function fetchMonthSources(userId: string, periodStart: string, periodEnd: string) {
-  const from = addDays(periodStart, -MONTH_DAYS);
+  const from = shiftDateStr(periodStart, -MONTH_DAYS);
   return Promise.all([
     fetchDailyWinTasks(userId, { from, to: periodEnd, ascending: true }),
     supabase.from('daily_reconciliations').select('date, day_score').eq('user_id', userId).gte('date', from).lte('date', periodEnd),
@@ -96,16 +97,16 @@ function snapshotOf(rows: MonthRows) {
 
 /** Czysta funkcja: z wierszy 56 dni buduje miesiąc, jego 4 tygodnie i poprzednie 28 dni. */
 export function buildMonthStats(periodStart: string, rows: MonthRows): ReviewMonthStats {
-  const periodEnd = addDays(periodStart, MONTH_DAYS - 1);
+  const periodEnd = shiftDateStr(periodStart, MONTH_DAYS - 1);
   const cur = slice(rows, periodStart, periodEnd);
-  const prev = slice(rows, addDays(periodStart, -MONTH_DAYS), addDays(periodStart, -1));
+  const prev = slice(rows, shiftDateStr(periodStart, -MONTH_DAYS), shiftDateStr(periodStart, -1));
   const month = snapshotOf(cur);
 
   return {
     days: buildReviewDays(periodStart, { wins: cur.wins, scores: cur.scores, sleep: cur.sleep, phone: cur.phone }, MONTH_DAYS),
     weeks: [0, 1, 2, 3].map((i) => {
-      const weekStart = addDays(periodStart, i * 7);
-      return { weekStart, snapshot: snapshotOf(slice(cur, weekStart, addDays(weekStart, 6))).snapshot };
+      const weekStart = shiftDateStr(periodStart, i * 7);
+      return { weekStart, snapshot: snapshotOf(slice(cur, weekStart, shiftDateStr(weekStart, 6))).snapshot };
     }),
     current: month.snapshot,
     previous: snapshotOf(prev).snapshot,

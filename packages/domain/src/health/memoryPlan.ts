@@ -1,8 +1,19 @@
+import { getWarsawHour } from '../date.ts';
+
 /**
  * Plan tygodnia z posiłków, które użytkownik już zatwierdził (nutrition_meal_memories): bez AI i bez limitów.
  * Dla każdego dnia wybiera po jednym posiłku na porę dnia i skaluje porcje tak, by trafić w dzienne makra.
  */
 export type MemorySlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+/** Meal slot that fits the current Warsaw hour (before 11 breakfast, 16 lunch, 21 dinner, then snack). */
+export function defaultMealType(): MemorySlot {
+  const hour = getWarsawHour();
+  if (hour < 11) return 'breakfast';
+  if (hour < 16) return 'lunch';
+  if (hour < 21) return 'dinner';
+  return 'snack';
+}
 
 export interface MemoryItem {
   name: string;

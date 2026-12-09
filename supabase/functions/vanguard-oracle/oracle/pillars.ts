@@ -1,3 +1,4 @@
+import { clipText } from '@vanguard/domain';
 /**
  * pillars.ts
  * „Trzy filary" Jakuba (Konto, Ciało, Duch) jako kompas rozmowy: jego własne słowa z life_goals plus liczby tygodniowe z goal_kpis.
@@ -12,10 +13,6 @@ interface PillarGoals {
 }
 interface PillarKpi { name: string; unit: string | null; target: number | null; pillar: string | null }
 
-function clip(s: string, n: number): string {
-  const t = s.replace(/\s+/g, ' ').trim();
-  return t.length > n ? `${t.slice(0, n - 1)}…` : t;
-}
 
 export function formatPillars(goals: PillarGoals | null, kpis: PillarKpi[]): string {
   if (!goals) return '';
@@ -26,7 +23,7 @@ export function formatPillars(goals: PillarGoals | null, kpis: PillarKpi[]): str
   ];
   const lines = rows.filter(([, goal]) => goal?.trim()).map(([name, goal, date, anti, key]) => {
     const kpiText = kpis.filter((k) => k.pillar === key && k.target != null).map((k) => `${k.name} ${k.target} ${k.unit ?? ''}`.trim());
-    return `- ${name}${date ? ` (do ${date})` : ''}: ${clip(goal as string, 520)}${kpiText.length ? ` Wskaźniki w systemie: ${kpiText.join('; ')}.` : ''}${anti?.trim() ? ` Czego unikać: ${clip(anti, 160)}.` : ''}`;
+    return `- ${name}${date ? ` (do ${date})` : ''}: ${clipText(goal as string, 520)}${kpiText.length ? ` Wskaźniki w systemie: ${kpiText.join('; ')}.` : ''}${anti?.trim() ? ` Czego unikać: ${clipText(anti, 160)}.` : ''}`;
   });
   if (lines.length === 0) return '';
   return [

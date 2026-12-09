@@ -2,6 +2,7 @@ import { confirmDialog, dismissToast, notify } from '../../lib/notify';
 import { deleteTodoItem, type TodoItemRow } from '../../lib/todo/todo';
 import type { Dispatch, SetStateAction } from 'react';
 import { playTodoExit } from './todoExitAnimation';
+import { errorMessage } from '../../lib/errorMessage';
 
 /** Shared by the card and its menu so deletion has one confirmation and rollback path. */
 export async function confirmAndDeleteTodoItem(
@@ -17,7 +18,7 @@ export async function confirmAndDeleteTodoItem(
     await deleteTodoItem(item.id);
   } catch (error) {
     setItems(previous => previous.some(current => current.id === item.id) ? previous : [...previous, item]);
-    setError(error instanceof Error ? error.message : String(error));
+    setError(errorMessage(error));
   }
 }
 
@@ -45,6 +46,6 @@ export async function deleteTodoItemWithUndo(
     await deleteTodoItem(item.id);
   } catch (error) {
     restore();
-    setError(error instanceof Error ? error.message : String(error));
+    setError(errorMessage(error));
   }
 }

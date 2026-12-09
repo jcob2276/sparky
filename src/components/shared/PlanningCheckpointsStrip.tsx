@@ -2,20 +2,12 @@ import { Pressable } from '../ui/ControlPrimitives';
 import { AlertTriangle, ArrowRight, CalendarDays, Flag } from 'lucide-react';
 import { Card } from '../ui/Card';
 import type { EnrichedCheckpoint } from '../../lib/checkpoints';
+import { PROJECT_DOT_COLOR } from './projectDotColor';
 
 const PILLAR_COLOR = {
   cialo: 'text-success',
   duch: 'text-primary',
   konto: 'text-warning',
-};
-
-const DOT_COLOR: Record<string, string> = {
-  indigo: 'bg-primary',
-  violet: 'bg-primary',
-  sky: 'bg-info',
-  emerald: 'bg-success',
-  amber: 'bg-warning',
-  rose: 'bg-danger',
 };
 
 type CheckpointFillPayload = {
@@ -63,7 +55,7 @@ export default function PlanningCheckpointsStrip({
       </div>
       <div className="space-y-1.5">
         {shown.map((cp) => {
-          const dotClass = DOT_COLOR[cp.project.color ?? ''] ?? 'bg-primary';
+          const dotClass = PROJECT_DOT_COLOR[cp.project.color ?? ''] ?? 'bg-primary';
           const pillarClass = PILLAR_COLOR[cp.project.pillar as keyof typeof PILLAR_COLOR] ?? 'text-text-muted';
           return (
             <div

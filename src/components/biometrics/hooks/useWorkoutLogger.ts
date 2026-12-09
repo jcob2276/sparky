@@ -20,6 +20,7 @@ import { useWorkoutDraftPersistence } from './useWorkoutDraftPersistence';
 import { useUserId } from '../../../store/useStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { calendarKeys, biometricsKeys } from '../../../lib/queryKeys';
+import { errorMessage } from '../../../lib/errorMessage';
 
 interface UseWorkoutLoggerOptions {
   initial?: WorkoutLoggerInitial | null;
@@ -191,8 +192,7 @@ export function useWorkoutLogger({ initial, onSaved, onBack }: UseWorkoutLoggerO
       onBack();
     } catch (err: unknown) {
       haptics.error();
-      const message =
-        err instanceof Error ? (err as Error).message : String(err);
+      const message = errorMessage(err);
       if (message.includes('Not authorized') || message.includes('JWT')) {
         notify(
           'Sesja wygasła — odśwież stronę (draft treningu zostaje lokalnie)',

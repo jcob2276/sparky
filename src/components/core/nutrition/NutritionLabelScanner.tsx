@@ -5,6 +5,7 @@ import { scanNutritionLabel } from '../../../lib/health/foodLabelScan';
 import { isNativePlatform } from '../../../lib/native/platform';
 import { pickMealPhotoNative } from '../../../lib/native/mealPhotoCapture';
 import type { FoodBase } from './hooks/foodEntryUtils';
+import { errorMessage } from '../../../lib/errorMessage';
 
 export default function NutritionLabelScanner({ userId, onScanned, onError }: {
   userId?: string;
@@ -21,7 +22,7 @@ export default function NutritionLabelScanner({ userId, onScanned, onError }: {
     try {
       onScanned(await scanNutritionLabel(file, userId));
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Nie udało się odczytać etykiety');
+      onError(errorMessage(error, 'Nie udało się odczytać etykiety'));
     } finally {
       setLoading(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -34,7 +35,7 @@ export default function NutritionLabelScanner({ userId, onScanned, onError }: {
         const file = await pickMealPhotoNative('camera');
         if (file) await handleFile(file);
       } catch (err: unknown) {
-        onError(err instanceof Error ? err.message : 'Nie udało się zrobić zdjęcia');
+        onError(errorMessage(err, 'Nie udało się zrobić zdjęcia'));
       }
       return;
     }

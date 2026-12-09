@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Database } from '../../../lib/database.types';
+import { readStoredJson, writeStoredJson } from '../../../lib/storedJson';
 
 type TodoItemRow = Database['public']['Tables']['todo_items']['Row'];
 
 const COLLAPSED_KEY = 'todo:collapsedSections';
 
 function readCollapsed(): Record<string, boolean> {
-  try {
-    const raw = window.localStorage.getItem(COLLAPSED_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, boolean> : {};
-  } catch {
-    return {};
-  }
+  const parsed = readStoredJson(COLLAPSED_KEY);
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, boolean> : {};
 }
 
 export function useTodoUiState() {
@@ -27,7 +23,7 @@ export function useTodoUiState() {
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(readCollapsed);
 
   useEffect(() => {
-    try { window.localStorage.setItem(COLLAPSED_KEY, JSON.stringify(collapsedSections)); } catch { /* storage unavailable */ }
+    writeStoredJson(COLLAPSED_KEY, collapsedSections);
   }, [collapsedSections]);
 
   const toggleExpand = useCallback((id: string) => setExpandedId(prev => prev === id ? null : id), []);

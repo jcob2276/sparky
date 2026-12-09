@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import type { Database } from '../../../lib/database.types';
 import { createSmartList, deleteSmartList } from '../../../lib/todo/todo';
+import { errorMessage } from '../../../lib/errorMessage';
 
 type SmartListRow = Database['public']['Tables']['todo_smart_lists']['Row'];
 
@@ -42,7 +43,7 @@ export function useTodoSmartLists({
     if (activeSmartListId === id) setActiveSmartListId(null);
     setSmartLists((prev) => prev.filter((sl) => sl.id !== id));
     deleteSmartList(id).catch((err) =>
-      setError(err instanceof Error ? err.message : String(err))
+      setError(errorMessage(err))
     );
   };
 

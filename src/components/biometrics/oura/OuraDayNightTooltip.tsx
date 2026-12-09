@@ -1,7 +1,7 @@
 import { Coffee, Dumbbell, Pill, Utensils } from 'lucide-react';
 import type { DayTimelineMarkerKind } from '../../../lib/biometrics/ouraDayTimeline.types';
-import { clamp } from './ouraDayNightLayout';
 import { markerText, STAGE_LABEL, type MomentReadout } from './ouraDayNightReadout';
+import { clamp } from '@vanguard/domain';
 
 const MARKER_ICON = {
   caffeine: Coffee,

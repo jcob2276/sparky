@@ -114,3 +114,9 @@ export function formatShortMonthLabel(date: Date | string | number): string {
   }).toUpperCase();
 }
 
+/** Nominative Polish month names, lowercase; capitalise for titles. */
+export const MONTH_NAMES_PL = [
+  'styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec',
+  'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień',
+] as const;
+export const MONTH_TITLES_PL = MONTH_NAMES_PL.map((name) => name[0].toUpperCase() + name.slice(1));

@@ -11,6 +11,7 @@ import TodoDictationBar from './TodoDictationBar';
 import TodoPriorityChips from './TodoPriorityChips';
 import { useDictationCapture } from './hooks/useDictationCapture';
 import { notify } from '../../lib/notify';
+import { EMPTY_FORM } from './hooks/useTodoQuickCapture';
 
 interface TodoFormState {
   title: string; notes: string; priority: string; tagsText: string; due_date: string; deadline_date: string;
@@ -35,11 +36,6 @@ interface Props {
   /** Rozpisuje tekst/dyktando przez AI na wiele zadań; zwraca liczbę dodanych. */
   onBrainDump?: (text: string) => Promise<number>;
 }
-
-const EMPTY_FORM: TodoFormState = {
-  title: '', notes: '', priority: 'normal', tagsText: '', due_date: '', deadline_date: '', recurrence: '',
-  section_id: '', scheduled_time: '', reminder_at: '',
-};
 
 export default function TodoQuickCapture({
   quickCaptureRef, form, setForm, isExpanded, setIsExpanded, busy, addItem,

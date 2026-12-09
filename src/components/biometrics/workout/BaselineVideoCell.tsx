@@ -6,6 +6,7 @@ import { ControlInput } from '../../ui/ControlPrimitives';
 import { baselineVideoUrl, type BaselinePatch } from '../../../lib/health/baselineApi';
 import { drivePreviewUrl, isHttpLink } from '../../../lib/health/driveLink';
 import type { BaselineResult, BaselineTest } from '../../../lib/health/baselineTests';
+import { errorMessage } from '../../../lib/errorMessage';
 
 export const baselineInputClass = 'h-11 w-full min-w-0 rounded-xl border border-border-custom bg-surface px-3 text-sm text-text-primary placeholder:text-text-muted';
 
@@ -31,7 +32,7 @@ export default function BaselineVideoCell({ test, result, onUpload, onRemoveVide
   const pick = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true); setError(null);
-    try { await onUpload(file); } catch (e) { setError(e instanceof Error ? e.message : 'Nie udało się wgrać nagrania.'); } finally { setBusy(false); if (fileRef.current) fileRef.current.value = ''; }
+    try { await onUpload(file); } catch (e) { setError(errorMessage(e, 'Nie udało się wgrać nagrania.')); } finally { setBusy(false); if (fileRef.current) fileRef.current.value = ''; }
   };
 
   return (

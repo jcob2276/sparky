@@ -4,6 +4,8 @@ import { TIMEOUTS } from './constants';
 import { invokeEdge } from './supabase';
 import type { WeekAiInsightResponse } from './edgeTypes';
 import { isWeekAiInsightResponse, loadInsight, saveInsight } from './aiInsightStore';
+import { errorMessage } from './errorMessage';
+import { readStoredJson, writeStoredJson } from './storedJson';
 
 const CACHE_PREFIX = 'week-ai-insight';
 
@@ -13,25 +15,16 @@ function cacheKey(userId: string, today: string): string {
 
 /** The analysis is kept per day in this browser (and on the account, see aiInsightStore): opening the tab must not call the model again. */
 function readCache(userId: string, today: string): WeekAiInsightResponse | null {
-  try {
-    const raw = localStorage.getItem(cacheKey(userId, today));
-    return raw ? (JSON.parse(raw) as WeekAiInsightResponse) : null;
-  } catch {
-    return null;
-  }
+  return (readStoredJson(cacheKey(userId, today)) as WeekAiInsightResponse | null) || null;
 }
 
 function writeCache(userId: string, today: string, value: WeekAiInsightResponse): void {
-  try {
-    localStorage.setItem(cacheKey(userId, today), JSON.stringify(value));
-  } catch {
-    /* storage unavailable: the result still shows for this session */
-  }
+  writeStoredJson(cacheKey(userId, today), value);
 }
 
 /** A function that is not deployed yet answers 404 / "not found"; say that plainly instead of a raw error. */
 export function describeWeekInsightError(cause: unknown): string {
-  const message = cause instanceof Error ? cause.message : String(cause);
+  const message = errorMessage(cause);
   if (/not found|404|failed to send a request/i.test(message)) {
     return 'Analiza AI nie jest jeszcze dostępna. Spróbuj później.';
   }

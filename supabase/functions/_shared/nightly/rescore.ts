@@ -1,4 +1,4 @@
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+import { clamp } from '@vanguard/domain'
 
 // Edwards 5-zone TRIMP (StrainScorer.swift): %HRR thresholds → zone weight
 function edwardsTrimp(samples: { ts: string; bpm: number }[], hrMax: number, restingHr: number): number {

@@ -23,6 +23,7 @@ import { isAndroid, isNativePlatform } from './platform';
 import { LocationBuffer } from './locationBufferPlugin';
 import { getLocationStatus } from './locationPermissions';
 import { flushLocationQueue, type LocationFlushResult } from './locationQueueFlush';
+import { errorMessage } from '../errorMessage';
 
 const SYNC_THROTTLE_MS = 30 * 60 * 1000;
 const MIN_MOVE_M = 200;
@@ -178,7 +179,7 @@ export async function syncLocationNow(userId: string, force = false): Promise<Lo
 
     return persistPosition(session.user.id, position, force);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'location_failed';
+    const message = errorMessage(err, 'location_failed');
     console.error('[location] sync failed:', err);
     return { ok: false, error: message };
   }

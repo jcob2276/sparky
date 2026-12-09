@@ -9,6 +9,7 @@ import { formatRangeLabel } from '../calendarRangeLabel';
 import { SidebarTrigger } from '../../ui/sidebar';
 import CalendarSearchResults from './CalendarSearchResults';
 import { useCalendarSearchResults } from '../hooks/useCalendarSearchResults';
+import { pluralPl } from '../../../lib/formatPl';
 
 const CALENDAR_TABS = [
   { key: 'dzien', label: 'Dzień', mobileLabel: 'Dzień' },
@@ -16,12 +17,7 @@ const CALENDAR_TABS = [
   { key: 'tydzien', label: 'Tydzień', mobileLabel: 'Tydz.' },
 ];
 
-function pluralizeEvents(count: number): string {
-  if (count === 1) return 'wydarzenie';
-  const lastDigit = count % 10;
-  const lastTwo = count % 100;
-  return lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'wydarzenia' : 'wydarzeń';
-}
+const pluralizeEvents = (count: number) => pluralPl(count, 'wydarzenie', 'wydarzenia', 'wydarzeń');
 
 function CalendarSearchField({ value, onChange, onClose }: { value: string; onChange: (value: string) => void; onClose: () => void }) {
   const { userId, today, jumpToEvent } = useCalendar();

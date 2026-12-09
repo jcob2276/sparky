@@ -3,6 +3,7 @@ import { invokeEdge } from '../../lib/supabase';
 import { notify } from '../../lib/notify';
 import { createSourceTodos } from '../../lib/behavior/captureBridge';
 import { getPlainText } from './keepUtils';
+import { errorMessage } from '../../lib/errorMessage';
 
 /** Akcje AI na notatce (podsumowanie i wyciąganie zadań) razem z wynikiem do pokazania w edytorze. */
 export function useNoteAi({ content, title, noteId, userId }: { content: string; title: string; noteId: string; userId: string | null | undefined }) {
@@ -19,7 +20,7 @@ export function useNoteAi({ content, title, noteId, userId }: { content: string;
       }) as { summary?: string; response?: string; content?: string };
       setAiResult({ type: 'summary', text: data?.summary || data?.response || data?.content || 'Brak odpowiedzi.' });
     } catch (e: unknown) {
-      notify('Błąd AI: ' + (e instanceof Error ? e.message : 'Nieznany błąd'), 'error');
+      notify('Błąd AI: ' + (errorMessage(e, 'Nieznany błąd')), 'error');
     }
     setAiLoading(null);
   };
@@ -40,7 +41,7 @@ export function useNoteAi({ content, title, noteId, userId }: { content: string;
       setAiResult({ type: 'tasks', text: created.length ? `Dodano ${created.length} zadań.` : 'Nie dodano duplikatów.' });
       notify(created.length ? `Dodano ${created.length} zadań do listy.` : 'Te zadania są już na liście.', 'success');
     } catch (e: unknown) {
-      notify('Błąd AI: ' + (e instanceof Error ? e.message : 'Nieznany błąd'), 'error');
+      notify('Błąd AI: ' + (errorMessage(e, 'Nieznany błąd')), 'error');
     }
     setAiLoading(null);
   };

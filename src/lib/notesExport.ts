@@ -7,6 +7,7 @@ import { downloadNoteDrawingPreview } from './noteDrawingsApi';
 import { downloadBlob } from './download';
 import { isNativePlatform } from './native/platform';
 import { noteContentAsMarkdown } from './noteReferences';
+import { escapeHtml } from './escapeHtml';
 
 const safeName = (value: string) => (
   value.normalize('NFKD').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) || 'notatka'
@@ -52,10 +53,6 @@ export async function exportSingleNote(note: Note, folder?: NoteFolder): Promise
   const markdown = noteAsMarkdown(note, folder?.name, await drawingDataUrl(note));
   downloadBlob(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }), `${safeName(note.title)}.md`);
 }
-
-const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, character => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
-}[character]!));
 
 export async function exportSingleNotePdf(note: Note, folder?: NoteFolder): Promise<void> {
   if (isNativePlatform()) {

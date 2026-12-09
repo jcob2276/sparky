@@ -1,13 +1,7 @@
 import Button from '../../../ui/Button';
 import { ControlSelect } from '../../../ui/ControlPrimitives';
 import { X } from 'lucide-react';
-
-const MEAL_TYPES = [
-  { id: 'breakfast', label: 'Śniadanie' },
-  { id: 'lunch', label: 'Obiad' },
-  { id: 'dinner', label: 'Kolacja' },
-  { id: 'snack', label: 'Przekąska' },
-];
+import { MEAL_TYPES } from '../../../../lib/health/foodLogging';
 
 interface FoodEntryHeaderProps {
   headerTitle: string;

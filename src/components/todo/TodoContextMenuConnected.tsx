@@ -9,6 +9,7 @@ import ContextMenu from './ContextMenu';
 import { applyOptimisticPatch } from './todoOptimistic';
 import { createTodoItem, updateTodoItem } from '../../lib/todo/todo';
 import { deleteTodoItemWithUndo } from './todoDeleteAction';
+import { errorMessage } from '../../lib/errorMessage';
 
 export default function TodoContextMenuConnected() {
   const {
@@ -67,7 +68,7 @@ export default function TodoContextMenuConnected() {
         }).then((newItem) => {
           setItems(prev => [...prev, newItem]);
         }).catch((err) => {
-          setError(err instanceof Error ? err.message : String(err));
+          setError(errorMessage(err));
         });
       }}
     />

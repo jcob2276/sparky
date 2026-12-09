@@ -10,11 +10,11 @@ import {
   HOUR_START,
   HOURS,
   PX_PER_HOUR,
-  addDays,
   todayStr,
   dateOfISO,
   getWarsawOffset,
 } from './calendarHelpers';
+import { shiftDateStr } from '../../lib/date';
 import { useCalendarDragSelect } from './grid/useCalendarDragSelect';
 import { CalendarDayView } from './grid/CalendarDayView';
 import { Calendar3DayView } from './grid/Calendar3DayView';
@@ -65,9 +65,9 @@ function groupEventsByDay(events: CalRow[]): Record<string, CalRow[]> {
         const isFirst = cursor === startDay;
         const isLast = cursor === endDay;
         const dayStart = isFirst ? event.start_time : `${cursor}T00:00:00${offset}`;
-        const dayEnd = isLast ? event.end_time : `${addDays(cursor, 1)}T00:00:00${offset}`;
+        const dayEnd = isLast ? event.end_time : `${shiftDateStr(cursor, 1)}T00:00:00${offset}`;
         add(cursor, { ...evtWithOriginals, start_time: dayStart, end_time: dayEnd ?? null });
-        cursor = addDays(cursor, 1);
+        cursor = shiftDateStr(cursor, 1);
       }
     }
   }
@@ -212,7 +212,7 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
     return () => clearTimeout(t);
   }, [today]);
 
-  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
+  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => shiftDateStr(weekStart, i)), [weekStart]);
   const eventsByDay = useMemo(() => groupEventsByDay(events), [events]);
   const getEventsForDay = useCallback((day: string) => eventsByDay[day] ?? [], [eventsByDay]);
 

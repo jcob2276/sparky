@@ -3,6 +3,7 @@ import { blobToBase64 } from '../imageEncoding';
 import { prepareVisionUpload } from '../imageThumbnail';
 import { invokeEdge } from '../supabase';
 import type { ParseLabResultsResponse } from '../edgeTypes';
+import { errorMessage } from '../errorMessage';
 
 export interface LabEntryDraft {
   markerName: string;
@@ -28,7 +29,7 @@ export function draftsFromScan(scan: ParseLabResultsResponse): LabEntryDraft[] {
 }
 
 export function describeLabScanError(cause: unknown): string {
-  const message = cause instanceof Error ? cause.message : String(cause);
+  const message = errorMessage(cause);
   if (/not found|404|failed to send a request/i.test(message)) return 'Odczyt zdjęć nie jest jeszcze dostępny. Wpisz wyniki ręcznie.';
   return message || 'Nie udało się odczytać wyników ze zdjęcia.';
 }

@@ -1,13 +1,7 @@
 import { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { clamp, mean, sampleSD } from './baselines.ts'
 import { getWarsawDateString } from '../time.ts'
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
-const mean = (xs: number[]): number | null => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null
-const sampleSD = (xs: number[]): number | null => {
-  if (xs.length < 2) return null
-  const m = mean(xs)!
-  return Math.sqrt(xs.reduce((s, x) => s + (x - m) * (x - m), 0) / (xs.length - 1))
-}
 // OLS slope vs 0-based day index (ComparisonEngine.swift SeriesStat.slopePerDay)
 function slopePerDay(xs: number[]): number {
   const n = xs.length

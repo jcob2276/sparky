@@ -1,6 +1,7 @@
 import { LIFE_SPHERES, LEGACY_CATEGORY_TO_SPHERE } from '../../../lib/projects/lifeSpheres';
-import { addDays, isSleepSummary, weekMon, type CalRow } from '../calendarHelpers';
+import { isSleepSummary, weekMon, type CalRow } from '../calendarHelpers';
 import { formatWarsawDate } from '../../../lib/date';
+import { shiftDateStr } from '../../../lib/date';
 
 export const buildRecurrenceRule = (
   r: '' | 'daily' | 'weekly' | 'monthly' | 'custom',
@@ -60,8 +61,8 @@ export function parseRecurrenceRule(rules: string[] | null | undefined): Recurre
 
 export function calculateWeeklyTotals(events: CalRow[], weekStart: string, offsetDays: number) {
   const totals: Record<string, number> = Object.fromEntries(LIFE_SPHERES.map((s) => [s.id, 0]));
-  const targetWeekStart = offsetDays === 0 ? weekStart : addDays(weekStart, offsetDays);
-  const targetWeekEnd = addDays(targetWeekStart, 7);
+  const targetWeekStart = offsetDays === 0 ? weekStart : shiftDateStr(weekStart, offsetDays);
+  const targetWeekEnd = shiftDateStr(targetWeekStart, 7);
   events.forEach((ev) => {
     if (!ev.start_time || !ev.end_time || !ev.category) return;
     const evDateStr = formatWarsawDate(ev.start_time);
@@ -88,15 +89,15 @@ export function shiftPeriodDates(
   direction: -1 | 1,
 ): { nextSelectedDay: string; nextWeekStart: string } {
   if (calView === 'dzien') {
-    const nextDay = addDays(selectedDay, direction);
+    const nextDay = shiftDateStr(selectedDay, direction);
     return { nextSelectedDay: nextDay, nextWeekStart: weekMon(nextDay) };
   }
   if (calView === '3dni') {
-    const nextDay = addDays(selectedDay, direction * 3);
+    const nextDay = shiftDateStr(selectedDay, direction * 3);
     return { nextSelectedDay: nextDay, nextWeekStart: weekMon(nextDay) };
   }
   if (calView === 'tydzien') {
-    const nextWeek = addDays(weekStart, direction * 7);
+    const nextWeek = shiftDateStr(weekStart, direction * 7);
     return { nextSelectedDay: nextWeek, nextWeekStart: nextWeek };
   }
   const [y, m] = selectedDay.split('-').map(Number);

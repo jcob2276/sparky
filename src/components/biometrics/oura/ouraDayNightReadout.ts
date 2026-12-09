@@ -55,7 +55,7 @@ export function valueAt(series: TimedValue[], ms: number, maxGapMs: number, inte
   return nearest && Math.abs(nearest.ms - ms) <= maxGapMs ? nearest.value : null;
 }
 
-function stageAt(segments: DayTimelineSleepSegment[], ms: number): SleepStage | null {
+export function stageAt(segments: DayTimelineSleepSegment[], ms: number): SleepStage | null {
   const hit = segments.find((s) => ms >= Date.parse(s.start) && ms < Date.parse(s.end));
   return hit ? hit.stage : null;
 }

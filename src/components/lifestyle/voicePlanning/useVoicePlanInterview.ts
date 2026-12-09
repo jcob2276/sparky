@@ -7,6 +7,7 @@ import {
   type ConversationMessage,
   type PlanSlotItem,
 } from '../../../lib/voicePlanningApi';
+import { errorMessage } from '../../../lib/errorMessage';
 
 interface Props {
   userId: string | undefined;
@@ -82,7 +83,7 @@ export function useVoicePlanInterview({ userId, planningDate, initialSlots }: Pr
         setIsReady(response.is_ready);
       } catch (err: unknown) {
         console.error('[VoicePlan] conversation error:', err);
-        notify(err instanceof Error ? err.message : 'Błąd rozmowy z asystentem', 'error');
+        notify(errorMessage(err, 'Błąd rozmowy z asystentem'), 'error');
       } finally {
         setIsProcessing(false);
       }
@@ -155,7 +156,7 @@ export function useVoicePlanInterview({ userId, planningDate, initialSlots }: Pr
       }
     } catch (err: unknown) {
       console.error('[VoicePlan] startRecording error:', err);
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = errorMessage(err);
       notify(`Nie udało się uruchomić nagrywania: ${msg}`, 'error');
     }
   }, [sendQuery]);

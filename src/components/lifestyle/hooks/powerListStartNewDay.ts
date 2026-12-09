@@ -7,6 +7,7 @@ import { insertDailyWin, updateDailyWin } from '../../../lib/goal/goalSpine';
 import { powerListDraftKey } from '../usePowerListTypes';
 import { buildMorningReflectionRecord } from '../powerList/morningReflectionModel';
 import type { UsePowerListActionsArgs } from './usePowerListActionsTypes';
+import { errorMessage } from '../../../lib/errorMessage';
 
 export async function startNewDayHelper(args: UsePowerListActionsArgs, haptics: ReturnType<typeof useHaptics>) {
   if (args.submitting) return;
@@ -81,7 +82,7 @@ export async function startNewDayHelper(args: UsePowerListActionsArgs, haptics: 
   } catch (err: unknown) {
     console.error('[startNewDay]', err);
     haptics.error();
-    notify('Błąd startu dnia: ' + (err instanceof Error ? err.message : 'nieznany błąd'), 'error');
+    notify('Błąd startu dnia: ' + (errorMessage(err, 'nieznany błąd')), 'error');
   } finally {
     args.setSubmitting(false);
   }

@@ -1,7 +1,8 @@
 import type { SparkyCalendarRow } from '../../../lib/calendarApi';
-import { addDays, CalRow } from '../calendarHelpers';
+import { CalRow } from '../calendarHelpers';
 import { deriveAll } from '../../terminy/terminyDerived';
 import { warsawTimeOfDay } from '../../../lib/date';
+import { shiftDateStr } from '../../../lib/date';
 
 export type CalView = 'dzien' | '3dni' | 'tydzien' | 'miesiac';
 export type RecurrenceKind = '' | 'daily' | 'weekly' | 'monthly' | 'custom';
@@ -31,7 +32,7 @@ export function computeVisibleRange(calView: CalView, weekStart: string, selecte
   const nextMonthStart = month === 12
     ? `${year + 1}-01-01`
     : `${year}-${String(month + 1).padStart(2, '0')}-01`;
-  return { rangeStart: addDays(monthStart, -7), rangeEnd: addDays(nextMonthStart, 7) };
+  return { rangeStart: shiftDateStr(monthStart, -7), rangeEnd: shiftDateStr(nextMonthStart, 7) };
 }
 
 /** Projects Terminy (Life Obligations) onto calendar rows. */

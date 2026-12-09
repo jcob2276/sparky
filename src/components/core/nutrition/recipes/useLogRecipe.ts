@@ -7,6 +7,7 @@ import { confirmIfRecentDuplicate } from '../../../../lib/health/recentDuplicate
 import { scheduleNutritionRefresh } from '../../../../lib/health/nutritionSideEffects';
 import { recipeMealType, recipeToMealItem } from '../../../../lib/recipes/recipeToMealItem';
 import type { Recipe } from '../../../../lib/recipes/recipeTypes';
+import { errorMessage } from '../../../../lib/errorMessage';
 
 /** Zapisuje porcję przepisu jako dzisiejszy posiłek (szacunek makro, ta sama ścieżka co reszta zapisów). */
 export function useLogRecipe(userId: string | undefined) {
@@ -35,7 +36,7 @@ export function useLogRecipe(userId: string | undefined) {
       notify(`Zapisano: ${recipe.title}`, 'success');
       return true;
     } catch (cause: unknown) {
-      notify(cause instanceof Error ? cause.message : 'Nie udało się zapisać posiłku', 'error');
+      notify(errorMessage(cause, 'Nie udało się zapisać posiłku'), 'error');
       return false;
     } finally {
       lock.current = false;

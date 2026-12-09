@@ -13,6 +13,7 @@ import {
 } from '../_shared/foodParse/mealPhoto.ts'
 import { firstSuccess } from './hedgedRequest.ts'
 import { classifyMealPhotoResponse, geminiFailureReason, readGeminiText } from './visionResponse.ts'
+import { errorMessage } from '../_shared/errorMessage.ts'
 
 /**
  * Limity zdjęcia na darmowej kwocie Gemini: kolejny model startuje od razu po błędzie (429/503), a bez błędu dopiero po 18 s,
@@ -107,7 +108,7 @@ export async function callVisionLlm({
     return await firstSuccess(models, callModel, { hedgeMs: VISION_HEDGE_MS, totalMs: VISION_TOTAL_MS })
   } catch (err) {
     console.warn('[mealVision] all Gemini models failed:', err)
-    const reason = err instanceof Error ? err.message : String(err)
+    const reason = errorMessage(err)
     // Czytelny komunikat zamiast ogólnego błędu serwera: limit darmowej kwoty vs chwilowe przeciążenie.
     if (/HTTP 429/.test(reason)) {
       throw new HttpError(429, 'Darmowy limit analizy zdjęć na dziś jest wyczerpany (odnawia się rano). Opisz posiłek tekstem albo spróbuj później.')
@@ -234,7 +235,7 @@ export async function parseMealPhoto(
   try {
     draft = normalizeMealPhotoResponse(parsed)
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
+    const msg = errorMessage(err)
     if (msg.includes('no food items')) {
       console.warn(`[mealVision] model reported no food items (len=${content.length}): ${content.slice(0, 160).replace(/\s+/g, ' ')}`)
       return {

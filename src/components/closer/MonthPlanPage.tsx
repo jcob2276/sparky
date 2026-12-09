@@ -9,6 +9,7 @@ import ContentContainer from '../shared/ContentContainer';
 import PageHeader from '../shared/PageHeader';
 import { MonthPlanEntryForm } from './MonthPlanEntryForm';
 import { MonthPlanView } from './MonthPlanView';
+import { errorMessage } from '../../lib/errorMessage';
 
 const PLAN = { startDate: '2026-11-02', targetPln: 10000, showRate: 2 / 3, minSalesWeekDays: 3,
   /** Pierwszy tydzień zamknięty na 9 umówionych z 111; reszta rozłożona na dni od 9.11. */
@@ -31,7 +32,7 @@ function MonthPlanPage() {
   const saveDay = (date: string, day: DayActual) => {
     save.mutate({ date, day }, {
       onSuccess: () => notify(canCloseDay(day) ? 'Dzień zamknięty' : 'Zapisano liczby, dzień czeka na refleksję', 'success'),
-      onError: (err) => notify(err instanceof Error ? err.message : 'Nie udało się zapisać dnia', 'error'),
+      onError: (err) => notify(errorMessage(err, 'Nie udało się zapisać dnia'), 'error'),
     });
   };
 

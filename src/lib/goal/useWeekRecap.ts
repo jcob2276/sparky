@@ -4,12 +4,13 @@ import { TIMEOUTS } from '../constants';
 import { invokeEdge } from '../supabase';
 import { reviewCycleKeys } from '../queryKeys';
 import type { ReviewContext } from './reviewCycle.types';
+import { errorMessage } from '../errorMessage';
 
 type Recap = NonNullable<ReviewContext['aiRecap']>;
 
 /** Brak funkcji lub sieci mówimy po ludzku, zamiast surowego błędu. */
 export function describeRecapError(cause: unknown): string {
-  const message = cause instanceof Error ? cause.message : String(cause);
+  const message = errorMessage(cause);
   if (/not found|404|failed to send a request/i.test(message)) {
     return 'Analiza tygodnia nie jest teraz dostępna. Możesz zamknąć tydzień bez niej.';
   }

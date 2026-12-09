@@ -3,19 +3,20 @@ import { blobToBase64 } from '../imageEncoding';
 import { prepareVisionUpload } from '../imageThumbnail';
 import { invokeEdge } from '../supabase';
 import type { MealPhotoResponse } from '../edgeTypes';
+import { errorMessage } from '../errorMessage';
 
 /** Chwilowe przeciążenie dostawcy AI (HTTP 503 „high demand”) mija zwykle po kilku sekundach, więc ponawiamy po cichu. */
 const OVERLOAD_RETRY_DELAYS_MS = [5_000, 10_000];
 
 function isOverload(cause: unknown): boolean {
-  const msg = cause instanceof Error ? cause.message : String(cause);
+  const msg = errorMessage(cause);
   return /przeciążon|high demand|\b503\b|unavailable/i.test(msg);
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
 
 function wrapPhotoUploadError(cause: unknown): Error {
-  const msg = cause instanceof Error ? cause.message : String(cause);
+  const msg = errorMessage(cause);
   if (/failed to send a request|networkerror|fetch failed|load failed/i.test(msg)) {
     return new Error(
       'Nie udało się wysłać zdjęcia do serwera — słaba sieć lub plik za duży. Spróbuj bliższego ujęcia.',

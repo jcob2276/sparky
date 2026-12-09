@@ -4,6 +4,7 @@ import { formatLongDateWarsaw } from '../../lib/date';
 import { notify } from '../../lib/notify';
 import { useLifeObligationMutations } from '../../lib/lifeObligationsApi';
 import type { DerivedObligation } from './terminyDerived';
+import { errorMessage } from '../../lib/errorMessage';
 
 /** „Zrealizowano”: termin jednorazowy znika, cykliczny przesuwa się na kolejne wystąpienie. Wspólne dla banera i listy na Dziś. */
 export function useCompleteObligation(userId: string | undefined) {
@@ -28,7 +29,7 @@ export function useCompleteObligation(userId: string | undefined) {
         next.delete(row.item.id);
         return next;
       });
-      notify(e instanceof Error ? e.message : 'Błąd aktualizacji', 'error');
+      notify(errorMessage(e, 'Błąd aktualizacji'), 'error');
     }
   };
 

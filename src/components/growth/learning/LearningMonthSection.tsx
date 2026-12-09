@@ -4,11 +4,7 @@ import DataStateNotice from '../../core/DataStateNotice';
 import Button from '../../ui/Button';
 import Skeleton from '../../ui/Skeleton';
 import LearningAssignmentCard from './LearningAssignmentCard';
-
-const MONTH_NAMES = [
-  'styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec',
-  'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień',
-];
+import { MONTH_NAMES_PL } from '../../../lib/date';
 
 interface LearningMonthSectionProps {
   monthStart: string;
@@ -37,7 +33,7 @@ export default function LearningMonthSection({
   onDrop,
   onAdd,
 }: LearningMonthSectionProps) {
-  const monthName = MONTH_NAMES[Number(monthStart.slice(5, 7)) - 1] ?? '';
+  const monthName = MONTH_NAMES_PL[Number(monthStart.slice(5, 7)) - 1] ?? '';
   const activeCount = assignments.filter((a) => a.status === 'active').length;
   const full = activeCount >= MAX_ACTIVE_PER_MONTH;
 

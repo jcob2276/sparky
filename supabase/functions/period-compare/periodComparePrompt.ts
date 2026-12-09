@@ -1,5 +1,6 @@
+import { clipText } from '@vanguard/domain'
 import { MIN_FULL_DAY_KCAL } from '@vanguard/domain'
-import { MAX_ITEMS, clip, type CompareChange, type CompareItem, type PeriodCompareResult, type PeriodFacts } from './periodCompareCore.ts'
+import { MAX_ITEMS, type CompareChange, type CompareItem, type PeriodCompareResult, type PeriodFacts } from './periodCompareCore.ts'
 
 export const COMPARE_SYSTEM_PROMPT = `Jesteś bezpośrednim, rzeczowym trenerem, który porównuje DWA okresy życia jednej osoby: okres A (wybrany) i okres B (punkt odniesienia). Dostajesz liczby (sen, jedzenie, trening, sprzedaż), oceny dnia (1–10), zrobione i niezrobione zadania z planu 5 zadań, jednozdaniowe opinie oraz wpisy z dziennika głosowego.
 Zasady:
@@ -67,7 +68,7 @@ export function buildCompareUserPrompt(a: PeriodFacts, b: PeriodFacts, targets?:
 }
 
 function text(value: unknown, max: number): string {
-  return typeof value === 'string' ? clip(value, max) : ''
+  return typeof value === 'string' ? clipText(value, max) : ''
 }
 
 function items(raw: unknown, titleMax: number, evidenceMax: number): CompareItem[] {

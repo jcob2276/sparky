@@ -24,6 +24,7 @@ import { parsePhysiqueAnalysis, requestPhysiqueAnalysis, type PhysiqueAnalysisRe
 import PhysiqueAnalysisModal from './PhysiqueAnalysisModal';
 import PhotosTimelineList from './PhotosTimelineList';
 import { PhotoComparisonCard } from './PhotoComparisonCard';
+import { errorMessage } from '../../lib/errorMessage';
 
 export default function Photos() {
   const userId = useUserId();
@@ -91,7 +92,7 @@ export default function Photos() {
       notify('Przeanalizowano sylwetkę przez AI!', 'success');
     } catch (err: unknown) {
       console.error('[Photos] Physique analysis failed:', err);
-      notify(err instanceof Error ? err.message : 'Nie udało się przeprowadzić analizy AI', 'error');
+      notify(errorMessage(err, 'Nie udało się przeprowadzić analizy AI'), 'error');
     } finally {
       setAnalyzingId(null);
     }
@@ -135,7 +136,7 @@ export default function Photos() {
       });
       void photosQuery.refetch();
     } catch (error: unknown) {
-      notify('Błąd: ' + (error instanceof Error ? (error as Error).message : String(error)), 'error');
+      notify('Błąd: ' + errorMessage(error), 'error');
     } finally { setUploading(false); }
   }
 
@@ -147,7 +148,7 @@ export default function Photos() {
       await deleteProgressPhoto(userId!, id);
       void photosQuery.refetch();
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Nie udało się usunąć zdjęcia', 'error');
+      notify(errorMessage(err, 'Nie udało się usunąć zdjęcia'), 'error');
     }
   }
 

@@ -18,6 +18,7 @@ import NoteFolderTree from './NoteFolderTree';
 import TagFilterControl, { type TagFilterValue } from './TagFilterControl';
 import SmartFolderEditor from './SmartFolderEditor';
 import type { NoteSmartFolder, SmartFolderRuleV1 } from '../../lib/noteSmartFolders';
+import { errorMessage } from '../../lib/errorMessage';
 
 interface KeepSidebarProps {
   notes: Note[];
@@ -189,7 +190,7 @@ export default function KeepSidebar({
                 await onCreateFolder(name);
                 setCreatingFolder(false);
               } catch (error) {
-                notify(error instanceof Error ? error.message : 'Nie udało się utworzyć folderu', 'error');
+                notify(errorMessage(error, 'Nie udało się utworzyć folderu'), 'error');
               }
             }}
           />
@@ -243,7 +244,7 @@ export default function KeepSidebar({
             const action = editingSmartFolder === 'new'
               ? onCreateSmartFolder(name, rule)
               : onUpdateSmartFolder(editingSmartFolder.id, name, rule);
-            void action.then(() => setEditingSmartFolder(null)).catch(error => notify(error instanceof Error ? error.message : 'Nie udało się zapisać Smart Folderu', 'error'));
+            void action.then(() => setEditingSmartFolder(null)).catch(error => notify(errorMessage(error, 'Nie udało się zapisać Smart Folderu'), 'error'));
           }}
         />
       )}

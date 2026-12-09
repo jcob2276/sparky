@@ -9,6 +9,7 @@ import type { TodoItemRow } from '../useTodoData';
 import { notify } from '../../../lib/notify';
 import { registerReversibleAction, undoAction } from '../../../lib/actionHistory';
 import { isStudySubject } from '../../../lib/todo/studySubjects';
+import { errorMessage } from '../../../lib/errorMessage';
 
 interface UseTodoActionsProps {
   userId: string;
@@ -131,7 +132,7 @@ export function useTodoActions({
           label: 'Cofnij',
           onClick: () => {
             void undoAction(actionId).catch((err) => {
-              setError(err instanceof Error ? err.message : String(err));
+              setError(errorMessage(err));
             });
           },
         },
@@ -173,7 +174,7 @@ export function useTodoActions({
       })
       .catch((err) => {
         console.error('[handleComplete] setTodoStatus failed, rolling back:', err);
-        setError(err instanceof Error ? err.message : String(err));
+        setError(errorMessage(err));
         // Roll back only if the row still shows our optimistic state (user may have toggled again).
         setItems(prev => prev.map(i => i.id === item.id && i.status === newStatus
           ? { ...i, status: item.status, completed_at: item.completed_at }

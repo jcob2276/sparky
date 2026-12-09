@@ -1,17 +1,9 @@
-function addDaysStr(dateStr: string, days: number): string {
-  const d = new Date(dateStr + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().split("T")[0];
-}
+import { mean } from '@vanguard/domain'
 
 function monthThemeSourceForWeek(weekStart: string): string {
   const [y, m] = weekStart.split("-").map(Number);
   if (m === 1) return `${y - 1}-12-01`;
   return `${y}-${String(m - 1).padStart(2, "0")}-01`;
-}
-
-function mean(xs: number[]): number | null {
-  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 }
 
 function isVoiceEntry(source: string | null, content: string | null): boolean {
@@ -34,4 +26,4 @@ function avgBedtimeLabel(timestamps: string[]): string | null {
   return `${String(Math.floor(wrapped / 60)).padStart(2, "0")}:${String(wrapped % 60).padStart(2, "0")}`;
 }
 
-export { addDaysStr, monthThemeSourceForWeek, mean, isVoiceEntry, avgBedtimeLabel };
+export { monthThemeSourceForWeek, mean, isVoiceEntry, avgBedtimeLabel };

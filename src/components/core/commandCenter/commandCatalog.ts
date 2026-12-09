@@ -16,6 +16,7 @@ import {
   WalletCards,
 } from 'lucide-react';
 import { redoLastAction, undoLastAction } from '../../../lib/actionHistory';
+import { foldPl } from '@vanguard/domain';
 
 export interface SparkyCommand {
   id: string;
@@ -56,15 +57,13 @@ export function createCommandCatalog({ navigate, close }: CommandCatalogOptions)
   ];
 }
 
-const foldCommandText = (value: string) => value.toLocaleLowerCase('pl-PL')
-  .normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l');
 
 export function filterCommands(commands: SparkyCommand[], query: string): SparkyCommand[] {
-  const normalized = foldCommandText(query.trim());
+  const normalized = foldPl(query.trim());
   if (!normalized) return commands.slice(0, 6);
   const words = normalized.split(/\s+/);
   return commands.filter((command) => {
-    const haystack = foldCommandText(`${command.title} ${command.subtitle} ${command.keywords}`);
+    const haystack = foldPl(`${command.title} ${command.subtitle} ${command.keywords}`);
     return words.every((word) => haystack.includes(word));
   });
 }

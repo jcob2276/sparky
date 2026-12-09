@@ -41,3 +41,18 @@ export function studentTPValue(t: number, df: number): number {
   const x = df / (df + t * t);
   return regularizedIncompleteBeta(x, df / 2, 0.5);
 }
+
+/** Arithmetic mean; null for an empty list. */
+export function mean(values: number[]): number | null {
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+}
+
+/** Median; null for an empty list. */
+export function median(values: number[]): number | null {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+export const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));

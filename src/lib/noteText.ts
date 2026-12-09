@@ -1,13 +1,11 @@
+import { decodeHtmlEntities, escapeHtml } from './escapeHtml';
+
 const BLOCK_END = /<\/(?:address|article|aside|blockquote|div|h[1-6]|header|li|main|p|pre|section|tr)>/gi;
 const BREAK = /<br\s*\/?>/gi;
 
 function decodeHtml(value: string): string {
   if (typeof document === 'undefined') {
-    return value
-      .replace(/&nbsp;/gi, ' ')
-      .replace(/&amp;/gi, '&')
-      .replace(/&lt;/gi, '<')
-      .replace(/&gt;/gi, '>');
+    return decodeHtmlEntities(value);
   }
   const element = document.createElement('textarea');
   element.innerHTML = value;
@@ -48,11 +46,5 @@ export function deriveNoteMetadata(html: string): { title: string; tags: string[
 export function canonicalizeNoteContent(title: string, content: string): string {
   const legacyTitle = title.trim();
   if (!legacyTitle || deriveNoteMetadata(content).title === legacyTitle) return content;
-  const escapedTitle = legacyTitle
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-  return `<h1>${escapedTitle}</h1>${content}`;
+  return `<h1>${escapeHtml(legacyTitle)}</h1>${content}`;
 }

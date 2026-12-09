@@ -1,5 +1,6 @@
-import { addDays } from './reviewCycle';
+
 import type { ReviewDay } from './reviewCycle.types';
+import { shiftDateStr } from '../date';
 
 interface DayRows {
   wins: Array<{ date: string | null; day_note?: string | null; daily_win_tasks?: Array<{ title: string | null; done: boolean | null }> | null }>;
@@ -47,7 +48,7 @@ export function buildReviewDays(weekStart: string, rows: DayRows, length = 7): R
   const phone = byDate(rows.phone);
 
   return Array.from({ length }, (_, i) => {
-    const date = addDays(weekStart, i);
+    const date = shiftDateStr(weekStart, i);
     const win = wins.get(date);
     const tasks = (win?.daily_win_tasks ?? []).filter((t) => t.title?.trim());
     const night = sleep.get(date);

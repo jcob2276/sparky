@@ -1,7 +1,7 @@
 import { getSprintInfoForDate } from '@vanguard/domain';
 import { fetchDailyWinTasks } from '../dailyWinTasksApi';
 import { supabase } from '../supabase';
-import { addDays, type DueReview } from './reviewCycle';
+import { type DueReview } from './reviewCycle';
 import { buildReviewDays } from './reviewWeekDays';
 import { buildDietSummary, buildHabitSummary, buildWeekSnapshot } from './reviewWeekWoW';
 import {
@@ -13,6 +13,7 @@ import {
   type ReviewTaskItem,
   type ReviewVoiceHighlight,
 } from './reviewCycle.types';
+import { shiftDateStr } from '../date';
 
 const EXCLUDED_CATEGORIES = new Set(['przelewy_wlasne', 'inwestycje']);
 
@@ -20,7 +21,7 @@ const trimmed = (value: string | null | undefined) => value?.trim() || undefined
 
 function fetchWeekSources(userId: string, due: DueReview) {
   const sprint = getSprintInfoForDate(due.periodStart);
-  const prevStart = addDays(due.periodStart, -7);
+  const prevStart = shiftDateStr(due.periodStart, -7);
   return Promise.all([
     supabase
       .from('weekly_reviews')
@@ -119,7 +120,7 @@ function fetchWeekSources(userId: string, due: DueReview) {
 type Sources = Awaited<ReturnType<typeof fetchWeekSources>>;
 
 function buildScoreHistory(pastRows: NonNullable<Sources[1]['data']>, periodStart: string) {
-  const monthAgoRow = pastRows.find((r) => r.week_start <= addDays(periodStart, -28)) ?? pastRows[3];
+  const monthAgoRow = pastRows.find((r) => r.week_start <= shiftDateStr(periodStart, -28)) ?? pastRows[3];
   const history: ReviewHistoryEntry[] = pastRows.map((r) => ({
     weekStart: r.week_start,
     scores: asScores(r.pillar_scores),

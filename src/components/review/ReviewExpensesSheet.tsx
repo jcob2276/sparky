@@ -9,6 +9,7 @@ import Button from '../ui/Button';
 import Input from '../ui/Input';
 import Sheet from '../ui/Sheet';
 import { ToggleChip } from '../ui/ToggleChip';
+import { errorMessage } from '../../lib/errorMessage';
 
 const EXPENSE_CATEGORIES = [
   'zakupy_spozywcze',
@@ -72,7 +73,7 @@ export function AddExpenseSheet({
       onOpenChange(false);
       onSaved();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Nie udało się zapisać wydatku', 'error');
+      notify(errorMessage(err, 'Nie udało się zapisać wydatku'), 'error');
     } finally {
       setSaving(false);
     }
@@ -173,7 +174,7 @@ export function CategoryTriageSheet({
       onCategorized(txId, newCategory);
       notify(`Przypisano: ${categoryLabel(newCategory)}`, 'success');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Nie udało się zmienić kategorii', 'error');
+      notify(errorMessage(err, 'Nie udało się zmienić kategorii'), 'error');
     } finally {
       setBusyId(null);
     }

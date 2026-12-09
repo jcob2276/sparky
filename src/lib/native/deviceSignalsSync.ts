@@ -10,6 +10,7 @@ import { supabase } from '../supabase';
 import { BackgroundSync } from './backgroundSyncPlugin';
 import { DeviceSignals, type NativeDeviceSignal } from './deviceSignalsPlugin';
 import { isNativePlatform } from './platform';
+import { errorMessage } from '../errorMessage';
 
 const BATCH_SIZE = 400;
 const MAX_BATCHES_PER_FLUSH = 5;
@@ -60,7 +61,7 @@ export async function flushDeviceSignals(userId: string, force = false): Promise
     lastFlushAt = Date.now();
     return { ok: true, uploaded };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'flush_failed';
+    const message = errorMessage(err, 'flush_failed');
     console.error('[device-signals] flush failed:', err);
     return { ok: false, uploaded, error: message };
   } finally {

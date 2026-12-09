@@ -14,6 +14,7 @@ import {
 import { Card } from '../ui/Card';
 
 import type { Measurement } from '../../lib/visionApi';
+import { MONTH_TITLES_PL } from '../../lib/date';
 
 function getTimeOfDay(dateStr: string): 'Rano' | 'Południe' | 'Wieczór' {
   const hour = new Date(dateStr).getHours();
@@ -24,8 +25,7 @@ function getTimeOfDay(dateStr: string): 'Rano' | 'Południe' | 'Wieczór' {
 
 function getMonthYear(dateStr: string) {
   const d = new Date(dateStr);
-  const months = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
-  return `${months[d.getMonth()]} ${d.getFullYear().toString().slice(-2)}`;
+  return `${MONTH_TITLES_PL[d.getMonth()]} ${d.getFullYear().toString().slice(-2)}`;
 }
 
 export default function VisionJournal({ refreshTrigger = 0 }: { refreshTrigger?: number }) {

@@ -16,9 +16,10 @@ import {
   Copy,
 } from 'lucide-react';
 import type { CalRow } from './calendarHelpers';
-import { addDays, detectVideoCallUrl } from './calendarHelpers';
+import { detectVideoCallUrl } from './calendarHelpers';
 import { LIFE_SPHERES } from '../../lib/projects/lifeSpheres';
 import { Pressable } from '../ui/ControlPrimitives';
+import { shiftDateStr } from '../../lib/date';
 
 export interface CalendarContextMenuState {
   x: number;
@@ -116,7 +117,7 @@ function MoveSection({
       <MenuItem
         icon={<ArrowRight size={13} className="text-warning" />}
         label="Na Jutro"
-        onClick={() => onMoveToDate(event, addDays(today, 1))}
+        onClick={() => onMoveToDate(event, shiftDateStr(today, 1))}
       />
     </div>
   );

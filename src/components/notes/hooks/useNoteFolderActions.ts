@@ -15,6 +15,7 @@ import {
   updateNoteSmartFolder,
   type SmartFolderRuleV1,
 } from '../../../lib/noteSmartFolders';
+import { errorMessage } from '../../../lib/errorMessage';
 
 interface NoteFolderActionsDeps {
   queryClient: QueryClient;
@@ -63,7 +64,7 @@ export function useNoteFolderActions({ queryClient, userId, folders }: NoteFolde
       await queryClient.invalidateQueries({ queryKey: notesKeys.all });
       notify('Folder usunięty; notatki pozostały w Wszystkich', 'info');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Nie udało się usunąć folderu', 'error');
+      notify(errorMessage(error, 'Nie udało się usunąć folderu'), 'error');
     }
   }, [queryClient]);
 

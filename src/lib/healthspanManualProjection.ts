@@ -1,4 +1,4 @@
-import type { HealthspanEvidence, HealthspanInput } from '@vanguard/domain';
+import { mean, type HealthspanEvidence, type HealthspanInput } from '@vanguard/domain';
 import type { Json } from './database.types';
 import type { HealthspanCheckinPayload } from './healthspanCheckinsApi';
 
@@ -28,9 +28,6 @@ type ManualEvidence = Partial<Pick<
   | 'socialConnection'
 >>;
 
-const average = (values: number[]) => (
-  values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null
-);
 
 export function projectManualHealthspanEvidence(
   checkins: CheckinRow[],
@@ -60,7 +57,7 @@ export function projectManualHealthspanEvidence(
   const social = latest('socialConnection');
   const behaviorAlcohol = behaviors
     .filter((row) => /alcohol|alkohol/i.test(row.behavior_key) && Number.isFinite(Number(row.value)));
-  const behaviorAlcoholAverage = average(behaviorAlcohol.map((row) => Number(row.value)));
+  const behaviorAlcoholAverage = mean(behaviorAlcohol.map((row) => Number(row.value)));
   const lifestyleValues = [
     diet?.value,
     alcohol ? Math.max(0, 100 - alcohol.value * 20) : null,
@@ -68,7 +65,7 @@ export function projectManualHealthspanEvidence(
       ? Math.max(0, 100 - behaviorAlcoholAverage * 20)
       : null,
   ].filter((value): value is number => value != null);
-  const lifestyle = average(lifestyleValues);
+  const lifestyle = mean(lifestyleValues);
   const latestDate = rows.map((row) => row.date).sort().pop()
     ?? behaviorAlcohol.map((row) => row.date).sort().pop()
     ?? '';

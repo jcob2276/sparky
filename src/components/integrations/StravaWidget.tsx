@@ -7,6 +7,8 @@ import { unwrapList } from '../../lib/supabaseUtils';
 import { TIMEOUTS } from '../../lib/constants';
 import Skeleton from '../ui/Skeleton';
 import { Pressable } from '../ui/ControlPrimitives';
+import { errorMessage } from '../../lib/errorMessage';
+import { formatHoursMinutes, formatPace } from '@vanguard/domain';
 
 interface StravaActivityItem {
   strava_id: number | null;
@@ -24,18 +26,11 @@ interface StravaActivityItem {
 }
 
 function fmtPace(secPerKm: number | null | undefined) {
-  if (!secPerKm) return '--';
-  const minutes = Math.floor(secPerKm / 60);
-  const seconds = Math.round(secPerKm % 60);
-  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+  return secPerKm ? formatPace(secPerKm) : '--';
 }
 
 function fmtTime(seconds: number | null | undefined) {
-  if (!seconds) return '--';
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${minutes}m`;
+  return seconds ? formatHoursMinutes(seconds) : '--';
 }
 
 function fmtDateWithWeekday(iso: string | null | undefined) {
@@ -187,7 +182,7 @@ export default function StravaWidget() {
       setActivities(data.filter(isRun).slice(0, 3));
     } catch (e: unknown) {
       console.error('[StravaWidget] fetch error:', e);
-      setError(e instanceof Error ? (e as Error).message : String(e));
+      setError(errorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -212,7 +207,7 @@ export default function StravaWidget() {
       await fetchActivities();
     } catch (e: unknown) {
       console.error('[StravaWidget] sync error:', e);
-      setError(e instanceof Error ? (e as Error).message : String(e));
+      setError(errorMessage(e));
     } finally {
       setSyncing(false);
     }

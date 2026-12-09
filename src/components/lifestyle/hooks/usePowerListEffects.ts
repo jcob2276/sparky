@@ -12,6 +12,7 @@ import {
   type DailyWinWithTasks,
   powerListDraftKey,
 } from '../usePowerListTypes';
+import { readStoredJson, writeStoredJson } from '../../../lib/storedJson';
 
 interface UsePowerListEffectsArgs {
   userId: string;
@@ -109,23 +110,11 @@ export function usePowerListEffects({
   // 3. LocalStorage draft loading (NOT react-query — localStorage)
   useEffect(() => {
     if (todayWin || draftLoadedRef.current) return;
-    try {
-      const raw = localStorage.getItem(powerListDraftKey(userId, today));
-      if (!raw) return;
-      const draft = JSON.parse(raw) as PowerListDraft;
-      void (async () => {
-        if (Array.isArray(draft.tasks) && draft.tasks.length === 5) {
-          setNewTaskForm(draft.tasks);
-        }
-        if (typeof draft.yesterdayNote === 'string') {
-          setYesterdayNote(draft.yesterdayNote);
-        }
-      })();
-    } catch {
-      /* ignore */
-    } finally {
-      draftLoadedRef.current = true;
-    }
+    draftLoadedRef.current = true;
+    const draft = readStoredJson(powerListDraftKey(userId, today)) as Partial<PowerListDraft> | null;
+    if (!draft || typeof draft !== 'object') return;
+    if (Array.isArray(draft.tasks) && draft.tasks.length === 5) setNewTaskForm(draft.tasks);
+    if (typeof draft.yesterdayNote === 'string') setYesterdayNote(draft.yesterdayNote);
   }, [userId, today, todayWin, draftLoadedRef, setNewTaskForm, setYesterdayNote]);
 
   // 4. LocalStorage draft autosave loop (NOT react-query — localStorage)
@@ -145,11 +134,7 @@ export function usePowerListEffects({
         yesterdayNote,
         savedAt: Date.now(),
       };
-      try {
-        localStorage.setItem(powerListDraftKey(userId, today), JSON.stringify(draft));
-      } catch {
-        /* ignore */
-      }
+      writeStoredJson(powerListDraftKey(userId, today), draft);
     }, 800);
     return () => window.clearTimeout(t);
   }, [userId, today, todayWin, newTaskForm, yesterdayNote, draftLoadedRef]);

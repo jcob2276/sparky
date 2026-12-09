@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import { notify } from '../../../../lib/notify';
 import { copyFoodEntriesToDate, deleteFoodEntry, type TodayFoodEntry } from '../../../../lib/health/composerTodayMealsApi';
 import { mealLabelForType } from '../../../../lib/health/mealComposerUtils';
+import { errorMessage } from '../../../../lib/errorMessage';
 
 interface Params {
   userId: string | undefined;
@@ -27,7 +28,7 @@ export function useMealComposerBulkActions({
       await refreshAfterSave();
       notify('Skopiowano posiłki do dzisiaj!', 'success');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Błąd kopiowania', 'error');
+      notify(errorMessage(err, 'Błąd kopiowania'), 'error');
     } finally {
       lockRef.current = false;
       setSaving(false);
@@ -47,7 +48,7 @@ export function useMealComposerBulkActions({
       await refreshAfterSave();
       notify(`Skopiowano ${mealLabelForType(sourceMealType)} do dzisiaj!`, 'success');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Błąd kopiowania', 'error');
+      notify(errorMessage(err, 'Błąd kopiowania'), 'error');
     } finally {
       lockRef.current = false;
       setSaving(false);
@@ -61,7 +62,7 @@ export function useMealComposerBulkActions({
       await refreshAfterSave();
       notify('Usunięto wpis', 'success');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Błąd usuwania', 'error');
+      notify(errorMessage(err, 'Błąd usuwania'), 'error');
     }
   }, [userId, saving, refreshAfterSave]);
 

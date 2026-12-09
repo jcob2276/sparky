@@ -1,4 +1,4 @@
-import { TIMEZONE } from '../../lib/date';
+import { TIMEZONE, formatHoursMinutes } from '../../lib/date';
 import type { Tables } from '../database.types';
 import type { AwAppEntry, PhoneTopApp } from './exportStatsTypes';
 import { breakdownPhoneUsageDaily, formatPhoneUsagePct } from './phoneUsageSummary';
@@ -141,14 +141,6 @@ interface AwSectionParams {
 
 export function renderAwSection({ dayAw }: AwSectionParams): string {
   let md = '';
-  const fmtSeconds = (totalSecs: number) => {
-    if (!totalSecs) return '0m';
-    const h = Math.floor(totalSecs / 3600);
-    const m = Math.floor((totalSecs % 3600) / 60);
-    if (h > 0) return `${h}h ${m}m`;
-    return `${m}m`;
-  };
-
   const makeProgressBar = (ratio: number) => {
     const size = 10;
     const val = Number(ratio);
@@ -159,9 +151,9 @@ export function renderAwSection({ dayAw }: AwSectionParams): string {
   };
 
   md += `#### 💻 Komputer (ActivityWatch)\n`;
-  md += `- **Czas aktywności (PC):** ${fmtSeconds(dayAw.total_active_seconds ?? 0)} (AFK: ${fmtSeconds(dayAw.total_afk_seconds ?? 0)})\n`;
+  md += `- **Czas aktywności (PC):** ${formatHoursMinutes(dayAw.total_active_seconds ?? 0)} (AFK: ${formatHoursMinutes(dayAw.total_afk_seconds ?? 0)})\n`;
   if (dayAw.phone_active_seconds) {
-    md += `- **Czas aktywności (telefon):** ${fmtSeconds(dayAw.phone_active_seconds)}\n`;
+    md += `- **Czas aktywności (telefon):** ${formatHoursMinutes(dayAw.phone_active_seconds)}\n`;
   }
   if (dayAw.productivity_ratio != null) {
     const pct = Math.round(dayAw.productivity_ratio * 100);
@@ -173,7 +165,7 @@ export function renderAwSection({ dayAw }: AwSectionParams): string {
     (dayAw.top_apps as AwAppEntry[]).slice(0, 5).forEach((app, idx) => {
       const appSec = app.seconds || 0;
       const appPct = dayAw.total_active_seconds ? Math.round((appSec / dayAw.total_active_seconds) * 100) : 0;
-      md += `  ${idx + 1}. \`${app.app}\` — ${fmtSeconds(appSec)} (${appPct}%)\n`;
+      md += `  ${idx + 1}. \`${app.app}\` — ${formatHoursMinutes(appSec)} (${appPct}%)\n`;
     });
   }
 
@@ -182,7 +174,7 @@ export function renderAwSection({ dayAw }: AwSectionParams): string {
     (dayAw.web_domains as AwAppEntry[]).slice(0, 5).forEach((domain, idx) => {
       const domSec = domain.seconds || 0;
       const domPct = dayAw.total_active_seconds ? Math.round((domSec / dayAw.total_active_seconds) * 100) : 0;
-      md += `  ${idx + 1}. \`${domain.app}\` — ${fmtSeconds(domSec)} (${domPct}%)\n`;
+      md += `  ${idx + 1}. \`${domain.app}\` — ${formatHoursMinutes(domSec)} (${domPct}%)\n`;
     });
   }
   md += `\n`;

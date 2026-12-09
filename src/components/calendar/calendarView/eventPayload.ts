@@ -1,5 +1,6 @@
 import type { CalendarEvent } from '../../../lib/calendarApi';
-import { addDays, getWarsawOffset } from '../calendarHelpers';
+import { getWarsawOffset } from '../calendarHelpers';
+import { shiftDateStr } from '../../../lib/date';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -12,7 +13,7 @@ interface EventTimesInput {
 
 export function buildEventTimes({ date, startMin, durationMin, allDay }: EventTimesInput): { start: string; end: string } {
   if (allDay) {
-    const endDate = addDays(date, 1);
+    const endDate = shiftDateStr(date, 1);
     return {
       start: `${date}T00:00:00${getWarsawOffset(date)}`,
       end: `${endDate}T00:00:00${getWarsawOffset(endDate)}`,
@@ -20,7 +21,7 @@ export function buildEventTimes({ date, startMin, durationMin, allDay }: EventTi
   }
   const [y, m, d] = date.split('-');
   const endMin = startMin + durationMin;
-  const endDate = addDays(date, Math.floor(endMin / (24 * 60)));
+  const endDate = shiftDateStr(date, Math.floor(endMin / (24 * 60)));
   const normalizedEndMin = endMin % (24 * 60);
   return {
     start: `${y}-${m}-${d}T${pad(Math.floor(startMin / 60))}:${pad(startMin % 60)}:00${getWarsawOffset(date)}`,
@@ -70,9 +71,9 @@ export function buildEditEventPayload(input: EditEventPayloadInput): CalendarEve
   let endDateStr = input.date;
   if (input.allDay) {
     // Wydarzenie całodniowe: [00:00, następny dzień 00:00) — koniec ekskluzywny.
-    endDateStr = addDays(input.date, 1);
+    endDateStr = shiftDateStr(input.date, 1);
   } else if (input.end < input.start) {
-    endDateStr = addDays(input.date, 1);
+    endDateStr = shiftDateStr(input.date, 1);
   }
   const start = input.allDay
     ? `${input.date}T00:00:00${getWarsawOffset(input.date)}`

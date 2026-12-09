@@ -1,14 +1,13 @@
 import { getWarsawDayBoundaries, getWarsawDateString } from "../_shared/time.ts";
 import { fetchMedicalContext } from "../_shared/medicalContext.ts";
 import { fetchHealthCoachContext } from '../_shared/healthCoachContext.ts';
-import { shiftDateStr, calibrateNutrition, resolveFixedMacros, type CoachRow, type HealthCoachSource } from '@vanguard/domain';
+import { shiftDateStr, calibrateNutrition, resolveFixedMacros, type CoachRow, type HealthCoachSource, mean } from '@vanguard/domain';
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {HttpError} from '../_shared/http.ts';
 
 const KCAL_PER_KG = 7700;
 
 const num = (v: unknown): number | null => (v == null || isNaN(Number(v)) ? null : Number(v));
-const mean = (xs: number[]): number | null => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 const clean = (rows: CoachRow[], key: string) => rows.map(r => num(r[key])).filter((v): v is number => v != null && v >= 0);
 
 export async function fetchNutritionData(supabase: SupabaseClient, userId: string, today: string) {

@@ -11,6 +11,7 @@
 
 import { serveJson } from "../_shared/http.ts";
 import { openaiChat } from "../_shared/openai.ts";
+import { errorMessage } from "../_shared/errorMessage.ts";
 
 const SYSTEM_PROMPT = `Jesteś zaawansowanym asystentem i ekspertem od fizjoterapii, kulturystyki oraz kompozycji ciała (Computer Vision Physique Analyst).
 Twoim zadaniem jest obiektywna, precyzyjna analiza wizualna zdjęcia sylwetki użytkownika.
@@ -111,7 +112,7 @@ Deno.serve(
       parsed = extractJson<Record<string, unknown>>(content);
     } catch (parseErr) {
       console.error("[analyze-physique] Failed to parse JSON response:", content);
-      throw new Error(`Błąd parsowania odpowiedzi AI: ${parseErr instanceof Error ? parseErr.message : String(parseErr)}`);
+      throw new Error(`Błąd parsowania odpowiedzi AI: ${errorMessage(parseErr)}`);
     }
 
     parsed.analyzed_at = new Date().toISOString();

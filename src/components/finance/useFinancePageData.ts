@@ -8,6 +8,7 @@ import { useFinanceMetrics } from './useFinanceMetrics';
 import { useBankData } from '../../lib/finance/bankApi';
 import { mergeBankFinance } from '../../lib/finance/bankFinance';
 import { getTodayWarsaw } from '../../lib/date';
+import { errorMessage } from '../../lib/errorMessage';
 
 export function useFinancePageData(userId: string | undefined) {
   const bundleQuery = useFinanceBundle(userId);
@@ -32,7 +33,7 @@ export function useFinancePageData(userId: string | undefined) {
       const bundle = bankQuery.data ? mergeBankFinance(bundleQuery.data, bankQuery.data, getTodayWarsaw()) : bundleQuery.data;
       if (bundle.bankReconciliationPending) return { data: bundle, loading: false, error: null, notice: `Uzgodnij ręczne wpisy z bankiem w ustawieniach finansów (${bundle.bankReconciliationPending}), żeby nie policzyć ich podwójnie.` };
       return { data: { ...bundle, accounts: applyCoinPrices(bundle.accounts, coinPricesQuery.data) }, loading: false, error: null, notice: null };
-    } catch (err: unknown) { return { data: bundleQuery.data, loading: false, error: err instanceof Error ? err.message : 'Błąd danych bankowych', notice: null }; }
+    } catch (err: unknown) { return { data: bundleQuery.data, loading: false, error: errorMessage(err, 'Błąd danych bankowych'), notice: null }; }
   }, [bundleQuery.data, bankQuery.data, bankQuery.error, coinPricesQuery.data]);
   const enrichedData = bankProjection?.data;
 

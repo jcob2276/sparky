@@ -1,6 +1,6 @@
 import { addDays, addHours, addMinutes, addMonths, addWeeks, format, startOfDay } from 'date-fns';
 import { TIMEZONE } from '../date';
-import { TODO_PRIORITY_ALIASES, TODO_WEEKDAY_ALIASES } from '@vanguard/domain';
+import { TODO_PRIORITY_ALIASES, TODO_WEEKDAY_ALIASES, foldPl } from '@vanguard/domain';
 
 const PRIORITIES = TODO_PRIORITY_ALIASES;
 const WEEKDAYS = TODO_WEEKDAY_ALIASES;
@@ -71,7 +71,7 @@ export function warsawWallClock(instant: Date = new Date()): Date {
 }
 
 function normalizeName(value: string): string {
-  return value.toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/[\s_-]+/g, '');
+  return foldPl(value).replace(/[\s_-]+/g, '');
 }
 
 /** Maps a `#tag` onto a section by name (exact match, else a unique prefix of 3+ chars). */

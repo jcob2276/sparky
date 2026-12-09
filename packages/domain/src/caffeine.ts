@@ -1,6 +1,7 @@
+import { foldPl } from './text.ts';
 /** Estimate only named caffeine sources; arbitrary food names or nutrient doses are not evidence. */
 export function estimateCaffeineMg(name: string): number {
-  const n = name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l');
+  const n = foldPl(name);
   // Match whole Unicode words: "kawalki" is not "kawa", "steak" is not "tea".
   const words = new Set(n.match(/\p{L}+/gu) ?? []);
   const has = (...tokens: string[]) => tokens.some((token) => words.has(token));

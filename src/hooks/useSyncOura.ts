@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { addDays } from '../components/calendar/calendarHelpers';
+
 import type { CalendarEvent } from '../lib/calendarApi';
+import { shiftDateStr } from '../lib/date';
 
 interface UseSyncOuraProps {
   userId: string | undefined;
@@ -43,8 +44,8 @@ export function useSyncOura({
       }
 
       // Fetch current calendar events for the active range
-      const fromISO = addDays(selectedDay, -7) + 'T00:00:00Z';
-      const toISO = addDays(selectedDay, 7) + 'T23:59:59Z';
+      const fromISO = shiftDateStr(selectedDay, -7) + 'T00:00:00Z';
+      const toISO = shiftDateStr(selectedDay, 7) + 'T23:59:59Z';
       const { data: currentEvents, error: eventsErr } = await supabase
         .from('vanguard_calendar')
         .select('*')

@@ -14,6 +14,7 @@ import { BankEnvelopes } from './bank/BankEnvelopes';
 import { useCategoryBudgets, useSetCategoryBudget } from '../../lib/finance/categoryBudgetsApi';
 import { summarizeSpending } from '../../lib/finance/bankSpending';
 import { BankManualReconciliation } from './bank/BankManualReconciliation';
+import { errorMessage } from '../../lib/errorMessage';
 
 const monthSpending = (rows: BankTransaction[]) => {
   const month = getTodayWarsaw().slice(0, 7);
@@ -59,7 +60,7 @@ export function FinanceBankCard({ financeAccounts = [], mode, onManageAccounts, 
     }
   }, [runSync, mode]);
 
-  const onError = (message: string) => (err: unknown) => notify(err instanceof Error ? err.message : message, 'error');
+  const onError = (message: string) => (err: unknown) => notify(errorMessage(err, message), 'error');
 
   return (<>
     <FinanceBankView
