@@ -11,18 +11,15 @@
  * Reads the ledger through the Management API (GET .../database/migrations), so the
  * token needs only read access: `supabase migration list` demands database_write.
  *
- * Requires: SUPABASE_ACCESS_TOKEN (CI secret). Optional: SUPABASE_PROJECT_REF.
+ * Requires: SUPABASE_ACCESS_TOKEN (CI secret) or `supabase login`. Optional: SUPABASE_PROJECT_REF.
  */
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { supabaseAccessToken } from "./supabaseToken.mjs";
 
 const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "pdvqkgfsqziqlhptatgf";
-const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
-if (!TOKEN) {
-  console.error("Missing SUPABASE_ACCESS_TOKEN.");
-  process.exit(1);
-}
+const TOKEN = supabaseAccessToken();
 
 const MIGRATIONS_DIR = join(fileURLToPath(import.meta.url), "..", "..", "..", "supabase", "migrations");
 const local = new Set(

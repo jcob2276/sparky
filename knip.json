@@ -19,6 +19,7 @@
     "npm"
   ],
   "ignoreBinaries": [
-    "powershell"
+    "powershell",
+    "security"
   ]
 }
