@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nowa karta</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="photo" id="photoA"></div>
+  <div class="photo" id="photoB"></div>
+  <div class="shade"></div>
+
+  <main>
+    <header class="hero">
+      <div id="greeting" class="greeting"></div>
+      <div id="clock" class="clock">--:--</div>
+      <div id="date" class="date"></div>
+      <div id="weather" class="weather"></div>
+    </header>
+
+    <div class="focus">
+      <label id="focusLabel">Pięć zwycięstw</label>
+      <div id="focusList" class="focus-list"></div>
+      <div id="focusHint" class="focus-hint"></div>
+    </div>
+
+    <form id="search" class="search" action="https://www.google.com/search" method="get">
+      <input name="q" id="q" placeholder="Szukaj w Sparky i Google · + nowe zadanie" autocomplete="off" autofocus role="combobox" aria-controls="palette" aria-expanded="false">
+      <div id="palette" class="palette" role="listbox" hidden></div>
+    </form>
+
+    <section class="cards">
+      <article class="card" id="cardTasks">
+        <div class="card-head"><a class="head-link" href="https://mysparky-os.vercel.app/todo">✅ Do zrobienia</a><small id="tasksMeta"></small></div>
+        <div id="tasksBody" class="card-body"></div>
+        <form id="taskAdd" class="task-add" autocomplete="off">
+          <input id="taskInput" placeholder="Dodaj zadanie… (np. raport pt 15:00)" maxlength="300" title="Termin: dziś, jutro, pt, za 3 dni, 31 maja, 12.12 · godzina: 15:00 · ! = ważne · p1–p4 = priorytet · #praca #studia #zdrowie = kategoria, sekcja lub tag" aria-label="Dodaj zadanie">
+          <div id="taskPreview" class="qa-preview" hidden></div>
+        </form>
+      </article>
+
+      <article class="card" id="cardAgenda">
+        <div class="card-head"><a class="head-link" href="https://mysparky-os.vercel.app/kalendarz">📅 Kalendarz</a><small id="agendaMeta"></small></div>
+        <div id="dayBar" class="daybar" aria-hidden="true"></div>
+        <div id="agendaBody" class="card-body"></div>
+        <a class="card-foot" href="https://mysparky-os.vercel.app/kalendarz">Kalendarz w Sparky →</a>
+      </article>
+
+      <article class="card" id="cardVps">
+        <div class="card-head"><a class="head-link" href="http://sparky-vps:8765">🖥️ VPS</a><small id="vpsMeta"></small></div>
+        <div id="vpsBody" class="card-body"></div>
+        <a class="card-foot" href="http://sparky-vps:8765">Centrum sterowania →</a>
+      </article>
+    </section>
+
+    <section id="links" class="links"></section>
+
+  </main>
+
+  <footer class="foot">
+    <div class="credit" id="credit"></div>
+    <blockquote id="quote" class="quote" title="Kliknij, żeby zmienić cytat"></blockquote>
+    <div class="tools">
+      <span class="keys" aria-hidden="true"><kbd>p</kbd> zdjęcie <kbd>q</kbd> cytat <kbd>/</kbd> szukaj <kbd>n</kbd> zadanie</span>
+      <button id="settings" title="Ustawienia" aria-label="Ustawienia">⚙</button>
+    </div>
+  </footer>
+
+  <dialog id="dlg">
+    <form method="dialog" id="dlgForm">
+      <h3 id="dlgTitle">Dodaj skrót</h3>
+      <label>Adres<input id="lurl" placeholder="np. youtube.com" required autocomplete="off"></label>
+      <label>Nazwa<input id="lname" placeholder="np. YouTube" required autocomplete="off"></label>
+      <div class="row">
+        <button value="cancel" formnovalidate>Anuluj</button>
+        <button value="ok" class="primary" id="dlgOk">Dodaj</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="cfgDlg" class="wide">
+    <form method="dialog" id="cfgForm">
+      <h3>Ustawienia</h3>
+      <label>Imię<input id="cName" autocomplete="off"></label>
+
+      <h4>Zdjęcia</h4>
+      <label>Źródło
+        <select id="cPhotoMode">
+          <option value="bing">Bing – zdjęcia dnia (ostatnie 8)</option>
+          <option value="custom">Moja lista adresów</option>
+          <option value="gradient">Tylko gradient</option>
+        </select>
+      </label>
+      <label>Własne adresy zdjęć (jeden na linię)<textarea id="cPhotos" rows="3" placeholder="https://…/foto1.jpg"></textarea></label>
+
+      <div class="row">
+        <button value="cancel" formnovalidate>Anuluj</button>
+        <button value="ok" class="primary">Zapisz</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="quotes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Moja Karta",
+  "version": "2.3",
+  "description": "Prywatna strona nowej karty Kuby: zdjęcia, cytaty, zadania i kalendarz Sparky, status VPS.",
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "host_permissions": [
+    "https://*.supabase.co/*",
+    "https://www.bing.com/*",
+    "https://api.open-meteo.com/*",
+    "https://geocoding-api.open-meteo.com/*",
+    "https://mysparky-os.vercel.app/*",
+    "http://sparky-vps:8765/*",
+    "http://100.100.25.95:8765/*"
+  ],
+  "permissions": [
+    "favicon",
+    "storage",
+    "geolocation"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mysparky-os.vercel.app/*"
+      ],
+      "js": [
+        "sparky-sync.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}
