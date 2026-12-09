@@ -27,6 +27,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Production runs main. A deploy from another branch silently rolls back whatever main
+      # gained since that branch forked (2026-12-09: a release branch undid 50 commits on 4 functions).
+      - name: Require main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Deploy only from main (got $GITHUB_REF). Merge the change to main first." >&2
+            exit 1
+          fi
+
       - name: Validate function name
         run: |
           if [[ ! "$FUNCTION_NAME" =~ ^[a-z0-9-]+$ ]] || [ ! -f "supabase/functions/$FUNCTION_NAME/index.ts" ]; then
