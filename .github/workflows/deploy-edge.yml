@@ -52,7 +52,9 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: "latest" asks the GitHub API on every run and hits its rate limit when many
+          # functions deploy at once (2026-12-09: 8 of 45 runs failed that way).
+          version: 3.5.0
 
       # verify_jwt and the import map come from supabase/config.toml ([functions.<name>]).
       # --yes: the CLI asks for confirmation and fails without a terminal.
