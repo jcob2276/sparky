@@ -6,9 +6,10 @@
  *
  *   npm run db:check-invariants
  *
- * Requires SUPABASE_ACCESS_TOKEN (CI secret). Optional: SUPABASE_PROJECT_REF.
+ * Requires SUPABASE_ACCESS_TOKEN (CI secret) or `supabase login`. Optional: SUPABASE_PROJECT_REF.
  * Allowlists are explicit and short on purpose: adding to one needs a reason in this file.
  */
+import { supabaseAccessToken } from "./supabaseToken.mjs";
 const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "pdvqkgfsqziqlhptatgf";
 
 // System tables whose rows legitimately have no owner (cron / service events).
@@ -160,11 +161,7 @@ const CHECKS = [
   },
 ];
 
-const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
-if (!TOKEN) {
-  console.error("Missing SUPABASE_ACCESS_TOKEN.");
-  process.exit(1);
-}
+const TOKEN = supabaseAccessToken();
 
 // Management API read-only endpoint: the token needs only database read
 // (`supabase db query --linked` demands database_write for its login role).
