@@ -19,18 +19,19 @@
       <div id="weather" class="weather"></div>
     </header>
 
-    <div class="focus">
-      <label id="focusLabel">Pięć zwycięstw</label>
-      <div id="focusList" class="focus-list"></div>
-      <div id="focusHint" class="focus-hint"></div>
-    </div>
-
     <form id="search" class="search" action="https://www.google.com/search" method="get">
       <input name="q" id="q" placeholder="Szukaj w Sparky i Google · + nowe zadanie" autocomplete="off" autofocus role="combobox" aria-controls="palette" aria-expanded="false">
       <div id="palette" class="palette" role="listbox" hidden></div>
     </form>
 
     <section class="cards">
+      <article class="card" id="cardWins">
+        <div class="card-head"><a class="head-link" href="https://mysparky-os.vercel.app/dzis">🏆 <span id="focusLabel">Pięć zwycięstw</span></a><small id="focusMeta"></small></div>
+        <div id="focusList" class="card-body focus-list"></div>
+        <div id="focusHint" class="focus-hint"></div>
+        <a class="card-foot" href="https://mysparky-os.vercel.app/dzis">Plan dnia w Sparky →</a>
+      </article>
+
       <article class="card" id="cardTasks">
         <div class="card-head"><a class="head-link" href="https://mysparky-os.vercel.app/todo">✅ Do zrobienia</a><small id="tasksMeta"></small></div>
         <div id="tasksBody" class="card-body"></div>

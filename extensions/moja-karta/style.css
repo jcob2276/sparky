@@ -41,16 +41,6 @@ main {
 .weather { margin-top: 6px; font-size: 16px; opacity: .92; min-height: 22px; }
 .weather span { opacity: .95; }
 
-/* fokus dnia */
-.focus { width: 100%; max-width: 560px; text-align: center; margin-top: 4px; text-shadow: 0 1px 3px rgba(0,0,0,.6), 0 1px 16px rgba(0,0,0,.7); }
-.focus label { display: block; font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; opacity: .9; margin-bottom: 6px; }
-.focus-list { display: flex; flex-direction: column; gap: 8px; align-items: center; }
-.f-item { display: flex; align-items: center; gap: 12px; max-width: 100%; }
-.f-item .t { font-size: 24px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.f-item:not(:first-child) .t { font-size: 17px; font-weight: 400; opacity: .85; }
-.f-item .d { font-size: 12px; opacity: .75; flex: none; }
-.f-item.over .d { color: #fca5a5; opacity: 1; }
-
 .search { width: 100%; max-width: 640px; }
 .search input {
   width: 100%; padding: 16px 24px; font-size: 17px; color: #fff; border-radius: 999px; outline: none;
@@ -173,41 +163,6 @@ dialog button.primary { background: #7c3aed; }
   .tools { justify-content: center; }
 }
 
-/* Pięć zwycięstw */
-.focus-list { width: 100%; align-items: stretch; gap: 6px; }
-.f-item { background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 9px 14px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); text-shadow: none; }
-.f-item:not(:first-child) .t { font-size: 16px; opacity: 1; }
-.f-item .t { flex: 1; text-align: left; font-size: 16px; font-weight: 500; }
-.f-item .chk { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 13px; border: 2px solid rgba(255,255,255,.35); }
-.f-item.is-done .chk { background: #4ade80; border-color: #4ade80; color: #052e16; font-weight: 700; }
-.f-item.is-done .t { text-decoration: line-through; opacity: .55; }
-.f-item .cat { font-size: 11px; opacity: .75; padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.12); flex: none; }
-.f-item .cat:empty { display: none; }
-
-/* kompaktowy układ: wszystko ma się mieścić na jednym ekranie */
-main { gap: 12px; padding-top: 3vh; padding-bottom: 8px; width: 100%; }
-.clock { font-size: 96px; }
-.focus-hint { font-size: 12px; opacity: .8; margin-top: 4px; }
-.focus-hint:empty { display: none; }
-.f-item { padding: 6px 12px; }
-.f-item .t { font-size: 15px; }
-.cards { gap: 12px; margin-top: 2px; }
-.card { min-height: 0; padding: 12px 14px; }
-.card-body { max-height: 150px; font-size: 13px; }
-#cardAgenda .card-body, #cardTasks .card-body { max-height: clamp(150px, 32vh, 340px); }
-.ev .allday { font-size: 10.5px; opacity: .75; letter-spacing: -.1px; }
-#cardTasks .task { padding: 3px 0; }
-.links { gap: 10px; margin-top: 0; }
-.links .link { width: 84px; }
-.link { padding: 10px 6px 8px; gap: 5px; font-size: 12px; border-radius: 14px; }
-.link img { width: 26px; height: 26px; }
-.link.add { font-size: 22px; }
-.foot { padding-top: 10px; }
-.quote { font-size: 17px; }
-
-.f-item button.chk { background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0; }
-.f-item button.chk:hover { border-color: #4ade80; }
-.f-item.saving { opacity: .6; }
 
 /* ---- dopracowanie ---- */
 /* skróty: edycja i usuwanie po najechaniu, przeciąganie zmienia kolejność */
@@ -288,32 +243,6 @@ dialog input:focus, dialog select:focus, dialog textarea:focus { border-color: v
 
 /* treść pod krawędzią karty: miękkie wygaszenie zamiast uciętego wiersza */
 .card-body.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
-
-/* wysokość okna: wszystko ma się zmieścić bez przewijania strony */
-.clock { font-size: clamp(60px, 9vh, 96px); line-height: 1; }
-@media (max-height: 1150px) {
-  main { gap: 10px; padding-top: 2vh; }
-  .greeting { font-size: 19px; }
-  .date { font-size: 16px; }
-  .weather { font-size: 14px; margin-top: 2px; }
-  .focus label { margin-bottom: 4px; }
-  .focus-list { gap: 4px; }
-  .f-item { padding: 4px 12px; }
-  .f-item .t { font-size: 14px; }
-  .f-item .chk { width: 19px; height: 19px; }
-  .search input { padding: 11px 20px; font-size: 15px; }
-  .foot { padding-top: 4px; padding-bottom: 12px; }
-  .quote { font-size: 15px; }
-}
-@media (max-height: 880px) {
-  main { gap: 8px; padding-top: 1.5vh; }
-  .clock { font-size: 60px; }
-  .greeting { font-size: 17px; }
-  .f-item { padding: 3px 12px; }
-  .search input { padding: 9px 18px; }
-  .card-head { margin-bottom: 6px; }
-  .foot { padding-bottom: 8px; }
-}
 
 /* ---- wspólny język kart: nagłówek, treść, jedna akcja na dole ---- */
 .card-foot, .task-add { margin-top: auto; }
@@ -410,3 +339,59 @@ kbd:first-child { margin-left: 0; }
 }
 .task .edit-meta select:focus { border-color: rgba(167,139,250,.7); }
 .task .edit-meta option { color: #111; }
+
+/* ---- układ na jednym ekranie: strona się nie przewija, karty wypełniają wolną wysokość ---- */
+main { flex: 1 0 auto; width: 100%; max-width: 1440px; padding: 2.5vh 28px 0; gap: clamp(8px, 1.5vh, 16px); display: flex; flex-direction: column; align-items: center; }
+.greeting { font-size: clamp(15px, 2.2vh, 20px); }
+.clock { font-size: clamp(52px, 10vh, 92px); line-height: 1; letter-spacing: -2px; }
+.date { font-size: clamp(14px, 1.9vh, 17px); }
+.weather { font-size: clamp(13px, 1.8vh, 15px); margin-top: 2px; min-height: 20px; }
+.search { position: relative; z-index: 30; }
+.search input { padding: clamp(9px, 1.5vh, 14px) 22px; font-size: 16px; }
+
+.cards {
+  flex: 1 1 0; min-height: 230px; max-height: 760px; width: 100%; margin: 0; gap: 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, .9fr);
+}
+.card { min-height: 0; padding: 12px 14px; overflow: hidden; }
+.card-head { margin-bottom: 8px; }
+.card-body, #cardAgenda .card-body, #cardTasks .card-body { flex: 1 1 0; min-height: 0; max-height: none; font-size: 13px; margin-bottom: 8px; }
+.ev .allday { font-size: 10.5px; opacity: .75; letter-spacing: -.1px; }
+#cardTasks .task { padding: 3px 0; }
+
+/* Pięć zwycięstw jako karta */
+.focus-list { display: flex; flex-direction: column; gap: 5px; align-items: stretch; }
+.f-item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid transparent; transition: border-color .3s ease; }
+.f-item .t { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.25; text-align: left; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.f-item .d { font-size: 11px; opacity: .65; flex: none; }
+.f-item .cat { font-size: 10.5px; opacity: .75; padding: 1px 7px; border-radius: 99px; background: rgba(255,255,255,.12); flex: none; }
+.f-item .cat:empty { display: none; }
+.f-item .chk { width: 20px; height: 20px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 12px; border: 2px solid rgba(255,255,255,.35);
+  background: transparent; color: inherit; font-family: inherit; cursor: pointer; padding: 0; transition: background-color .15s ease, border-color .15s ease, transform .12s var(--ease-out); }
+@media (hover: hover) { .f-item .chk:hover { border-color: #4ade80; } }
+.f-item.is-done .chk { background: #4ade80; border-color: #4ade80; color: #052e16; font-weight: 700; }
+.f-item.is-done .t { text-decoration: line-through; opacity: .55; }
+.f-item.saving { opacity: .6; }
+.focus-hint { font-size: 12px; opacity: .75; margin-bottom: 8px; }
+.focus-hint:empty { display: none; }
+
+/* skróty: jeden rząd pigułek */
+.links { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; }
+.links .link { width: auto; flex-direction: row; padding: 6px 14px 6px 9px; gap: 8px; font-size: 13px; border-radius: 999px; }
+.links .link img { width: 20px; height: 20px; padding: 2px; border-radius: 6px; }
+.links .link span { max-width: 130px; }
+.links .link.add { width: 34px; height: 34px; padding: 0; justify-content: center; font-size: 20px; line-height: 1; }
+.link-tools { top: -8px; right: -4px; }
+
+/* stopka: cytat w jednej linii z autorem */
+.foot { margin-top: 0; padding: 8px 24px 10px; align-items: center; }
+.quote { font-size: clamp(13px, 1.9vh, 16px); line-height: 1.3; }
+.quote cite { display: inline; margin: 0 0 0 10px; font-size: 11px; }
+
+@media (max-width: 899px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(230px, 1fr); flex: 1 0 auto; min-height: 490px; max-height: none; }
+}
+@media (max-width: 640px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+.card-head { gap: 10px; }
+.card-head > :first-child { flex: none; white-space: nowrap; }
+.card-head small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

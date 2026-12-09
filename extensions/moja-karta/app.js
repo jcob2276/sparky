@@ -415,9 +415,9 @@ function renderFocus() {
   hint.textContent = "";
   if (!todayWins.length) {
     // brak planu na dziś: jedno zdanie i droga do Sparky (albo stan synchronizacji, jeśli to ona nie działa)
-    $("focusLabel").textContent = "Pięć zwycięstw";
+    $("focusMeta").textContent = "";
     list.classList.remove("all-done");
-    hint.innerHTML = `Brak planu na dziś · <a href="${SPARKY_URL}/dzis">zaplanuj w Sparky →</a>`;
+    hint.textContent = "Brak planu na dziś.";
     if (typeof chrome !== "undefined" && chrome.storage) {
       chrome.storage.local.get("sparkySyncStatus").then((r) => {
         const st = r.sparkySyncStatus;
@@ -428,7 +428,7 @@ function renderFocus() {
   }
   const done = todayWins.filter((w) => w.done).length;
   const allDone = done === todayWins.length;
-  $("focusLabel").textContent = `Pięć zwycięstw · ${done}/${todayWins.length}` + (allDone ? " · dzień wygrany" : "");
+  $("focusMeta").textContent = `${done}/${todayWins.length}` + (allDone ? " · dzień wygrany" : "");
   list.classList.toggle("all-done", allDone);
   todayWins.forEach((w, i) => {
     const linked = Boolean(w.project_id || w.target_value || w.checkpoint_id);
