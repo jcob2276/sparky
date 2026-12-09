@@ -6,14 +6,9 @@
  *
  *   npm run db:check-invariants
  *
- * Requires SUPABASE_ACCESS_TOKEN (CI secret) or a prior `supabase login`, project linked.
+ * Requires SUPABASE_ACCESS_TOKEN (CI secret). Optional: SUPABASE_PROJECT_REF.
  * Allowlists are explicit and short on purpose: adding to one needs a reason in this file.
  */
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "pdvqkgfsqziqlhptatgf";
 
 // System tables whose rows legitimately have no owner (cron / service events).
@@ -165,26 +160,32 @@ const CHECKS = [
   },
 ];
 
-const npx = (args) => execFileSync("npx", ["supabase", ...args], { encoding: "utf8", shell: process.platform === "win32", stdio: ["ignore", "pipe", "pipe"] });
-
-try {
-  npx(["link", "--project-ref", PROJECT_REF]);
-} catch (err) {
-  console.error("Failed to link Supabase project — is SUPABASE_ACCESS_TOKEN set?\n" + (err.stderr?.toString() || err.message));
+const TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
+if (!TOKEN) {
+  console.error("Missing SUPABASE_ACCESS_TOKEN.");
   process.exit(1);
 }
 
-const dir = mkdtempSync(join(tmpdir(), "db-invariants-"));
+// Management API read-only endpoint: the token needs only database read
+// (`supabase db query --linked` demands database_write for its login role).
+async function query(sql) {
+  const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query/read-only`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ query: sql }),
+  });
+  const body = await res.text();
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${body}`);
+  return JSON.parse(body);
+}
+
 let failed = 0;
-for (const [i, check] of CHECKS.entries()) {
-  const file = join(dir, `check-${i}.sql`);
-  writeFileSync(file, check.sql);
+for (const check of CHECKS) {
   let rows;
   try {
-    const out = npx(["db", "query", "--linked", "-o", "json", "-f", file]);
-    rows = JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1)).rows ?? [];
+    rows = await query(check.sql);
   } catch (err) {
-    console.error(`✖ ${check.name}\n    query failed: ${(err.stderr?.toString() || err.message).trim().split("\n")[0]}`);
+    console.error(`✖ ${check.name}\n    query failed: ${err.message.split("\n")[0]}`);
     failed++;
     continue;
   }
