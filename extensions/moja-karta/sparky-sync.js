@@ -85,6 +85,9 @@
     }
   }
 
+  // po akcji potrzebna jest migawka zaczęta PO zapisie; trwająca synchronizacja mogła czytać stare dane
+  async function resync() { if (syncing) await syncing; await sync(); }
+
   const JSON_H = { "Content-Type": "application/json", Prefer: "return=representation" };
   const patch = async (s, path, body) => {
     const r = await fetch(BASE + "/rest/v1/" + path, { method: "PATCH", headers: headers(s, JSON_H), body: JSON.stringify(body) });
@@ -148,8 +151,8 @@
       body: JSON.stringify({ ...newId, user_id: uid, title, is_important: Boolean(a.important), due_date: a.due || null, scheduled_time: a.due && a.time ? warsawISO(a.due, a.time) : null, ...extra }) });
     if (!r.ok) {
       const t = await r.text();
-      // duplikat = zadanie już istnieje (np. tę samą akcję wykonała też otwarta zakładka Sparky)
-      if (/todo_items_user_id_section_id_title_key/.test(t)) return;
+      // druga kopia skryptu trafia w to samo id i jest ignorowana, więc konflikt tytułu to prawdziwy duplikat
+      if (/todo_items_user_id_section_id_title_key/.test(t)) throw new Error("takie zadanie już jest w tej sekcji (może zrobione lub odpuszczone)");
       throw new Error("HTTP " + r.status + " " + t.slice(0, 120));
     }
   }
@@ -180,6 +183,7 @@
     }
     if (!Object.keys(body).length) return;
     const rows = await patch(s, "todo_items?id=eq." + encodeURIComponent(a.todoId), body).catch((e) => {
+      if (/todo_items_user_id_section_id_title_key/.test(e.message)) throw new Error("w tej sekcji jest już zadanie o takim tytule");
       if (/recurrence_requires_due_date|due_date/.test(e.message) && a.due === null) throw new Error("zadanie cykliczne musi mieć termin");
       throw e;
     });
@@ -192,7 +196,16 @@
     await patch(s, id + (a.undo ? "&status=eq.dropped" : "&status=eq.open"), { status: a.undo ? "open" : "dropped" });
   }
 
-  const HANDLERS = { win: winToggle, todoStatus, todoAdd, todoUpdate, todoDrop };
+  // przełożenie wielu zadań naraz: jedna akcja, jedna synchronizacja na końcu
+  async function todoReschedule(s, a) {
+    let failed = 0;
+    for (const x of a.items || []) {
+      try { await todoUpdate(s, { todoId: x.id, due: x.due, time: x.time }); } catch { failed++; }
+    }
+    if (failed) throw new Error(`nie przełożono ${failed} z ${a.items.length}`);
+  }
+
+  const HANDLERS = { win: winToggle, todoStatus, todoAdd, todoUpdate, todoDrop, todoReschedule };
   let lastApplied = null;
   async function apply(a) {
     if (!a || a.id === lastApplied) return;
@@ -203,8 +216,8 @@
       const handler = HANDLERS[a.kind || "win"];
       if (!handler) throw new Error("nieznana akcja: " + a.kind);
       await handler(s, a);
+      await resync();
       result.ok = true;
-      await sync();
     } catch (e) {
       // Bez sesji nie odpowiadamy: nowa karta przełączy ramkę na pełną aplikację, która ją odświeży.
       if (e instanceof SessionError) { lastApplied = null; report("sesja: " + e.message); return; }

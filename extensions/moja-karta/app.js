@@ -293,7 +293,7 @@ function toast(text, actionLabel, action) {
   if (actionLabel) { const b = t.querySelector("button"); b.textContent = actionLabel; b.onclick = () => { action(); t.classList.remove("on"); }; }
   t.classList.add("on");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("on"), actionLabel ? 3500 : 2200); // z „Cofnij” dłużej, sama informacja krócej
+  toastTimer = setTimeout(() => t.classList.remove("on"), actionLabel ? 6000 : 3000); // z „Cofnij” dłużej, sama informacja krócej
 }
 
 function openLinkDlg(i) {
@@ -386,7 +386,8 @@ function sparkyAction(payload) {
       finished = true;
       clearTimeout(timer);
       chrome.storage.onChanged.removeListener(onRes);
-      resolve({ ok, error });
+      // stary skrypt na stronie Sparky nie zna nowych akcji
+      resolve({ ok, error: /nieznana akcja/.test(error) ? "przeładuj rozszerzenie i odśwież Sparky" : error });
     };
     chrome.storage.onChanged.addListener(onRes);
     timer = setTimeout(() => finish(false, "brak odpowiedzi ze Sparky (przeładuj rozszerzenie)"), 25000);
@@ -471,7 +472,11 @@ const groupOf = (t, today) => {
 };
 
 let taskFilter = "";                       // id sekcji; "" = wszystkie
-const openFolds = new Set();               // rozwinięte „Później” / „Zrobione dziś”
+const folds = new Map();                   // „Później” / „Zrobione dziś”: wybór użytkownika; brak = rozwiń, jeśli się mieści
+const overrides = new Map();               // id -> pola zmienione tutaj, których migawka jeszcze nie ma
+const reopening = new Set();               // cofane z „Zrobione dziś”
+let pickerOpen = false;                    // przy otwartym kalendarzu nie przebudowujemy listy
+let renderedDay = "";
 const SHORT_SECTIONS = { "stan konta": "Konto", "stan ciała": "Ciało", "stan ducha": "Duch" };
 const shortSection = (name) => SHORT_SECTIONS[name.toLowerCase()] || name;
 const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymdOf(d); };
@@ -480,7 +485,11 @@ function renderTasks(snap) {
   if (snap !== undefined) lastTaskSnap = snap;
   snap = lastTaskSnap;
   const body = $("tasksBody"), chips = $("taskChips");
-  if (body.querySelector(".task.editing")) return; // nie wyrywamy pola spod rąk; odświeży się po zapisie lub Esc
+  if (pickerOpen || body.querySelector(".task.editing")) return; // nie wyrywamy pola spod rąk; odświeży się po zamknięciu
+  renderedDay = todayKey();
+  // przebudowa listy nie może przewijać jej na górę ani gubić fokusu klawiatury
+  const scroll = body.scrollTop, focused = body.contains(document.activeElement) ? document.activeElement : null;
+  const focusKey = focused && focused.closest("[data-id]") ? { id: focused.closest("[data-id]").dataset.id, label: focused.getAttribute("aria-label") } : null;
   if (!snap) {
     chips.innerHTML = "";
     body.innerHTML = `<div class="empty">Łączę się z zadaniami Sparky…<br><small id="syncDiag"></small></div>`;
@@ -492,30 +501,35 @@ function renderTasks(snap) {
     }
     return;
   }
-  const open = snap.tasks.filter((t) => !hiddenTasks.has(t.id));
+  const tasks = snap.tasks.map((t) => (overrides.has(t.id) ? { ...t, ...overrides.get(t.id) } : t));
+  const open = tasks.filter((t) => !hiddenTasks.has(t.id));
   const sections = snap.sections || [];
   if (taskFilter && !sections.some((x) => x.id === taskFilter)) taskFilter = "";
   const chip = (id, label, n) => `<button type="button" class="chip${taskFilter === id ? " on" : ""}" data-filter="${esc(id)}" aria-pressed="${taskFilter === id}">${esc(label)}${n ? ` <b>${n}</b>` : ""}</button>`;
   chips.innerHTML = sections.length ? chip("", "Wszystkie", 0) + sections.map((x) => chip(x.id, shortSection(x.name), open.filter((t) => t.section_id === x.id).length)).join("") : "";
 
   const filterName = taskFilter ? sections.find((x) => x.id === taskFilter).name : "";
-  const pending = addingTasks.filter((p) => !snap.tasks.some((t) => t.title === p.title) && (!filterName || p.section === filterName));
+  const pending = addingTasks.filter((p) => !snap.tasks.some((t) => t.id === p.newId) && (!filterName || p.section === filterName));
   const mins = Math.round((Date.now() - snap.at) / 60000);
   const ago = mins < 2 ? "" : mins < 60 ? ` · ${mins} min temu` : ` · ${Math.round(mins / 60)} godz. temu`;
-  $("tasksMeta").textContent = `${open.length + pending.length} otwartych` + ago;
+  // synchronizacja pobiera najwyżej 200 zadań
+  $("tasksMeta").textContent = `${snap.tasks.length >= 200 ? "200+" : open.length + pending.length} otwartych` + ago;
 
   const s = buildState(taskFilter ? open.filter((t) => t.section_id === taskFilter) : open);
-  const raw = new Map(snap.tasks.map((t) => [t.id, t]));
+  const raw = new Map(tasks.map((t) => [t.id, t]));
   const full = (t) => { const r = raw.get(t.id); return { ...t, raw: r, linked: Boolean(r.project_id), recurring: Boolean(r.recurrence), section: taskFilter ? "" : (sections.find((x) => x.id === r.section_id) || {}).name }; };
   body.innerHTML = "";
+  if (mins >= 5) staleNote(body);
   pending.forEach((p) => body.appendChild(taskRow({ title: p.title, important: p.important, due: p.due, time: p.time }, s.today, true)));
 
-  // „Teraz”: jedno zadanie na wierzchu. Zaległe i dzisiejsze przed resztą, wśród nich najpierw ważne.
+  // „Teraz”: zadanie z włączonym licznikiem, a bez niego zaległe i dzisiejsze przed resztą, najpierw ważne.
   const urgency = (t) => (t.due && t.due <= s.today ? 0 : t.due ? 2 : 3) - (t.due && t.due <= s.today && t.important ? 1 : 0);
-  const now = [...s.tasks].sort((a, b) => urgency(a) - urgency(b))[0];
-  if (now) body.appendChild(nowCard(full(now), s.today));
+  const timer = focusTimer();
+  const now = (timer && s.tasks.find((t) => t.id === timer.id)) || [...s.tasks].sort((a, b) => urgency(a) - urgency(b))[0];
+  if (now) body.appendChild(nowCard(full(now), s.today, Boolean(timer && timer.id === now.id) || urgency(now) < 2));
   const rest = s.tasks.filter((t) => t !== now);
-  if (!s.tasks.length && !pending.length) body.insertAdjacentHTML("beforeend", `<div class="empty">Pusto. Nic nie czeka.</div>`);
+  const overdue = s.tasks.filter((t) => t.due && t.due < s.today);
+  if (!s.tasks.length && !pending.length) body.insertAdjacentHTML("beforeend", `<div class="empty">${taskFilter ? "Nic w tej sekcji." : "Pusto. Nic nie czeka."}</div>`);
 
   const addGroup = (label, list, cls, action) => {
     const head = document.createElement("div");
@@ -529,29 +543,75 @@ function renderTasks(snap) {
     const list = rest.filter((t) => groupOf(t, s.today) === g);
     if (!list.length || g === "later") continue;
     let all = null;
-    if (g === "over") {
-      all = actionButton("wszystkie na dziś", "Przenieś wszystkie zaległe na dziś", () => reschedule(list.map(full), s.today));
+    if (g === "over" && overdue.length > 1) {
+      // razem z tym z karty „Teraz”
+      all = actionButton(`wszystkie ${overdue.length} na dziś`, "Przenieś wszystkie zaległe na dziś", () => reschedule(overdue.map(full), s.today));
     }
     addGroup(g === "over" ? `${label} ${list.length}` : label, list, g === "over" ? "over" : "", all);
   }
 
-  const fold = (key, label, count, fill) => {
+  const fold = (key, label, count, rows) => {
     if (!count) return;
-    const isOpen = openFolds.has(key);
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "fold";
-    btn.setAttribute("aria-expanded", isOpen);
-    btn.textContent = `${isOpen ? "▾" : "▸"} ${label} ${count}`;
-    btn.onclick = () => { if (isOpen) openFolds.delete(key); else openFolds.add(key); renderTasks(); };
+    btn.dataset.id = "fold-" + key;
     body.appendChild(btn);
-    if (isOpen) fill();
+    let isOpen = folds.get(key) ?? true;
+    const added = isOpen ? rows().map((row) => body.appendChild(row)) : [];
+    // bez wyboru użytkownika rozwijamy tylko wtedy, gdy nie wymusi to przewijania
+    if (isOpen && !folds.has(key) && body.scrollHeight > body.clientHeight + 1) { added.forEach((row) => row.remove()); isOpen = false; }
+    btn.setAttribute("aria-expanded", isOpen);
+    btn.setAttribute("aria-label", `${label} ${count}`);
+    btn.textContent = `${isOpen ? "▾" : "▸"} ${label} ${count}`;
+    btn.onclick = () => { folds.set(key, !isOpen); renderTasks(); };
   };
   const later = rest.filter((t) => groupOf(t, s.today) === "later");
-  fold("later", "Później", later.length, () => later.forEach((t) => body.appendChild(taskRow(full(t), s.today, false))));
+  fold("later", "Później", later.length, () => later.map((t) => taskRow(full(t), s.today, false)));
   const done = (snap.done || []).filter((t) => (!taskFilter || t.section_id === taskFilter) && !open.some((o) => o.id === t.id));
-  fold("done", "Zrobione dziś", done.length, () => done.forEach((t) => body.appendChild(doneRow(t))));
+  fold("done", "Zrobione dziś", done.length, () => done.map(doneRow));
+
+  body.scrollTop = scroll;
+  if (focusKey) {
+    const host = body.querySelector(`[data-id="${CSS.escape(focusKey.id)}"]`);
+    const el = host && (host.matches("button") ? host : [...host.querySelectorAll("button, [tabindex]")].find((x) => x.getAttribute("aria-label") === focusKey.label));
+    if (el) el.focus({ preventScroll: true });
+  }
 }
+// migawka starsza niż 5 minut: powiedz dlaczego, zamiast po cichu pokazywać stare dane
+function staleNote(body) {
+  const note = document.createElement("div");
+  note.className = "stale";
+  note.hidden = true;
+  body.appendChild(note);
+  if (typeof chrome === "undefined" || !chrome.storage) return;
+  chrome.storage.local.get("sparkySyncStatus").then((r) => {
+    const st = r.sparkySyncStatus;
+    if (!st || /^ok/.test(st.status)) return;
+    note.textContent = "Nie synchronizuje: " + st.status;
+    note.hidden = false;
+  });
+}
+function closePicker() {
+  if (!pickerOpen) return;
+  pickerOpen = false;
+  renderTasks();
+}
+// kalendarz natywny nie zgłasza zamknięcia; pierwsze kliknięcie lub klawisz na stronie znaczy, że już go nie ma
+document.addEventListener("pointerdown", () => setTimeout(closePicker, 0), true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePicker(); }, true);
+// gdy karta zmieni wysokość (okno, wczytany nagłówek), od nowa decydujemy, co się mieści
+let tasksHeight = 0;
+new ResizeObserver(([e]) => {
+  const height = Math.round(e.target.getBoundingClientRect().height);
+  if (height !== tasksHeight) { tasksHeight = height; if (lastTaskSnap) renderTasks(); }
+}).observe($("tasksBody"));
+// po północy „dziś” i „zaległe” znaczą co innego
+function refreshDay() {
+  if (renderedDay && renderedDay !== todayKey()) { renderTasks(); renderFocus(); renderAgenda(); }
+}
+setInterval(refreshDay, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshDay(); renderTasks(); } });
 $("taskChips").addEventListener("click", (e) => {
   const b = e.target.closest(".chip");
   if (!b) return;
@@ -574,22 +634,24 @@ function actionButton(label, title, onClick, cls = "act") {
 async function reschedule(list, due) {
   const moved = list.filter((t) => t.raw && t.raw.due_date !== due);
   if (!moved.length) return;
-  const before = moved.map((t) => ({ t, due: t.raw.due_date || null, time: hhmm(t.raw.scheduled_time) }));
-  const apply = (item, to) => {
-    const time = to && item.time ? item.time + ":00" : null;
-    item.t.raw.due_date = to;
-    item.t.raw.scheduled_time = time;
-    return sparkyAction({ kind: "todoUpdate", todoId: item.t.id, due: to, time });
+  const before = moved.map((t) => ({ id: t.id, due: t.raw.due_date || null, time: hhmm(t.raw.scheduled_time) }));
+  const send = async (items) => {
+    items.forEach((x) => overrides.set(x.id, { due_date: x.due, scheduled_time: x.time }));
+    renderTasks();
+    const r = await sparkyAction(items.length === 1
+      ? { kind: "todoUpdate", todoId: items[0].id, due: items[0].due, time: items[0].time }
+      : { kind: "todoReschedule", items });
+    items.forEach((x) => overrides.delete(x.id));
+    renderTasks();
+    return r;
   };
-  const jobs = before.map((x) => apply(x, due).then((r) => { if (!r.ok) { x.t.raw.due_date = x.due; x.t.raw.scheduled_time = x.time; } return r; }));
-  renderTasks();
-  const failed = (await Promise.all(jobs)).find((r) => !r.ok);
-  if (failed) { renderTasks(); toast("Nie udało się przełożyć: " + failed.error); return; }
+  const withTime = (x, to) => ({ id: x.id, due: to, time: to && x.time ? x.time + ":00" : null });
+  const r = await send(before.map((x) => withTime(x, due)));
+  if (!r.ok) { toast("Nie udało się przełożyć: " + r.error); return; }
   const label = due === todayKey() ? "na dziś" : due === addDays(1) ? "na jutro" : "na " + dueLabel({ due }, todayKey());
   toast(moved.length === 1 ? `Przełożone ${label}: ${moved[0].title}` : `Przełożone ${label}: ${moved.length}`, "Cofnij", async () => {
-    const res = await Promise.all(before.map((x) => apply(x, x.due)));
-    renderTasks();
-    if (res.some((r) => !r.ok)) toast("Nie udało się cofnąć przełożenia");
+    const u = await send(before.map((x) => withTime(x, x.due)));
+    if (!u.ok) toast("Nie udało się cofnąć: " + u.error);
   });
 }
 
@@ -603,8 +665,14 @@ function dateButton(t, label, title) {
   input.tabIndex = -1;
   input.setAttribute("aria-hidden", "true");
   input.value = t.raw.due_date || "";
-  input.onchange = () => { if (input.value) reschedule([t], input.value); };
-  wrap.append(input, actionButton(label, title, () => { if (input.showPicker) input.showPicker(); else input.focus(); }));
+  input.min = todayKey();
+  // przy wpisywaniu roku z klawiatury pole zgłasza daty typu 0002-12-10, więc przyjmujemy tylko od dziś
+  input.onchange = () => { if (input.value >= todayKey()) { pickerOpen = false; reschedule([t], input.value); } };
+  wrap.append(input, actionButton(label, title, () => {
+    if (!input.showPicker) { input.focus(); return; }
+    input.showPicker();
+    setTimeout(() => { pickerOpen = true; }, 0);
+  }));
   return wrap;
 }
 
@@ -621,39 +689,45 @@ function bindTitle(t, row) {
 
 // licznik 25 minut przy zadaniu „Teraz”; stan w localStorage, więc przeżywa kolejne nowe karty
 const FOCUS_MS = 25 * 60 * 1000;
-const focusTimer = () => JSON.parse(localStorage.getItem("focusTimer") || "null");
+const focusTimer = () => { try { return JSON.parse(localStorage.getItem("focusTimer")); } catch { return null; } };
+const clearTimer = (id) => { const f = focusTimer(); if (f && f.id === id) { localStorage.removeItem("focusTimer"); document.title = PAGE_TITLE; } };
+const PAGE_TITLE = document.title;
+let announced = 0;
 function timerLabel(id) {
   const f = focusTimer();
   if (!f || f.id !== id) return "25 min";
   const left = Math.max(0, Math.round((f.until - Date.now()) / 1000));
-  return left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} · stop` : "Czas minął";
+  return left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} · stop` : "Czas minął ✓";
 }
 setInterval(() => {
-  const el = document.querySelector("[data-timer]");
+  const el = document.querySelector("[data-timer]"), f = focusTimer();
   if (el) el.textContent = timerLabel(el.dataset.timer);
+  if (f && f.until <= Date.now() && announced !== f.until) {
+    announced = f.until;
+    document.title = "⏰ Czas minął";
+    toast("25 minut minęło");
+  }
 }, 1000);
 
-function nowCard(t, today) {
+function nowCard(t, today, isNow) {
   const box = document.createElement("div");
   box.className = "task now" + (t.due && t.due < today ? " over" : "") + (t.important ? " star" : "");
-  box.innerHTML = `<div class="now-head"><span>Teraz</span><span class="d"></span></div><span class="t" tabindex="0" role="button"></span><div class="now-actions"></div>`;
+  box.dataset.id = t.id;
+  box.innerHTML = `<div class="now-head"><span>${isNow ? "Teraz" : "Następne"}</span><span class="d"></span></div><span class="t" tabindex="0" role="button"></span><div class="now-actions"></div>`;
   bindTitle(t, box);
   box.querySelector(".d").textContent = [t.section && shortSection(t.section), dueLabel(t, today)].filter(Boolean).join(" · ");
   const bar = box.querySelector(".now-actions");
   const timer = actionButton(timerLabel(t.id), "Licznik 25 minut", () => {
     const f = focusTimer();
-    if (f && f.id === t.id) localStorage.removeItem("focusTimer");
+    if (f && f.id === t.id) clearTimer(t.id);
     else localStorage.setItem("focusTimer", JSON.stringify({ id: t.id, until: Date.now() + FOCUS_MS }));
     timer.textContent = timerLabel(t.id);
   }, "btn");
   timer.dataset.timer = t.id;
-  bar.append(
-    actionButton("Zrobione", "Oznacz jako zrobione: " + t.title, () => complete(t, box), "btn primary"),
-    timer,
-    actionButton("Jutro", "Przełóż na jutro", () => reschedule([t], addDays(1)), "btn"),
-    dateButton(t, "Termin", "Wybierz termin"),
-    actionButton("✕", "Odpuść zadanie (z cofnięciem)", () => dropTask(t), "btn"),
-  );
+  bar.append(actionButton(t.linked ? "Otwórz w Sparky" : "Zrobione", "Oznacz jako zrobione: " + t.title, () => complete(t, box), "btn primary"), timer);
+  if (t.due !== today) bar.append(actionButton("Dziś", "Przełóż na dziś", () => reschedule([t], today), "btn"));
+  if (t.due !== addDays(1)) bar.append(actionButton("Jutro", "Przełóż na jutro", () => reschedule([t], addDays(1)), "btn"));
+  bar.append(dateButton(t, "Termin", "Wybierz termin"), actionButton("✕", "Odpuść zadanie (z cofnięciem)", () => dropTask(t), "btn"));
   return box;
 }
 
@@ -661,6 +735,7 @@ function taskRow(t, today, saving) {
   const row = document.createElement("div");
   row.className = "task" + (t.due && t.due < today ? " over" : "") + (t.important ? " star" : "") + (saving ? " saving" : "");
   row.innerHTML = `<button class="chk" type="button"></button><span class="t" tabindex="0" role="button"></span><span class="tag"></span><span class="d"></span><span class="acts"></span>`;
+  if (t.id) row.dataset.id = t.id;
   const chk = row.querySelector(".chk");
   chk.disabled = saving;
   chk.title = t.linked ? "Zadanie powiązane z projektem: odhacz w Sparky, żeby policzyło się KPI" : "Zrobione";
@@ -680,20 +755,28 @@ function taskRow(t, today, saving) {
 
 function doneRow(t) {
   const row = document.createElement("div");
-  row.className = "task is-done";
+  row.className = "task is-done" + (reopening.has(t.id) ? " saving" : "");
+  row.dataset.id = t.id;
   row.innerHTML = `<button class="chk" type="button" title="Cofnij"></button><span class="t"></span>`;
   row.querySelector(".t").textContent = t.title;
   const chk = row.querySelector(".chk");
   chk.setAttribute("aria-label", "Cofnij: " + t.title);
   chk.onclick = async () => {
-    row.classList.add("saving");
+    if (reopening.has(t.id)) return;
+    reopening.add(t.id);
+    renderTasks();
     const r = await sparkyAction({ kind: "todoStatus", todoId: t.id, done: false });
-    if (!r.ok) { row.classList.remove("saving"); toast("Nie udało się cofnąć: " + r.error); }
+    reopening.delete(t.id);
+    if (r.ok) hiddenTasks.delete(t.id);
+    renderTasks();
+    if (!r.ok) toast("Nie udało się cofnąć: " + r.error);
   };
   return row;
 }
 
 async function completeTask(t, row) {
+  if (hiddenTasks.has(t.id)) return; // drugi klik w to samo kółko
+  clearTimer(t.id);
   row.classList.add("is-done");
   hiddenTasks.add(t.id);
   setTimeout(() => { row.classList.add("leaving"); setTimeout(() => renderTasks(), 220); }, 380);
@@ -739,15 +822,23 @@ function editTask(t, row) {
     `</div></div>`;
   const input = row.querySelector("input"), pv = row.querySelector(".qa-preview");
   const selSection = row.querySelector(".e-section"), selCat = row.querySelector(".e-cat");
-  input.value = editText(raw, today);
-  const showPv = () => { const q = parseQuickTask(input.value); pv.textContent = q.title ? quickPreview(q) : "tytuł nie może być pusty"; pv.hidden = !pv.textContent; };
+  const initial = editText(raw, today);
+  input.value = initial;
+  // dopóki początek to stary tytuł, czytamy tylko dopisaną końcówkę: „Egzamin pt” nie traci „pt” z tytułu
+  const read = () => {
+    if (!input.value.startsWith(raw.title + " ")) return parseQuickTask(input.value);
+    const q = parseQuickTask("x " + input.value.slice(raw.title.length + 1));
+    return { ...q, title: (raw.title + q.title.slice(1)).trim() };
+  };
+  const showPv = () => { const q = read(); pv.textContent = q.title ? quickPreview(q) : "tytuł nie może być pusty"; pv.hidden = !pv.textContent; };
   showPv();
   input.focus(); input.select();
   let finished = false;
   const cancel = () => { if (finished) return; finished = true; row.classList.remove("editing"); renderTasks(); };
   const save = () => {
     if (finished) return;
-    const q = parseQuickTask(input.value);
+    const q = read();
+    if (input.value === initial && selCat.value === (raw.category || "") && (!selSection || selSection.value === (raw.section_id || ""))) { cancel(); return; }
     if (!q.title) { cancel(); return; }
     finished = true;
     row.classList.remove("editing");
@@ -768,13 +859,12 @@ function editTask(t, row) {
     if (q.section && !byName) a.section = q.section;
     else if (secNew !== (raw.section_id || null)) { a.sectionId = secNew; local.section_id = secNew; }
     if (!Object.keys(a).length) { renderTasks(); return; }
-    const before = {}; for (const k of Object.keys(local)) before[k] = raw[k];
-    Object.assign(raw, local);
+    overrides.set(t.id, local);
     renderTasks();
     sparkyAction({ kind: "todoUpdate", todoId: t.id, ...a }).then((r) => {
-      if (r.ok) return;
-      Object.assign(raw, before); renderTasks();
-      toast("Nie udało się zapisać: " + r.error);
+      overrides.delete(t.id);
+      renderTasks();
+      if (!r.ok) toast("Nie udało się zapisać: " + r.error);
     });
   };
   input.addEventListener("input", showPv);
@@ -787,6 +877,8 @@ function editTask(t, row) {
 }
 
 async function dropTask(t) {
+  if (hiddenTasks.has(t.id)) return;
+  clearTimer(t.id);
   hiddenTasks.add(t.id);
   renderTasks();
   const r = await sparkyAction({ kind: "todoDrop", todoId: t.id });
@@ -874,10 +966,12 @@ function parseQuickTask(text) {
       const mo = monthIndex(m[2]);
       let d = new Date(m[3] ? +m[3] : base.getFullYear(), mo, +m[1]);
       if (!m[3] && d < base) d = new Date(base.getFullYear() + 1, mo, +m[1]);
+      if (d.getDate() !== +m[1]) break; // „31 kwietnia” zostaje w tytule zamiast stać się 1 maja
       due = ymdOf(d);
     } else if (!due && (m = title.match(/\s+(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?$/)) && +m[2] >= 1 && +m[2] <= 12) {
       let d = new Date(m[3] ? +m[3] : base.getFullYear(), +m[2] - 1, +m[1]);
       if (!m[3] && d < base) d = new Date(base.getFullYear() + 1, +m[2] - 1, +m[1]);
+      if (d.getDate() !== +m[1]) break;
       due = ymdOf(d);
     } else if (!due && (m = title.match(/\s+(\S+)$/)) && WEEKDAYS.some(([re]) => re.test(m[1].toLowerCase()))) {
       const wd = WEEKDAYS.find(([re]) => re.test(m[1].toLowerCase()))[1];
@@ -909,14 +1003,20 @@ function quickPreview(q) {
   return `„${q.title}” · ` + parts.join(" · ");
 }
 
-async function addQuickTask(q, restoreInput) {
+async function addQuickTask(q, restoreInput, typed) {
+  q.newId = crypto.randomUUID();
   addingTasks.push(q);
   renderTasks();
-  const r = await sparkyAction({ kind: "todoAdd", newId: crypto.randomUUID(), ...q });
+  const r = await sparkyAction({ kind: "todoAdd", ...q });
   addingTasks = addingTasks.filter((p) => p !== q);
   renderTasks();
   if (r.ok) toast(`Dodano: ${q.title}` + (q.due ? ` · ${dueLabel({ due: q.due, time: q.time }, todayKey())}` : ""));
-  else { toast("Nie udało się dodać: " + r.error); if (restoreInput && !restoreInput.value) restoreInput.value = (q.important ? "! " : "") + q.title; }
+  else {
+    // wraca to, co było wpisane (z terminem), a nie sam tytuł; pisanego właśnie tekstu nie nadpisujemy
+    const text = typed || (q.important ? "! " : "") + q.title;
+    if (restoreInput && !restoreInput.value) { restoreInput.value = text; toast("Nie udało się dodać: " + r.error); }
+    else toast("Nie udało się dodać: " + r.error, restoreInput && "Przywróć", () => { restoreInput.value = text; restoreInput.focus(); });
+  }
 }
 
 $("taskInput").addEventListener("input", () => {
@@ -927,14 +1027,15 @@ $("taskInput").addEventListener("input", () => {
 $("taskAdd").addEventListener("submit", (e) => {
   e.preventDefault();
   const input = $("taskInput");
-  const q = parseQuickTask(input.value);
+  const typed = input.value;
+  const q = parseQuickTask(typed);
   if (!q.title) return;
   // przy włączonym filtrze nowe zadanie ląduje w wybranej sekcji
   const filtered = ((lastTaskSnap && lastTaskSnap.sections) || []).find((x) => x.id === taskFilter);
   if (filtered && !q.section) q.section = filtered.name;
   input.value = "";
   $("taskPreview").hidden = true;
-  addQuickTask(q, input);
+  addQuickTask(q, input, typed);
 });
 $("taskInput").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.target.value = ""; $("taskPreview").hidden = true; e.target.blur(); } });
 
@@ -1180,9 +1281,11 @@ async function loadWeather() {
     const d = w.data, c = d.current;
     const [icon, desc] = WMO(c.weather_code);
     const rain = precipHint(d);
-    el.innerHTML = `${icon} <b>${Math.round(c.temperature_2m)}°</b> ${esc(desc)} <span>· odczuwalna ${Math.round(c.apparent_temperature)}° · ` +
-      `${Math.round(d.daily.temperature_2m_min[0])}° / ${Math.round(d.daily.temperature_2m_max[0])}°</span>` +
-      (rain ? ` <span class="rain">· ${esc(rain)}</span>` : "");
+    // w linijce tylko temperatura i jedno hasło (deszcz, a bez niego opis); reszta po najechaniu
+    el.innerHTML = `${icon} <b>${Math.round(c.temperature_2m)}°</b> ` +
+      (rain ? `<span class="rain">· ${esc(rain.replace(/^\S+ /, "").replace(" do ok. ", " do "))}</span>` : `<span>${esc(desc)}</span>`);
+    el.title = `${desc}, odczuwalna ${Math.round(c.apparent_temperature)}°, od ${Math.round(d.daily.temperature_2m_min[0])}° do ${Math.round(d.daily.temperature_2m_max[0])}°` +
+      (rain ? ` · ${rain}` : "");
   } catch {
     el.textContent = "";
   }

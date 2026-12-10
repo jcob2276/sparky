@@ -96,9 +96,9 @@ main { flex: 1 0 auto; width: 100%; max-width: 1360px; margin: 0 auto; padding: 
 .task.star .chk { border-color: var(--warn); }
 
 /* zadania */
-.chips { display: flex; gap: 5px; flex: none; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; flex: none; margin-bottom: 8px; }
 .chips:empty { display: none; }
-.chip { flex: none; padding: 3px 10px; border-radius: 99px; font-size: 11.5px; white-space: nowrap; background: rgba(255,255,255,.07); color: var(--muted); transition: background-color .15s ease, color .15s ease, transform .12s var(--ease-out); }
+.chip { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 3px 10px; border-radius: 99px; font-size: 11.5px; white-space: nowrap; background: rgba(255,255,255,.07); color: var(--muted); transition: background-color .15s ease, color .15s ease, transform .12s var(--ease-out); }
 .chip b { font-weight: 600; margin-left: 2px; }
 .chip.on { background: var(--text); color: #14151c; }
 .chip:active, .btn:active, .act:active { transform: scale(.96); }
@@ -125,9 +125,10 @@ main { flex: 1 0 auto; width: 100%; max-width: 1360px; margin: 0 auto; padding: 
 .task.now { flex-direction: column; align-items: stretch; gap: 6px; max-height: none; margin-bottom: 4px; padding: 9px 11px; border-radius: 13px; background: rgba(169,155,255,.15); border: 1px solid rgba(169,155,255,.4); }
 .task.now.leaving { max-height: 0; margin: 0; border-width: 0; }
 .now-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #c9c0ff; }
-.task.now .t { flex: none; font-size: clamp(14px, 2vh, 17px); font-weight: 600; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.task.now .t { flex: none; overflow-wrap: anywhere; font-size: clamp(14px, 2vh, 17px); font-weight: 600; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .task.now.is-done .t { text-decoration: line-through; }
 .now-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.stale { margin-bottom: 6px; font-size: 11.5px; color: var(--warn); }
 .btn { padding: 4px 10px; border-radius: 8px; font-size: 12px; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.12); transition: background-color .15s ease, transform .12s var(--ease-out); }
 .now-actions .pickwrap .act { padding: 4px 10px; border-radius: 8px; font-size: 12px; }
 .btn.primary { background: var(--good); color: #05301a; font-weight: 600; }
@@ -259,9 +260,9 @@ dialog .row button.primary { background: #6d4ee0; }
 @media (max-width: 1100px), (max-height: 700px) {
   .chips { gap: 3px; margin-bottom: 6px; }
   .chip { padding: 2px 7px; font-size: 11px; }
-  .task.now { gap: 4px; padding: 7px 9px; }
-  .now-actions { gap: 3px; flex-wrap: nowrap; }
-  .now-actions .btn, .now-actions .pickwrap .act { padding: 3px 7px; font-size: 11px; white-space: nowrap; }
+  .task.now { gap: 4px; padding: 7px; }
+  .now-actions { gap: 2px; }
+  .now-actions .btn, .now-actions .pickwrap .act { padding: 3px 5px; font-size: 11px; white-space: nowrap; }
 }
 
 /* przy przyciskach znika termin, żeby tytuł został czytelny */
