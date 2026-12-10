@@ -189,11 +189,15 @@ function nextPhoto() {
 
 // ---------- cytaty ----------
 let qi = -1;
+const ALL_QUOTES = [...TRANSURFING.map((t) => [t, "Transerfing"]), ...QUOTES];
 function showQuote(fade) {
   const last = Number(localStorage.getItem("lastQuote") ?? -1);
-  do { qi = Math.floor(Math.random() * QUOTES.length); } while (QUOTES.length > 1 && qi === last);
+  // dwa na trzy to Transerfing, reszta to dotychczasowe cytaty
+  const transurf = Math.random() < 2 / 3;
+  const from = transurf ? 0 : TRANSURFING.length, count = transurf ? TRANSURFING.length : QUOTES.length;
+  do { qi = from + Math.floor(Math.random() * count); } while (qi === last);
   localStorage.setItem("lastQuote", String(qi));
-  const [text, author] = QUOTES[qi];
+  const [text, author] = ALL_QUOTES[qi];
   const el = $("quote");
   const paint = () => {
     el.innerHTML = `„${esc(text)}”${author ? `<cite>${esc(author)}</cite>` : ""}`;
@@ -1436,6 +1440,63 @@ function renderBrief() {
   el.append(line, ...b.actions.map((x) => actionButton(x.label, x.title, x.run, "btn")));
 }
 setInterval(renderBrief, 15000);
+
+// ---------- skala Hawkinsa: „gdzie teraz jestem” i jeden krok wyżej ----------
+const HAWKINS = [
+  [700, "Oświecenie", "Nic nie dodawaj."],
+  [600, "Spokój", "Zostań w ciszy chwilę dłużej."],
+  [540, "Radość", "Podziel się nią z kimś."],
+  [500, "Miłość", "Zrób coś dla kogoś bez liczenia."],
+  [400, "Rozum", "Zejdź z głowy do serca: za co jesteś wdzięczny?"],
+  [350, "Akceptacja", "Dobry stan do decyzji. Wybierz jedną."],
+  [310, "Ochota", "Wykorzystaj to: zacznij najtrudniejsze."],
+  [250, "Neutralność", "Powiedz „chętnie” zamiast „może być”."],
+  [200, "Odwaga", "Zrób jeden mały krok teraz."],
+  [175, "Duma", "Nie musisz nic udowadniać. Obniż ważność."],
+  [150, "Gniew", "Wahadło cię trzyma. Rozładuj w ruchu, nie w kłótni."],
+  [125, "Pragnienie", "Puść „muszę mieć”. Zostaw samo „wybieram”."],
+  [100, "Strach", "Nazwij, czego się boisz, i zrób dwuminutowy krok."],
+  [75, "Żal", "Pozwól sobie to poczuć. Potem napisz do kogoś bliskiego."],
+  [50, "Apatia", "Wstań, woda, dziesięć minut na dworze."],
+  [30, "Wina", "Napraw, co się da. Resztę odpuść."],
+  [20, "Wstyd", "Nie zostawaj z tym sam. Porozmawiaj z kimś zaufanym."],
+];
+function savedLevel() {
+  try {
+    const s = JSON.parse(localStorage.getItem("hawkins"));
+    return s && s.date === todayKey() ? HAWKINS.find((x) => x[0] === s.level) || null : null;
+  } catch { return null; }
+}
+const levelClass = (n) => (n >= 350 ? "high" : n >= 200 ? "mid" : "low");
+function renderCompass() {
+  const now = savedLevel(), btn = $("compassBtn");
+  btn.className = "compass-btn " + (now ? levelClass(now[0]) : "");
+  btn.innerHTML = now ? `<b>${now[0]}</b><span>${now[1]}</span>` : "<b>?</b><span>Gdzie teraz jesteś?</span>";
+  btn.title = "Skala Hawkinsa";
+  $("compassHint").textContent = now ? now[2] : "";
+}
+function toggleCompass(open) {
+  const list = $("compassList");
+  list.hidden = !open;
+  $("compassBtn").setAttribute("aria-expanded", open);
+  if (!open) return;
+  const now = savedLevel();
+  list.innerHTML = "";
+  HAWKINS.forEach(([n, name]) => {
+    list.appendChild(actionButton(`${n} ${name}`, `${name}, poziom ${n}`, (e) => {
+      e.stopPropagation();
+      localStorage.setItem("hawkins", JSON.stringify({ date: todayKey(), level: n }));
+      toggleCompass(false);
+      renderCompass();
+      $("compassBtn").focus();
+    }, "lvl " + levelClass(n) + (now && now[0] === n ? " on" : "")));
+  });
+}
+$("compassBtn").onclick = () => toggleCompass($("compassList").hidden);
+document.addEventListener("click", (e) => { if (!$("compass").contains(e.target)) toggleCompass(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("compassList").hidden) { toggleCompass(false); $("compassBtn").focus(); } });
+renderCompass();
+setInterval(renderCompass, 30000); // nowy dzień: pytamy od nowa
 
 // ---------- ustawienia ----------
 const fields = { cName: "name", cPhotoMode: "photoMode", cPhotos: "photos" };

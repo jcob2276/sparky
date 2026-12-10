@@ -54,3 +54,19 @@ const QUOTES = [
   ["Jeśli dziś jest ciężko, to znaczy, że rośniesz.", ""],
   ["Jeden dobry dzień. Potem następny.", ""],
 ];
+
+// Przypomnienia z Transerfingu rzeczywistości, własnymi słowami (nie cytaty z książki).
+const TRANSURFING = [
+  "Obniż ważność. Im mniej coś „musi” się udać, tym łatwiej idzie.",
+  "Nie karm wahadła. Zanim zareagujesz, zapytaj, kto zyskuje na twoich emocjach.",
+  "Nie walcz ze światem. Wybieraj.",
+  "Zamiar to spokojne „będzie moje”, nie zaciskanie zębów.",
+  "Puść slajd: zobacz, że to już jest zrobione, i wróć do kroku przed tobą.",
+  "Idź z nurtem wariantów. Najprostsze rozwiązanie zwykle jest dobre.",
+  "Zauważ dobrą wiadomość i zostań na tej fali chwilę dłużej.",
+  "Śpisz czy świadomie patrzysz? Obudź się teraz.",
+  "Pozwól sobie mieć. Bez prawa do posiadania zamiar nie działa.",
+  "Pozwól innym być sobą, a przestaną ci przeszkadzać.",
+  "Działaj, zamiast się bać: ruch rozładowuje nadmiar napięcia.",
+  "Mój świat troszczy się o mnie. Sprawdź to dziś na jednej rzeczy.",
+];
