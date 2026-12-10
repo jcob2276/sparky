@@ -68,6 +68,7 @@ test('undo removes the untouched next instance and keeps an edited one', async (
 
     await add(db, 'e', '2026-12-11', 'weekly', { section: null });
     await setStatus(db, 'e', 'open', 'done');
+    await db.exec('select pg_sleep(0.02)'); // człowiek edytuje później niż w tej samej milisekundzie
     await db.exec("update public.todo_items set notes='x' where title='e' and status='open'");
     await setStatus(db, 'e', 'done', 'open');
     assert.equal((await open(db, 'e')).length, 2);
@@ -75,6 +76,7 @@ test('undo removes the untouched next instance and keeps an edited one', async (
     // w sekcji dwa otwarte o tym samym tytule nie mogą istnieć: cofnięcie jest odrzucane, edycja zostaje
     await add(db, 's', '2026-12-11', 'weekly');
     await setStatus(db, 's', 'open', 'done');
+    await db.exec('select pg_sleep(0.02)'); // człowiek edytuje później niż w tej samej milisekundzie
     await db.exec("update public.todo_items set notes='x' where title='s' and status='open'");
     await assert.rejects(() => setStatus(db, 's', 'done', 'open'), { code: '23505' });
     assert.deepEqual((await open(db, 's')).map((r) => r.due), ['2026-12-18']);
