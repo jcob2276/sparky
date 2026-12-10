@@ -936,6 +936,8 @@ function resolveHashtag(tag, sections) {
   if (t === "uczelnia") return { section: list.find((n) => foldWord(n) === "studia") || "Studia" };
   return { tag: tag.toLowerCase() };
 }
+// „testy na studia”, „czas na gry i odpoczynek”: po przyimku lub spójniku ostatnie słowo należy do zdania
+const partOfSentence = (title) => /(^|\s)(na|i|o|w|we|z|ze|do|od|po|dla|przed|lub|oraz|a)\s+\S+$/i.test(title);
 function parseQuickTask(text) {
   let title = text.trim(), important = false, due = null, time = null, priority = null, category = null, section = null;
   const tags = [];
@@ -979,13 +981,14 @@ function parseQuickTask(text) {
     } else if (!priority && (m = title.match(/\s+p([1-4])$/i))) {
       priority = PRIORITIES[m[1]];
       if (priority === "urgent") important = true;
-    } else if (!section && (m = title.match(/\s+[#@]?(\S+)$/)) && SECTION_TOKENS.some(([re]) => re.test(m[1]))) {
+    } else if (!section && !partOfSentence(title) && (m = title.match(/\s+[#@]?(\S+)$/)) && SECTION_TOKENS.some(([re]) => re.test(m[1]))) {
       section = SECTION_TOKENS.find(([re]) => re.test(m[1]))[1];
-    } else if (!category && (m = title.match(/\s+[#@]?(\S+)$/)) && SPHERES.some(([re]) => re.test(m[1]))) {
+    } else if (!category && !partOfSentence(title) && (m = title.match(/\s+[#@]?(\S+)$/)) && SPHERES.some(([re]) => re.test(m[1]))) {
       category = SPHERES.find(([re]) => re.test(m[1]))[1];
     } else break;
     title = title.slice(0, m.index).trim();
   }
+  if (due) title = title.replace(/\s+(na|do)$/i, ""); // „raport na pt” -> „raport”
   if (time && !due) due = plus(0);
   return { title, important, due, time: time ? time + ":00" : null, priority, category, section, tags };
 }
