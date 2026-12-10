@@ -657,6 +657,31 @@ export type Database = {
         }
         Relationships: []
       }
+      calendar_sphere_rules: {
+        Row: {
+          created_at: string
+          id: number
+          pattern: string
+          sphere: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          pattern: string
+          sphere: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          pattern?: string
+          sphere?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       claims: {
         Row: {
           derivation: string
@@ -6152,6 +6177,42 @@ export type Database = {
           },
         ]
       }
+      todo_reschedules: {
+        Row: {
+          changed_at: string
+          id: number
+          new_due_date: string | null
+          old_due_date: string
+          todo_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          id?: never
+          new_due_date?: string | null
+          old_due_date: string
+          todo_id: string
+          user_id: string
+        }
+        Update: {
+          changed_at?: string
+          id?: never
+          new_due_date?: string | null
+          old_due_date?: string
+          todo_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "todo_reschedules_todo_id_fkey"
+            columns: ["todo_id"]
+            isOneToOne: false
+            referencedRelation: "todo_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       todo_sections: {
         Row: {
           created_at: string
@@ -8658,6 +8719,40 @@ export type Database = {
           retrieval_status: string | null
           status: string | null
           temporal_status: string | null
+        }
+        Relationships: []
+      }
+      vanguard_calendar_spheres: {
+        Row: {
+          end_time: string | null
+          event_id: string | null
+          id: string | null
+          is_all_day: boolean | null
+          sphere: string | null
+          start_time: string | null
+          summary: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          end_time?: string | null
+          event_id?: string | null
+          id?: string | null
+          is_all_day?: boolean | null
+          sphere?: never
+          start_time?: string | null
+          summary?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          end_time?: string | null
+          event_id?: string | null
+          id?: string | null
+          is_all_day?: boolean | null
+          sphere?: never
+          start_time?: string | null
+          summary?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }

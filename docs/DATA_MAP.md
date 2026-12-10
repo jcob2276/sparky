@@ -19,28 +19,29 @@
 
 | Table | Code (TS/JS) | SQL routines / views / cron |
 |---|---|---|
-| `_trigger_secrets` | — | `fn:trigger_outbound_message_worker`, `fn:trigger_vanguard_classification`, `fn:trigger_vanguard_telegram_worker` |
+| `_trigger_secrets` | — | `fn:trigger_outbound_message_worker`, `fn:trigger_vanguard_classification`, `fn:trigger_vanguard_telegram_worker`, `fn:vanguard_inbox_watchdog` |
 | `ai_chat_messages` | `edge:vanguard-oracle`, `edge:vanguard-telegram` | — |
 | `ai_insight_results` | `src/lib/aiInsightStore` | — |
 | `ai_provider_status` | `edge:_shared`, `src/lib/health` | — |
-| `audit_events` | `edge:_shared`, `edge:recap`, `edge:sync`, `edge:vanguard-telegram`, `scripts`, `src/lib/systemApi` | `fn:resolve_entity_decision`, `fn:vanguard_graph_cleanup`, `fn:vanguard_inbox_watchdog` |
+| `audit_events` | `edge:_shared`, `edge:recap`, `edge:sync`, `edge:vanguard-telegram`, `scripts`, `src/lib/systemApi` | `fn:cleanup_old_logs`, `fn:resolve_entity_decision`, `fn:vanguard_graph_cleanup`, `fn:vanguard_inbox_watchdog` |
 | `auth_session_history` | — | `fn:get_my_session_activity` |
 | `aw_daily_summary` | `edge:_shared`, `edge:sync`, `edge:vanguard-oracle`, `scripts`, `src/lib/biometrics`, `src/lib/stats` | — |
-| `bank_accounts` | `edge:bank-sync`, `edge:vanguard-push-reminder`, `edge:widget-finance`, `src/lib/finance` | `fn:set_bank_account_visibility` |
+| `bank_accounts` | `edge:bank-sync`, `edge:vanguard-mcp-server`, `edge:vanguard-push-reminder`, `edge:widget-finance`, `src/lib/finance` | `fn:set_bank_account_visibility` |
 | `bank_category_rules` | `edge:bank-sync`, `src/lib/finance` | `fn:forget_bank_category_rule`, `fn:set_bank_transaction_category` |
 | `bank_connection_secrets` | `edge:bank-sync` | — |
 | `bank_connections` | `edge:bank-sync`, `src/lib/finance` | `fn:bank_consent_watch` |
-| `bank_transactions` | `edge:_shared`, `edge:bank-sync`, `edge:vanguard-push-reminder`, `edge:widget-finance`, `src/lib/finance`, `src/lib/goal` | `fn:forget_bank_category_rule`, `fn:set_bank_transaction_category`, `fn:validate_finance_bank_match`, `fn:week_facts` |
+| `bank_transactions` | `edge:_shared`, `edge:bank-sync`, `edge:vanguard-mcp-server`, `edge:vanguard-push-reminder`, `edge:widget-finance`, `src/lib/finance`, `src/lib/goal` | `fn:forget_bank_category_rule`, `fn:set_bank_transaction_category`, `fn:validate_finance_bank_match`, `fn:week_facts` |
 | `behavior_log` | `edge:_shared`, `edge:compute-behavior-effects`, `scripts`, `src/lib/behavior`, `src/lib/healthspanApi` | `view:vanguard_consolidated_activities` |
 | `body_composition_measurements` | `edge:_shared`, `src/lib/health` | — |
-| `body_metrics` | `edge:_shared`, `edge:parse-food-nl`, `edge:vanguard-nutrition-coach`, `pkg:domain`, `src/components`, `src/lib/chronicle`, `src/lib/desktopDashboardFallback`, `src/lib/health`, `src/lib/healthspanApi`, `src/lib/stats`, `src/lib/statsOverviewApi` | `fn:get_desktop_dashboard_data` |
-| `claims` | `edge:_shared`, `edge:recap`, `edge:vanguard-oracle`, `edge:vanguard-telegram`, `scripts` | `fn:get_vanguard_graph_context`, `fn:revoke_my_session`, `fn:search_entity_links`, `fn:search_entity_links_fulltext`, `fn:sync_vanguard_entity_links_to_claims`, `fn:upsert_vanguard_entity_link`, `fn:vanguard_graph_cleanup` |
+| `body_metrics` | `edge:_shared`, `edge:parse-food-nl`, `edge:vanguard-mcp-server`, `edge:vanguard-nutrition-coach`, `pkg:domain`, `src/components`, `src/lib/chronicle`, `src/lib/desktopDashboardFallback`, `src/lib/health`, `src/lib/healthspanApi`, `src/lib/stats`, `src/lib/statsOverviewApi` | `fn:get_desktop_dashboard_data` |
+| `calendar_sphere_rules` | — | `view:vanguard_calendar_spheres` |
+| `claims` | `edge:_shared`, `edge:recap`, `edge:vanguard-oracle`, `edge:vanguard-telegram`, `scripts` | `fn:get_vanguard_graph_context`, `fn:revoke_my_session`, `fn:search_entity_links`, `fn:search_entity_links_fulltext`, `fn:sync_vanguard_entity_links_to_claims`, `fn:upsert_vanguard_entity_link` |
 | `closer_calls` | `edge:_shared`, `edge:closer-reanalyze`, `edge:fathom-webhook`, `src/lib/closer` | `fn:closer_apply_fathom_floor` |
 | `closer_daily_logs` | `edge:period-compare`, `src/lib/chronicle`, `src/lib/closer` | `fn:closer_daily_refresh_weekly_kpis`, `fn:closer_recording_refresh_day` |
-| `daily_food_entries` | `edge:_shared`, `edge:analyze-food-quality`, `edge:food-integrity-audit`, `edge:food-micronutrient-backfill`, `edge:parse-food-nl`, `edge:vanguard-librarian`, `edge:vanguard-nutrition-coach`, `edge:vanguard-oracle`, `edge:widget-food`, `pkg:domain`, `scripts`, `src/components`, `src/lib/behavior`, `src/lib/biometrics`, `src/lib/biometricsApi`, `src/lib/dashboardApi`, `src/lib/goal`, `src/lib/health`, `src/lib/stats` | `fn:_recompute_daily_nutrition`, `fn:add_food_entry`, `fn:confirm_nutrition_meal_capture`, `fn:remove_food_entry`, `fn:repeat_food_entry`, `fn:update_food_entry` |
-| `daily_nutrition` | `edge:_shared`, `edge:analyze-food-quality`, `edge:food-integrity-audit`, `edge:period-compare`, `edge:recap`, `edge:vanguard-nightly`, `edge:vanguard-nutrition-coach`, `edge:vanguard-oracle`, `pkg:domain`, `scripts`, `src/lib/chronicle`, `src/lib/dashboardApi`, `src/lib/desktopDashboardFallback`, `src/lib/goal`, `src/lib/health`, `src/lib/multiDomainMatrixApi`, `src/lib/stats` | `fn:_recompute_daily_nutrition`, `fn:get_data_coverage`, `fn:get_desktop_dashboard_data`, `view:strain_correlations` |
-| `daily_reconciliations` | `edge:_shared`, `edge:period-compare`, `edge:recap`, `edge:vanguard-eval-runner`, `edge:vanguard-oracle`, `edge:vanguard-telegram`, `edge:vanguard-wiki-compiler`, `edge:week-insight`, `scripts`, `src/components`, `src/lib/chronicle`, `src/lib/dailySnapshotApi`, `src/lib/goal`, `src/lib/shutdownApi`, `src/lib/weeklyWinsMap` | `fn:get_data_coverage` |
-| `daily_strain` | `edge:_shared`, `edge:analyze-training-load`, `edge:compute-behavior-effects`, `edge:vanguard-oracle`, `pkg:domain`, `scripts`, `src/components`, `src/lib/biometricsApi`, `src/lib/dailySnapshotApi`, `src/lib/desktopDashboardFallback`, `src/lib/health`, `src/lib/healthspanApi`, `src/lib/statsOverviewApi` | `fn:get_desktop_dashboard_data`, `view:strain_correlations` |
+| `daily_food_entries` | `edge:_shared`, `edge:analyze-food-quality`, `edge:food-integrity-audit`, `edge:food-micronutrient-backfill`, `edge:parse-food-nl`, `edge:vanguard-librarian`, `edge:vanguard-mcp-server`, `edge:vanguard-nutrition-coach`, `edge:vanguard-oracle`, `edge:widget-food`, `pkg:domain`, `scripts`, `src/components`, `src/lib/behavior`, `src/lib/biometrics`, `src/lib/biometricsApi`, `src/lib/goal`, `src/lib/health`, `src/lib/stats` | `fn:_recompute_daily_nutrition`, `fn:add_food_entry`, `fn:confirm_nutrition_meal_capture`, `fn:remove_food_entry`, `fn:repeat_food_entry`, `fn:update_food_entry` |
+| `daily_nutrition` | `edge:_shared`, `edge:analyze-food-quality`, `edge:food-integrity-audit`, `edge:period-compare`, `edge:recap`, `edge:vanguard-mcp-server`, `edge:vanguard-nightly`, `edge:vanguard-nutrition-coach`, `edge:vanguard-oracle`, `pkg:domain`, `scripts`, `src/lib/chronicle`, `src/lib/dashboardApi`, `src/lib/desktopDashboardFallback`, `src/lib/goal`, `src/lib/health`, `src/lib/multiDomainMatrixApi`, `src/lib/stats` | `fn:_recompute_daily_nutrition`, `fn:get_data_coverage`, `fn:get_desktop_dashboard_data`, `view:strain_correlations` |
+| `daily_reconciliations` | `edge:_shared`, `edge:period-compare`, `edge:recap`, `edge:vanguard-oracle`, `edge:vanguard-telegram`, `edge:vanguard-wiki-compiler`, `edge:week-insight`, `scripts`, `src/components`, `src/lib/chronicle`, `src/lib/dailySnapshotApi`, `src/lib/goal`, `src/lib/shutdownApi`, `src/lib/weeklyWinsMap` | `fn:get_data_coverage` |
+| `daily_strain` | `edge:_shared`, `edge:analyze-training-load`, `edge:compute-behavior-effects`, `edge:vanguard-mcp-server`, `edge:vanguard-oracle`, `pkg:domain`, `scripts`, `src/components`, `src/lib/biometricsApi`, `src/lib/desktopDashboardFallback`, `src/lib/health`, `src/lib/healthspanApi`, `src/lib/statsOverviewApi` | `fn:get_desktop_dashboard_data`, `view:strain_correlations` |
 | `daily_win_tasks` | `edge:_shared`, `src/components`, `src/lib/dailyWinTasksApi`, `src/lib/dashboardApi`, `src/lib/daySlots`, `src/lib/db-json-guards`, `src/lib/morningPlanApi`, `src/lib/todo` | `fn:daily_win_result_for`, `fn:submit_morning_plan`, `fn:sync_todo_to_daily_win_tasks`, `fn:week_facts` |
 | `daily_wins` | `edge:_shared`, `edge:period-compare`, `edge:recap`, `edge:vanguard-eval-runner`, `edge:vanguard-oracle`, `edge:vanguard-telegram`, `edge:week-insight`, `scripts`, `src/components`, `src/lib/biometrics`, `src/lib/dailyWinTasksApi`, `src/lib/dashboardApi`, `src/lib/db-json-guards`, `src/lib/goal`, `src/lib/morningPlanApi`, `src/lib/stats`, `src/lib/todo` | `fn:get_brain_health_report`, `fn:get_data_coverage`, `fn:get_desktop_dashboard_data`, `fn:match_vanguard_content`, `fn:submit_morning_plan`, `fn:sync_daily_win_result_from_tasks`, `fn:sync_todo_to_daily_win_tasks`, `fn:week_facts` |
 | `device_signal_events` | `src/lib/deviceSignalsApi` | `fn:compute_device_signals_daily`, `fn:cron_refresh_device_signals_daily`, `cron:device-signal-events-retention` |
@@ -48,24 +49,24 @@
 | `dreams` | `src/lib/checkpoints`, `src/lib/goal`, `src/lib/projects`, `src/lib/queryKeys`, `src/lib/todo` | — |
 | `endmyopia_measurements` | `src/lib/endmyopiaApi`, `src/lib/visionApi` | — |
 | `endmyopia_prescriptions` ⚠ | — | — |
-| `entities` | `edge:_shared`, `edge:vanguard-telegram`, `scripts` | `fn:canonicalize_vanguard_entity`, `fn:find_mentioned_entities`, `fn:get_vanguard_graph_context`, `fn:resolve_entity`, `fn:resolve_entity_decision`, `fn:resolve_entity_fuzzy_candidates`, `fn:search_entity_links`, `fn:search_entity_links_fulltext`, `fn:sync_vanguard_entity_links_to_claims`, `fn:upsert_vanguard_entity_link`, `fn:vanguard_graph_cleanup` |
-| `entity_aliases` | `edge:_shared` | `fn:canonicalize_vanguard_entity`, `fn:find_mentioned_entities`, `fn:get_vanguard_graph_context`, `fn:handle_new_entity_alias`, `fn:resolve_entity_decision`, `fn:resolve_entity_fuzzy_candidates`, `fn:vanguard_graph_cleanup` |
+| `entities` | `edge:_shared`, `edge:vanguard-telegram`, `scripts` | `fn:canonicalize_vanguard_entity`, `fn:find_mentioned_entities`, `fn:get_vanguard_graph_context`, `fn:resolve_entity`, `fn:resolve_entity_decision`, `fn:resolve_entity_fuzzy_candidates`, `fn:search_entity_links`, `fn:search_entity_links_fulltext`, `fn:sync_vanguard_entity_links_to_claims`, `fn:upsert_vanguard_entity_link` |
+| `entity_aliases` | `edge:_shared` | `fn:canonicalize_vanguard_entity`, `fn:find_mentioned_entities`, `fn:get_vanguard_graph_context`, `fn:handle_new_entity_alias`, `fn:resolve_entity_decision`, `fn:resolve_entity_fuzzy_candidates` |
 | `exercise_logs` | `edge:_shared`, `edge:parse-workout-nl`, `pkg:domain`, `src/components`, `src/lib/health`, `src/lib/stats`, `src/lib/statsOverviewApi` | `fn:get_desktop_dashboard_data`, `fn:save_workout_atomic`, `fn:trg_sync_workout_session_to_calendar` |
 | `exercise_settings` | `src/lib/health` | — |
 | `fasting_logs` | `edge:analyze-food-quality`, `edge:vanguard-telegram` | — |
-| `finance_accounts` | `src/lib/finance`, `src/lib/financeApi`, `src/lib/financeMutations` | `fn:add_finance_cash_entry`, `fn:record_finance_holding_purchase`, `fn:set_bank_account_visibility`, `fn:validate_finance_bank_match` |
+| `finance_accounts` | `edge:vanguard-mcp-server`, `src/lib/finance`, `src/lib/financeApi`, `src/lib/financeMutations` | `fn:add_finance_cash_entry`, `fn:record_finance_holding_purchase`, `fn:set_bank_account_visibility`, `fn:validate_finance_bank_match` |
 | `finance_alert_log` | `edge:vanguard-push-reminder` | — |
 | `finance_bills` | `src/lib/financeApi`, `src/lib/financeMutations` | — |
-| `finance_category_budgets` | `edge:vanguard-push-reminder`, `edge:widget-finance`, `src/lib/finance` | — |
+| `finance_category_budgets` | `edge:vanguard-mcp-server`, `edge:vanguard-push-reminder`, `edge:widget-finance`, `src/lib/finance` | — |
 | `finance_goals` | `src/lib/finance`, `src/lib/financeApi`, `src/lib/financeMutations` | — |
 | `finance_holding_events` | `src/lib/finance` | `fn:log_finance_holding_event` |
-| `finance_holdings` | `src/lib/finance` | `fn:log_finance_holding_event`, `fn:record_finance_holding_purchase` |
+| `finance_holdings` | `edge:vanguard-mcp-server`, `src/lib/finance` | `fn:log_finance_holding_event`, `fn:record_finance_holding_purchase` |
 | `finance_income_sources` | `src/lib/financeApi`, `src/lib/financeMutations` | — |
-| `finance_portfolio_daily` ⚠ | — | — |
+| `finance_portfolio_daily` | `edge:vanguard-mcp-server` | — |
 | `finance_price_history` | `src/lib/finance` | — |
 | `finance_profile` | `src/lib/finance`, `src/lib/financeApi` | — |
 | `finance_snapshots` | `scripts`, `src/lib/finance`, `src/lib/financeApi` | — |
-| `finance_subscriptions` | `src/lib/financeApi`, `src/lib/financeMutations` | — |
+| `finance_subscriptions` | `edge:vanguard-mcp-server`, `src/lib/financeApi`, `src/lib/financeMutations` | — |
 | `finance_transactions` | `src/lib/finance`, `src/lib/financeApi`, `src/lib/financeMutations`, `src/lib/goal` | `fn:add_finance_cash_entry` |
 | `finance_wishlist` | `src/lib/finance`, `src/lib/financeApi`, `src/lib/financeMutations` | — |
 | `food_corrections` | `edge:parse-food-nl`, `edge:vanguard-librarian` | `fn:save_food_correction` |
@@ -77,23 +78,23 @@
 | `food_reference_pl` | `edge:vanguard-nutrition-coach`, `src/lib/health` | — |
 | `food_reference_usda` | `edge:food-reference-embed` | `fn:match_food_reference_usda`, `fn:search_food_reference_usda`, `fn:set_food_reference_embeddings` |
 | `friction_events` | `edge:_shared`, `edge:recap`, `edge:vanguard-analyst`, `edge:vanguard-auto-classify`, `edge:vanguard-oracle` | `view:confirmed_friction_events`, `view:v_friction_daily_qa`, `view:v_friction_debug`, `view:v_friction_pipeline_status`, `view:v_friction_review` |
-| `goal_kpis` | `edge:_shared`, `edge:recap`, `edge:vanguard-oracle`, `pkg:domain`, `src/lib/closer`, `src/lib/directionApi`, `src/lib/goal`, `src/lib/projects` | `fn:closer_daily_refresh_weekly_kpis`, `fn:health_coach_fingerprint`, `fn:save_health_goals` |
-| `habit_logs` | `edge:_shared`, `edge:compute-behavior-effects`, `edge:recap`, `src/lib/desktopDashboardFallback`, `src/lib/desktopDashboardTypes`, `src/lib/goal`, `src/lib/health`, `src/lib/multiDomainMatrixApi`, `src/lib/stats` | `fn:get_desktop_dashboard_data`, `view:vanguard_consolidated_activities` |
-| `habits` | `edge:_shared`, `edge:compute-behavior-effects`, `pkg:domain`, `src/components`, `src/lib/desktopDashboardApi`, `src/lib/desktopDashboardFallback`, `src/lib/desktopDashboardTypes`, `src/lib/health`, `src/lib/stats` | `fn:get_desktop_dashboard_data`, `view:vanguard_consolidated_activities` |
+| `goal_kpis` | `edge:_shared`, `edge:recap`, `edge:vanguard-mcp-server`, `edge:vanguard-oracle`, `pkg:domain`, `src/lib/closer`, `src/lib/directionApi`, `src/lib/goal`, `src/lib/projects` | `fn:closer_daily_refresh_weekly_kpis`, `fn:health_coach_fingerprint`, `fn:save_health_goals` |
+| `habit_logs` | `edge:_shared`, `edge:compute-behavior-effects`, `edge:recap`, `edge:vanguard-mcp-server`, `src/lib/desktopDashboardFallback`, `src/lib/desktopDashboardTypes`, `src/lib/goal`, `src/lib/health`, `src/lib/multiDomainMatrixApi`, `src/lib/stats` | `fn:get_desktop_dashboard_data`, `view:vanguard_consolidated_activities` |
+| `habits` | `edge:_shared`, `edge:compute-behavior-effects`, `edge:vanguard-mcp-server`, `pkg:domain`, `src/components`, `src/lib/desktopDashboardApi`, `src/lib/desktopDashboardFallback`, `src/lib/desktopDashboardTypes`, `src/lib/health`, `src/lib/stats` | `fn:get_desktop_dashboard_data`, `view:vanguard_consolidated_activities` |
 | `health_coach_jobs` | — | `fn:claim_health_coach_job`, `fn:complete_health_plan_job`, `fn:dispatch_health_coach_jobs`, `fn:enqueue_health_coach_job`, `fn:fail_health_coach_job` |
 | `healthspan_checkins` | `edge:vanguard-oracle`, `src/lib/healthspanCheckinsApi` | — |
 | `healthspan_levers` | `edge:vanguard-oracle`, `src/lib/healthspanCheckinsApi` | — |
 | `healthspan_snapshots` | `edge:vanguard-oracle`, `src/lib/healthspanApi`, `src/lib/healthspanHistoryApi` | — |
 | `intervals_tokens` | `edge:sync` | — |
 | `knowledge_insight_cards` | `edge:vanguard-oracle` | — |
-| `kpi_entries` | `edge:recap`, `src/lib/closer`, `src/lib/goal` | `fn:closer_daily_refresh_weekly_kpis`, `fn:increment_kpi_entry_for_week` |
+| `kpi_entries` | `edge:recap`, `edge:vanguard-mcp-server`, `src/lib/closer`, `src/lib/goal` | `fn:closer_daily_refresh_weekly_kpis`, `fn:increment_kpi_entry_for_week` |
 | `learning_assignments` | `src/lib/learning` | `fn:log_learning_progress` |
 | `learning_progress_log` | `src/lib/learning` | `fn:log_learning_progress` |
 | `learning_skills` | `src/lib/directionApi`, `src/lib/learning` | — |
-| `learning_week_focus` | `src/lib/directionApi` | — |
-| `learning_week_pins` | `src/lib/directionApi` | `fn:sync_link_read_to_growth_pins`, `fn:sync_todo_done_to_growth_pins` |
+| `learning_week_focus` ⚠ | — | — |
+| `learning_week_pins` | — | `fn:sync_link_read_to_growth_pins`, `fn:sync_todo_done_to_growth_pins` |
 | `library_items` | `src/lib/learning` | `fn:log_learning_progress` |
-| `life_goals` | `edge:recap`, `edge:vanguard-oracle`, `src/lib/desktopDashboardFallback`, `src/lib/goal`, `src/lib/stats` | `fn:get_desktop_dashboard_data` |
+| `life_goals` | `edge:recap`, `edge:vanguard-mcp-server`, `edge:vanguard-oracle`, `src/lib/desktopDashboardFallback`, `src/lib/goal`, `src/lib/stats` | `fn:get_desktop_dashboard_data` |
 | `life_obligations` | `edge:vanguard-push-reminder`, `src/lib/lifeObligationsApi` | `fn:push_reminder_snapshot` |
 | `life_targets` | `edge:vanguard-oracle`, `src/components`, `src/lib/lifeGoals`, `src/lib/lifeTargetsApi` | — |
 | `location_history` | `src/lib/deviceSignalsDailyApi`, `src/lib/locationHistoryApi`, `src/lib/stats` | — |
@@ -102,7 +103,7 @@
 | `medical_events` | `src/lib/health` | — |
 | `medical_lab_results` | `edge:_shared`, `src/lib/getBased`, `src/lib/health` | — |
 | `medical_prevention_actions` | `src/lib/health` | — |
-| `monthly_reviews` | `edge:recap`, `src/lib/goal`, `src/lib/growth` | — |
+| `monthly_reviews` | `edge:recap`, `edge:vanguard-mcp-server`, `src/lib/goal`, `src/lib/growth` | — |
 | `note_attachments` | `src/lib/noteAttachmentsApi` | — |
 | `note_drawings` | `src/lib/noteDrawingsApi` | — |
 | `note_folders` | `src/lib/noteFoldersApi` | `fn:delete_note_folder_hierarchy`, `fn:enforce_note_folder_hierarchy`, `fn:enforce_note_folder_owner` |
@@ -113,11 +114,11 @@
 | `nutrition_meal_memories` | `edge:parse-food-nl`, `src/lib/health` | `fn:confirm_nutrition_meal_capture` |
 | `nutrition_meal_photos` | `edge:food-integrity-audit`, `pkg:domain`, `src/lib/health` | — |
 | `nutrition_profile` | `edge:_shared`, `edge:analyze-food-quality`, `edge:parse-food-nl`, `edge:vanguard-oracle`, `pkg:domain`, `src/components`, `src/lib/biometricsApi`, `src/lib/desktopDashboardApi`, `src/lib/desktopDashboardFallback`, `src/lib/health`, `src/lib/healthspanApi`, `src/lib/lifeGoals`, `src/lib/lifeTargetsApi`, `src/lib/statsOverviewApi`, `src/lib/userSettingsApi` | `fn:compute_navy_bf`, `fn:save_health_goals` |
-| `nutrition_targets` | `edge:_shared`, `edge:period-compare`, `edge:vanguard-nutrition-coach`, `edge:widget-food`, `pkg:domain`, `src/lib/desktopDashboardApi`, `src/lib/desktopDashboardFallback`, `src/lib/health`, `src/lib/morningPlanApi`, `src/lib/stats` | — |
+| `nutrition_targets` | `edge:_shared`, `edge:period-compare`, `edge:vanguard-mcp-server`, `edge:vanguard-nutrition-coach`, `edge:widget-food`, `pkg:domain`, `src/lib/desktopDashboardApi`, `src/lib/desktopDashboardFallback`, `src/lib/health`, `src/lib/morningPlanApi`, `src/lib/stats` | — |
 | `oracle_clarification_requests` | `edge:vanguard-eval-interview`, `edge:vanguard-oracle`, `edge:vanguard-telegram`, `src/lib/actionCenterApi` | — |
 | `oracle_pending_actions` ⚠ | — | — |
 | `oracle_recommendations` | `edge:_shared`, `edge:vanguard-analyst`, `edge:vanguard-backtester`, `edge:vanguard-oracle`, `src/lib/recommendationsApi` | — |
-| `oura_daily_summary` | `edge:_shared`, `edge:analyze-training-load`, `edge:period-compare`, `edge:recap`, `edge:sync`, `edge:vanguard-eval-interview`, `edge:vanguard-nightly`, `edge:vanguard-nutrition-coach`, `edge:vanguard-oracle`, `pkg:domain`, `scripts`, `src/components`, `src/hooks/useSyncOura`, `src/lib/biometrics`, `src/lib/biometricsApi`, `src/lib/chronicle`, `src/lib/dashboardApi`, `src/lib/desktopDashboardFallback`, `src/lib/goal`, `src/lib/health`, `src/lib/healthspanApi`, `src/lib/multiDomainMatrixApi`, `src/lib/stats`, `src/lib/statsOverviewApi` | `fn:get_data_coverage`, `fn:get_desktop_dashboard_data`, `fn:refresh_oura_steps_projection`, `fn:week_facts`, `view:strain_correlations` |
+| `oura_daily_summary` | `edge:_shared`, `edge:analyze-training-load`, `edge:period-compare`, `edge:recap`, `edge:sync`, `edge:vanguard-eval-interview`, `edge:vanguard-mcp-server`, `edge:vanguard-nightly`, `edge:vanguard-nutrition-coach`, `edge:vanguard-oracle`, `pkg:domain`, `scripts`, `src/components`, `src/hooks/useSyncOura`, `src/lib/biometrics`, `src/lib/biometricsApi`, `src/lib/chronicle`, `src/lib/desktopDashboardFallback`, `src/lib/goal`, `src/lib/health`, `src/lib/healthspanApi`, `src/lib/multiDomainMatrixApi`, `src/lib/stats`, `src/lib/statsOverviewApi` | `fn:get_data_coverage`, `fn:get_desktop_dashboard_data`, `fn:refresh_oura_steps_projection`, `fn:week_facts`, `view:strain_correlations` |
 | `oura_enhanced` | `edge:_shared`, `edge:sync`, `edge:vanguard-analyst`, `scripts`, `src/components`, `src/lib/biometrics`, `src/lib/biometricsApi`, `src/lib/deviceSignalsDailyApi`, `src/lib/healthspanApi`, `src/lib/stats` | `fn:project_oura_daily_steps`, `fn:refresh_oura_steps_projection` |
 | `oura_heartrate` | `edge:_shared`, `edge:sync` | `view:oura_hr_zones_daily` |
 | `oura_hr_daily` | `edge:_shared`, `edge:sync` | — |
@@ -132,19 +133,22 @@
 | `push_fcm_tokens` | `edge:vanguard-push-reminder`, `src/hooks/usePushNotifications`, `src/lib/push` | `fn:push_reminder_snapshot` |
 | `push_subscriptions` | `edge:vanguard-push-reminder`, `src/hooks/usePushNotifications` | `fn:push_reminder_snapshot` |
 | `reality_slides` | `src/lib/realitySlide`, `src/lib/realitySlideApi` | `fn:set_reality_slide` |
-| `relations` | — | `fn:check_graph_relation_known`, `fn:deprecate_superseded_facts`, `fn:get_vanguard_graph_context`, `fn:search_entity_links`, `fn:search_entity_links_fulltext`, `fn:sync_vanguard_entity_links_to_claims`, `fn:upsert_vanguard_entity_link` |
+| `relations` | `edge:_shared` | `fn:check_graph_relation_known`, `fn:deprecate_superseded_facts`, `fn:get_vanguard_graph_context`, `fn:search_entity_links`, `fn:search_entity_links_fulltext`, `fn:sync_vanguard_entity_links_to_claims`, `fn:upsert_vanguard_entity_link` |
 | `sales_playbook_criteria` | `edge:_shared`, `pkg:domain` | — |
 | `self_experiments` | `src/components` | — |
+| `sparky_mcp_access_tokens` | `edge:vanguard-mcp-server` | — |
+| `sparky_mcp_task_requests` | `edge:vanguard-mcp-server` | `fn:resolve_sparky_mcp_task` |
 | `sprint_goals` | `edge:recap`, `edge:vanguard-oracle`, `src/lib/desktopDashboardFallback`, `src/lib/goal` | `fn:get_desktop_dashboard_data` |
 | `sprint_reviews` | `src/lib/goal` | — |
-| `strava_activities` | `edge:period-compare`, `edge:sync`, `scripts`, `src/lib/biometrics`, `src/lib/stats` | `fn:trg_sync_strava_activity_to_calendar`, `view:strava_activities_clean` |
+| `strava_activities` | `edge:period-compare`, `edge:sync`, `src/lib/biometrics`, `src/lib/stats` | `fn:trg_sync_strava_activity_to_calendar`, `view:strava_activities_clean` |
 | `strava_tokens` ⚠ | — | — |
-| `supplement_logs` | `edge:_shared`, `edge:vanguard-telegram`, `src/lib/biometrics`, `src/lib/health` | — |
-| `supplements` | `edge:_shared`, `edge:vanguard-push-reminder`, `edge:vanguard-telegram`, `src/lib/health` | `fn:push_reminder_snapshot` |
+| `supplement_logs` | `edge:_shared`, `edge:vanguard-mcp-server`, `edge:vanguard-telegram`, `src/lib/biometrics`, `src/lib/health` | — |
+| `supplements` | `edge:_shared`, `edge:vanguard-mcp-server`, `edge:vanguard-push-reminder`, `edge:vanguard-telegram`, `src/lib/health` | `fn:push_reminder_snapshot` |
 | `system_proposals` | `edge:vanguard-oracle`, `src/lib/actionCenterApi`, `src/lib/systemProposals` | `fn:sync_friction_proposals` |
 | `telegram_day_summaries` | `edge:telegram-day-summary` | — |
 | `todo_attachments` | `src/lib/todo` | — |
-| `todo_items` | `edge:recap`, `edge:vanguard-auto-classify`, `edge:vanguard-oracle`, `edge:vanguard-push-reminder`, `edge:vanguard-telegram`, `edge:widget-tasks`, `src/components`, `src/lib/behavior`, `src/lib/checkpoints`, `src/lib/desktopDashboardFallback`, `src/lib/directionApi`, `src/lib/morningPlanApi`, `src/lib/nudgeApi`, `src/lib/queryKeys`, `src/lib/todo`, `src/lib/workspacePrefetch` | `fn:create_next_recurring_todo`, `fn:get_desktop_dashboard_data`, `fn:push_reminder_snapshot`, `fn:submit_morning_plan`, `fn:sync_daily_win_tasks_to_todo` |
+| `todo_items` | `edge:recap`, `edge:vanguard-auto-classify`, `edge:vanguard-mcp-server`, `edge:vanguard-oracle`, `edge:vanguard-push-reminder`, `edge:vanguard-telegram`, `edge:widget-tasks`, `src/components`, `src/lib/behavior`, `src/lib/checkpoints`, `src/lib/desktopDashboardFallback`, `src/lib/directionApi`, `src/lib/morningPlanApi`, `src/lib/nudgeApi`, `src/lib/queryKeys`, `src/lib/todo`, `src/lib/workspacePrefetch` | `fn:create_next_recurring_todo`, `fn:get_desktop_dashboard_data`, `fn:push_reminder_snapshot`, `fn:resolve_sparky_mcp_task`, `fn:submit_morning_plan`, `fn:sync_daily_win_tasks_to_todo` |
+| `todo_reschedules` | — | `fn:log_todo_reschedule` |
 | `todo_sections` | `edge:recap`, `src/components`, `src/lib/directionApi`, `src/lib/todo` | — |
 | `todo_smart_lists` | `src/components`, `src/lib/todo` | — |
 | `training_baseline_results` | `src/lib/health` | — |
@@ -154,7 +158,7 @@
 | `user_portions` | `edge:parse-food-nl`, `src/lib/health` | — |
 | `user_settings` | `edge:_shared`, `edge:sync`, `edge:vanguard-analyst`, `edge:vanguard-wiki-compiler`, `src/components`, `src/hooks/useUserSettings`, `src/lib/biometrics`, `src/lib/native`, `src/lib/noteViewPreferences`, `src/lib/userSettingsApi` | `cron:archive-oura-hr-daily` |
 | `vanguard_behavioral_patterns` | `edge:_shared`, `edge:recap`, `edge:vanguard-analyst`, `edge:vanguard-eval-interview`, `edge:vanguard-wiki-compiler`, `src/lib/generalMemoryApi` | `fn:get_desktop_dashboard_data` |
-| `vanguard_calendar` | `edge:_shared`, `edge:calendar-write`, `edge:vanguard-oracle`, `edge:vanguard-push-reminder`, `pkg:domain`, `src/components`, `src/hooks/useSyncActivities`, `src/hooks/useSyncOura`, `src/lib/calendarAgendaApi`, `src/lib/calendarApi`, `src/lib/dashboardApi`, `src/lib/morningPlanApi`, `src/lib/workspacePrefetch` | `fn:push_reminder_snapshot`, `fn:replace_calendar_window`, `fn:trg_deduplicate_calendar_sleep`, `fn:trg_sync_oura_sleep_to_calendar`, `fn:trg_sync_strava_activity_to_calendar`, `fn:trg_sync_workout_session_to_calendar` |
+| `vanguard_calendar` | `edge:_shared`, `edge:calendar-write`, `edge:vanguard-mcp-server`, `edge:vanguard-oracle`, `edge:vanguard-push-reminder`, `pkg:domain`, `src/components`, `src/hooks/useSyncActivities`, `src/hooks/useSyncOura`, `src/lib/calendarAgendaApi`, `src/lib/calendarApi`, `src/lib/dashboardApi`, `src/lib/morningPlanApi`, `src/lib/workspacePrefetch` | `fn:push_reminder_snapshot`, `fn:replace_calendar_window`, `fn:trg_deduplicate_calendar_sleep`, `fn:trg_sync_oura_sleep_to_calendar`, `fn:trg_sync_strava_activity_to_calendar`, `fn:trg_sync_workout_session_to_calendar`, `view:vanguard_calendar_spheres` |
 | `vanguard_calendar_watch` | `edge:_shared`, `edge:calendar-watch` | — |
 | `vanguard_core_memory_revisions` | `src/lib/coreMemoryHistoryApi` | `fn:record_core_memory_revision`, `fn:restore_core_memory_revision` |
 | `vanguard_curation_reports` ⚠ | — | — |
@@ -169,29 +173,29 @@
 | `vanguard_identity` | — | `fn:get_brain_health_report` |
 | `vanguard_iron_rules` | `edge:vanguard-oracle` | — |
 | `vanguard_knowledge` | `edge:_shared`, `edge:vanguard-architect`, `edge:vanguard-wiki-compiler` | `fn:get_brain_health_report`, `fn:get_desktop_dashboard_data`, `fn:match_vanguard_content` |
-| `vanguard_links` | `edge:recap`, `edge:vanguard-capture`, `edge:vanguard-keep-triage`, `edge:vanguard-telegram`, `src/lib/behavior`, `src/lib/directionApi`, `src/lib/linksApi`, `src/lib/nudgeApi` | — |
+| `vanguard_links` | `edge:recap`, `edge:vanguard-capture`, `edge:vanguard-keep-triage`, `edge:vanguard-telegram`, `src/lib/behavior`, `src/lib/linksApi`, `src/lib/nudgeApi` | — |
 | `vanguard_llm_usage` | `edge:_shared`, `scripts` | `fn:cleanup_old_logs` |
-| `vanguard_notes` | `edge:vanguard-oracle`, `edge:vanguard-telegram`, `edge:widget-tasks`, `src/lib/behavior`, `src/lib/notesApi`, `src/lib/nudgeApi` | `fn:delete_note_folder_hierarchy`, `fn:enforce_note_drawing_owner` |
+| `vanguard_notes` | `edge:vanguard-mcp-server`, `edge:vanguard-oracle`, `edge:vanguard-telegram`, `edge:widget-tasks`, `src/lib/behavior`, `src/lib/notesApi`, `src/lib/nudgeApi` | `fn:delete_note_folder_hierarchy`, `fn:enforce_note_drawing_owner` |
 | `vanguard_oracle_runs` | `edge:vanguard-oracle` | `fn:cleanup_old_logs` |
 | `vanguard_pipeline_runs` | `edge:vanguard-nightly`, `scripts` | `fn:cleanup_old_logs` |
 | `vanguard_predictions` | `edge:_shared`, `edge:vanguard-backtester`, `src/lib/predictionsApi`, `src/lib/systemApi` | — |
 | `vanguard_preferences` | `edge:_shared`, `edge:sync`, `edge:vanguard-oracle`, `edge:vanguard-telegram`, `pkg:domain`, `src/lib/aiContextPreferences`, `src/lib/coreMemoryHistoryApi`, `src/lib/health`, `src/lib/todayLayoutApi` | `fn:health_coach_fingerprint`, `fn:restore_core_memory_revision`, `fn:save_health_goals` |
 | `vanguard_raw_events` | `edge:vanguard-capture` | `fn:cleanup_old_logs` |
-| `vanguard_stream` | `edge:_shared`, `edge:period-compare`, `edge:recap`, `edge:telegram-day-summary`, `edge:vanguard-analyst`, `edge:vanguard-architect`, `edge:vanguard-auto-classify`, `edge:vanguard-eval-interview`, `edge:vanguard-metabolism`, `edge:vanguard-oracle`, `edge:vanguard-push-reminder`, `edge:vanguard-telegram`, `edge:vanguard-wiki-compiler`, `edge:week-insight`, `pkg:domain`, `src/components`, `src/lib/behavior`, `src/lib/chronicle`, `src/lib/goal`, `src/lib/stats`, `src/lib/todo` | `fn:get_brain_health_report`, `fn:get_desktop_dashboard_data`, `fn:match_vanguard_content`, `fn:week_facts`, `view:v_friction_daily_qa`, `view:v_friction_debug`, `view:v_friction_pipeline_status`, `view:v_friction_review` |
-| `vanguard_telegram_inbox` | `edge:vanguard-nightly`, `edge:vanguard-telegram`, `edge:vanguard-telegram-worker` | `fn:claim_telegram_inbox`, `fn:complete_telegram_inbox`, `fn:fail_telegram_inbox`, `fn:trigger_vanguard_telegram_worker`, `fn:vanguard_inbox_watchdog` |
+| `vanguard_stream` | `edge:_shared`, `edge:period-compare`, `edge:recap`, `edge:telegram-day-summary`, `edge:vanguard-analyst`, `edge:vanguard-architect`, `edge:vanguard-auto-classify`, `edge:vanguard-eval-interview`, `edge:vanguard-mcp-server`, `edge:vanguard-metabolism`, `edge:vanguard-oracle`, `edge:vanguard-push-reminder`, `edge:vanguard-telegram`, `edge:vanguard-wiki-compiler`, `edge:week-insight`, `pkg:domain`, `src/components`, `src/lib/behavior`, `src/lib/chronicle`, `src/lib/goal`, `src/lib/stats`, `src/lib/todo` | `fn:get_brain_health_report`, `fn:get_desktop_dashboard_data`, `fn:match_vanguard_content`, `fn:week_facts`, `view:v_friction_daily_qa`, `view:v_friction_debug`, `view:v_friction_pipeline_status`, `view:v_friction_review` |
+| `vanguard_telegram_inbox` | `edge:vanguard-nightly`, `edge:vanguard-telegram` | `fn:claim_telegram_inbox`, `fn:complete_telegram_inbox`, `fn:fail_telegram_inbox`, `fn:trigger_vanguard_telegram_worker`, `fn:vanguard_inbox_watchdog` |
 | `vanguard_time_budgets` | `src/components` | — |
 | `vanguard_tokens` | `edge:_shared`, `edge:sync`, `scripts` | — |
 | `vanguard_wiki_pages` | `edge:vanguard-eval-interview`, `edge:vanguard-oracle`, `edge:vanguard-wiki-compiler`, `src/lib/generalMemoryApi` | `fn:get_desktop_dashboard_data` |
 | `vanguard_wiki_review_items` | `edge:vanguard-eval-interview`, `edge:vanguard-wiki-compiler` | — |
 | `vanguard_wiki_runs` | `edge:vanguard-wiki-compiler` | — |
 | `vanguard_wiki_sources` | `edge:vanguard-wiki-compiler`, `src/lib/wikiSources`, `src/lib/wikiSourcesApi` | — |
-| `vanguard_world_state` | `edge:_shared`, `src/lib/dashboardApi`, `src/lib/worldStateApi` | — |
+| `vanguard_world_state` | `edge:_shared`, `src/lib/worldStateApi` | — |
 | `view_events` | `src/lib/dashboardApi` | `fn:cleanup_old_logs` |
 | `vision_board_items` | `src/components`, `src/lib/dreamsApi` | — |
 | `weather_daily` | `edge:_shared` | — |
-| `weekly_reviews` | `edge:recap`, `src/components`, `src/lib/goal`, `src/lib/stats` | `fn:week_facts` |
+| `weekly_reviews` | `edge:recap`, `edge:vanguard-mcp-server`, `src/lib/goal`, `src/lib/stats`, `src/lib/todo` | `fn:week_facts` |
 | `widget_tokens` | `edge:_shared`, `edge:widget-food` | — |
-| `workout_sessions` | `edge:_shared`, `edge:analyze-food-quality`, `edge:analyze-training-load`, `edge:period-compare`, `edge:vanguard-nutrition-coach`, `pkg:domain`, `scripts`, `src/components`, `src/hooks/useSyncActivities`, `src/lib/biometrics`, `src/lib/biometricsApi`, `src/lib/chronicle`, `src/lib/dashboardApi`, `src/lib/desktopDashboardFallback`, `src/lib/goal`, `src/lib/health`, `src/lib/healthspanApi`, `src/lib/stats`, `src/lib/statsOverviewApi` | `fn:get_desktop_dashboard_data`, `fn:save_workout_atomic`, `fn:week_facts`, `view:vanguard_consolidated_activities` |
+| `workout_sessions` | `edge:_shared`, `edge:analyze-food-quality`, `edge:analyze-training-load`, `edge:period-compare`, `edge:vanguard-mcp-server`, `edge:vanguard-nutrition-coach`, `pkg:domain`, `scripts`, `src/components`, `src/hooks/useSyncActivities`, `src/lib/biometrics`, `src/lib/biometricsApi`, `src/lib/chronicle`, `src/lib/desktopDashboardFallback`, `src/lib/goal`, `src/lib/health`, `src/lib/healthspanApi`, `src/lib/stats`, `src/lib/statsOverviewApi` | `fn:get_desktop_dashboard_data`, `fn:save_workout_atomic`, `fn:week_facts`, `view:vanguard_consolidated_activities` |
 
 ## Views
 
@@ -201,10 +205,11 @@
 | `nutrition_estimate_errors` ⚠ | — | — |
 | `oura_hr_zones_daily` | `edge:_shared`, `edge:vanguard-analyst` | — |
 | `strain_correlations` ⚠ | — | — |
-| `strava_activities_clean` | `edge:_shared`, `edge:analyze-food-quality`, `edge:analyze-training-load`, `edge:period-compare`, `edge:recap`, `edge:vanguard-nutrition-coach`, `pkg:domain`, `src/components`, `src/hooks/useSyncActivities`, `src/lib/biometrics`, `src/lib/biometricsApi`, `src/lib/chronicle`, `src/lib/desktopDashboardFallback`, `src/lib/health`, `src/lib/healthspanApi`, `src/lib/stats` | `fn:get_desktop_dashboard_data`, `fn:link_planned_running_activity`, `view:strain_correlations` |
+| `strava_activities_clean` | `edge:_shared`, `edge:analyze-food-quality`, `edge:analyze-training-load`, `edge:period-compare`, `edge:recap`, `edge:vanguard-mcp-server`, `edge:vanguard-nutrition-coach`, `pkg:domain`, `src/components`, `src/hooks/useSyncActivities`, `src/lib/biometrics`, `src/lib/biometricsApi`, `src/lib/chronicle`, `src/lib/desktopDashboardFallback`, `src/lib/health`, `src/lib/healthspanApi`, `src/lib/stats` | `fn:get_desktop_dashboard_data`, `fn:link_planned_running_activity`, `view:strain_correlations` |
 | `v_friction_daily_qa` ⚠ | — | — |
 | `v_friction_debug` ⚠ | — | — |
 | `v_friction_pipeline_status` ⚠ | — | — |
 | `v_friction_review` ⚠ | — | — |
 | `v_graph_temporal_guard` ⚠ | — | — |
+| `vanguard_calendar_spheres` ⚠ | — | — |
 | `vanguard_consolidated_activities` | `edge:_shared` | — |
