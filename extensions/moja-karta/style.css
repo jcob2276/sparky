@@ -74,9 +74,13 @@ main { flex: 1 0 auto; width: 100%; max-width: 1360px; margin: 0 auto; padding: 
 .segs:empty { display: none; }
 .segs i { flex: 1; height: 3px; border-radius: 9px; background: rgba(255,255,255,.13); transition: background-color .3s ease; }
 .segs i.on { background: var(--good); }
-.f-item { display: flex; align-items: center; gap: 9px; padding: 4px; border-radius: 9px; }
-.f-item .t { flex: 1; min-width: 0; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* pięć kafli dzieli całą wysokość karty */
+.focus-list { display: flex; flex-direction: column; gap: clamp(3px, .8vh, 8px); }
+.f-item { flex: 1 1 0; display: flex; align-items: center; gap: 12px; min-height: 28px; max-height: 96px; padding: 0 12px; border-radius: 12px; background: rgba(255,255,255,.055); transition: background-color .15s ease; }
+.f-item .chk { width: 20px; height: 20px; font-size: 12px; }
+.f-item .t { flex: 1; min-width: 0; font-size: clamp(13px, 1.8vh, 15.5px); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .f-item .cat, .f-item .d { flex: none; font-size: 11px; color: var(--faint); }
+.f-item.is-done { background: rgba(126,226,160,.1); }
 .f-item.is-done .t { color: var(--faint); text-decoration: line-through; }
 .f-item.saving, .task.saving { opacity: .55; }
 .focus-hint { font-size: 12px; color: var(--muted); padding: 0 2px; }
@@ -173,7 +177,8 @@ kbd { display: inline-block; min-width: 16px; margin: 0 3px 0 8px; padding: 0 4p
 
 @media (hover: hover) {
   .head-link:hover { color: var(--accent); }
-  .task:hover, .f-item:hover, .ev:hover, .wd:hover:not(.sel), .link:hover { background: var(--hover); }
+  .task:hover, .ev:hover, .wd:hover:not(.sel), .link:hover { background: var(--hover); }
+  .f-item:not(.is-done):hover { background: rgba(255,255,255,.1); }
   .chk:hover { border-color: var(--good); }
   .task:hover .drop { width: 18px; opacity: 1; }
   .task .drop:hover { background: rgba(255,255,255,.14); color: var(--text); }
