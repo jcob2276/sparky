@@ -413,6 +413,7 @@ function renderFocus() {
   const todayWins = lastWins && lastWins.date === todayKey() ? lastWins.wins : [];
   list.innerHTML = "";
   hint.textContent = "";
+  $("focusSegs").innerHTML = todayWins.map((_, i) => `<i class="${i < todayWins.filter((w) => w.done).length ? "on" : ""}"></i>`).join("");
   if (!todayWins.length) {
     // brak planu na dziś: jedno zdanie i droga do Sparky (albo stan synchronizacji, jeśli to ona nie działa)
     $("focusMeta").textContent = "";
@@ -488,7 +489,7 @@ function renderTasks(snap) {
   const pending = addingTasks.filter((p) => !snap.tasks.some((t) => t.title === p.title));
   const mins = Math.round((Date.now() - snap.at) / 60000);
   const ago = mins < 2 ? "" : mins < 60 ? ` · ${mins} min temu` : ` · ${Math.round(mins / 60)} godz. temu`;
-  $("tasksMeta").textContent = `${s.counts.open + pending.length} otw.` + (s.counts.overdue ? ` · ${s.counts.overdue} zaległych` : "") + ago;
+  $("tasksMeta").innerHTML = `${s.counts.open + pending.length} otw.` + (s.counts.overdue ? ` · <span class="late">${s.counts.overdue} zaległych</span>` : "") + ago;
   body.innerHTML = "";
   if (!s.tasks.length && !pending.length) { body.innerHTML = `<div class="empty">Pusto. Nic nie czeka 🎉</div>`; return; }
   pending.forEach((p) => body.appendChild(taskRow({ title: p.title, important: p.important, due: p.due, time: p.time }, s.today, true)));
@@ -681,7 +682,7 @@ function parseQuickTask(text) {
   let title = text.trim(), important = false, due = null, time = null, priority = null, category = null, section = null;
   const tags = [];
   const sectionList = (lastTaskSnap && lastTaskSnap.sections) || [];
-  title = title.replace(/(^|\s)#([\p{L}\d_-]{2,40})/gu, (all, pre, tag) => {
+  title = title.replace(/(^|\s)[#@]([\p{L}\d_-]{2,40})/gu, (all, pre, tag) => {
     const r = resolveHashtag(tag, sectionList);
     if (r.category && !category) category = r.category;
     else if (r.section && !section) section = r.section;
@@ -718,9 +719,9 @@ function parseQuickTask(text) {
     } else if (!priority && (m = title.match(/\s+p([1-4])$/i))) {
       priority = PRIORITIES[m[1]];
       if (priority === "urgent") important = true;
-    } else if (!section && (m = title.match(/\s+#?(\S+)$/)) && SECTION_TOKENS.some(([re]) => re.test(m[1]))) {
+    } else if (!section && (m = title.match(/\s+[#@]?(\S+)$/)) && SECTION_TOKENS.some(([re]) => re.test(m[1]))) {
       section = SECTION_TOKENS.find(([re]) => re.test(m[1]))[1];
-    } else if (!category && (m = title.match(/\s+#?(\S+)$/)) && SPHERES.some(([re]) => re.test(m[1]))) {
+    } else if (!category && (m = title.match(/\s+[#@]?(\S+)$/)) && SPHERES.some(([re]) => re.test(m[1]))) {
       category = SPHERES.find(([re]) => re.test(m[1]))[1];
     } else break;
     title = title.slice(0, m.index).trim();
@@ -820,9 +821,15 @@ if (typeof chrome !== "undefined" && chrome.storage) {
 const WD = ["nd", "pn", "wt", "śr", "cz", "pt", "sb"]; // krótkie, równej szerokości etykiety dni
 // ---------- kalendarz Sparky (vanguard_calendar: Google + Sparky + treningi) ----------
 let calSnap = null;
+// Tydzień jako siedem kolumn (bloki według godzin 6–24), pod spodem plan od wybranego dnia z wolnymi przerwami.
+// Domyślnie wybrany jest pierwszy dzień, w którym coś jeszcze czeka.
+const DAY_FROM = 6, DAY_TO = 24;
+const EVENT_COLORS = { praca: "#8ab4ff", cialo_trening: "#7ee2a0", duch_refleksja: "#9ecbff", finanse: "#ffc861", relacje_rodzina: "#c9a7ff", odpoczynek_regeneracja: "#ff9db0" };
+let selectedDay = null;
 function renderAgenda() {
-  const body = $("agendaBody");
+  const body = $("agendaBody"), strip = $("weekStrip");
   if (!calSnap) {
+    strip.innerHTML = "";
     body.innerHTML = `<div class="empty">Łączę się z kalendarzem Sparky…<br><small id="calDiag"></small></div>`;
     if (typeof chrome !== "undefined" && chrome.storage) {
       chrome.storage.local.get("sparkySyncStatus").then((r) => {
@@ -831,76 +838,76 @@ function renderAgenda() {
         const msg = /^ok/.test(st.status) && !/wydarzeń|kalendarz:/.test(st.status)
           ? "Stara wersja skryptu: przeładuj rozszerzenie w chrome://extensions i odśwież Sparky."
           : /^ok/.test(st.status) && !/kalendarz:/.test(st.status) ? "" : st.status;
-        if (msg) el.innerHTML = esc(msg) + ` · <a href="${SPARKY_URL}/kalendarz" style="color:#c4b5fd">otwórz Sparky</a>`;
+        if (msg) el.innerHTML = esc(msg) + ` · <a href="${SPARKY_URL}/kalendarz">otwórz Sparky</a>`;
       });
     }
     return;
   }
-  const start = new Date(); start.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(start.getTime() + 86400000);
   const now = new Date();
+  const dayStart = (i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
   // całodniowe: Google daje datę, Postgres zapisuje ją jako północ UTC, więc bierzemy samą datę
   const localDay = (iso) => { const d = new Date(iso); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
-  const events = calSnap.events
-    .map((e) => {
-      const allDay = Boolean(e.is_all_day);
-      const s = allDay ? localDay(e.start_time) : new Date(e.start_time);
-      const en = e.end_time ? (allDay ? localDay(e.end_time) : new Date(e.end_time)) : new Date(s.getTime() + (allDay ? 86400000 : 0));
-      return { start: s, end: en, allDay, summary: e.summary || "Wydarzenie", location: e.location };
-    })
-    .filter((e) => e.end > start)
-    .sort((a, b) => Math.max(a.start, start) - Math.max(b.start, start) || b.allDay - a.allDay || a.start - b.start);
+  const events = calSnap.events.map((e) => {
+    const allDay = Boolean(e.is_all_day);
+    const start = allDay ? localDay(e.start_time) : new Date(e.start_time);
+    const end = e.end_time ? (allDay ? localDay(e.end_time) : new Date(e.end_time)) : new Date(start.getTime() + (allDay ? 86400000 : 0));
+    return { start, end, allDay, summary: e.summary || "Wydarzenie", location: e.location, color: EVENT_COLORS[e.category] || "#a99bff" };
+  }).sort((a, b) => b.allDay - a.allDay || a.start - b.start);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const from = dayStart(i), to = dayStart(i + 1);
+    return { i, from, list: events.filter((e) => e.start < to && e.end > from) };
+  });
+  const waiting = days.find((d) => d.list.some((e) => e.end > now));
+  const sel = selectedDay ?? (waiting ? waiting.i : 0);
   const fmt = (d) => d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
-  const dayOf = (e) => (e.start < start ? start : e.start);
-  const dayName = (d) => {
-    const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - start) / 86400000);
-    return diff === 0 ? "Dziś" : diff === 1 ? "Jutro" : WD[d.getDay()] + " " + d.getDate() + "." + String(d.getMonth() + 1).padStart(2, "0");
+
+  const pos = (day, d) => Math.min(100, Math.max(0, ((d - day.from) / 3600000 - DAY_FROM) / (DAY_TO - DAY_FROM) * 100));
+  strip.innerHTML = days.map((d) => {
+    const blocks = d.list.filter((e) => !e.allDay).map((e) => {
+      const top = pos(d, e.start);
+      return `<i class="${e.end <= now ? "past" : ""}" style="--c:${e.color};top:${top}%;height:${pos(d, e.end) - top}%"></i>`;
+    }).join("");
+    const nowLine = d.i === 0 ? `<s style="top:${pos(d, now)}%"></s>` : "";
+    return `<button type="button" class="wd${d.i === sel ? " sel" : ""}" data-day="${d.i}" aria-pressed="${d.i === sel}" aria-label="${esc(d.from.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" }))}: ${d.list.length} wydarzeń">` +
+      `${WD[d.from.getDay()]}<b>${d.from.getDate()}</b><span class="lane">${blocks}${nowLine}</span></button>`;
+  }).join("");
+
+  const title = (d) => {
+    const name = d.i === 0 ? "Dziś" : d.i === 1 ? "Jutro" : d.from.toLocaleDateString("pl-PL", { weekday: "long" });
+    return name.charAt(0).toUpperCase() + name.slice(1) + `, ${d.from.getDate()}.${String(d.from.getMonth() + 1).padStart(2, "0")}`;
   };
-  // zakończone wydarzenia nie zajmują miejsca: w karcie zostaje to, co przed Tobą
-  const upcoming = events.filter((e) => e.allDay || e.end > now);
-  const doneToday = events.length - upcoming.length;
-  const leftToday = upcoming.filter((e) => e.start < tomorrow).length;
-  const next = upcoming.find((e) => !e.allDay && e.start > now && e.start < tomorrow);
-  const mins = next ? Math.round((next.start - now) / 60000) : null;
-  const mAgo = Math.round((Date.now() - calSnap.at) / 60000);
-  $("agendaMeta").textContent = (next ? `za ${mins < 60 ? mins + " min" : Math.floor(mins / 60) + " h " + (mins % 60) + " min"} · ` : "") +
-    `${leftToday} dziś` + (doneToday ? ` (+${doneToday} za Tobą)` : "") +
-    (mAgo >= 10 ? ` · ${mAgo < 60 ? mAgo + " min" : Math.round(mAgo / 60) + " godz."} temu` : "");
-  renderDayBar(events.filter((e) => !e.allDay && e.start < tomorrow && e.end > start), start, now);
-  if (!upcoming.length) { body.innerHTML = `<div class="empty">Brak wydarzeń w najbliższych dniach.</div>`; return; }
-  let html = "", lastDay = "";
-  if (!leftToday) { html += `<div class="ev past first"><span class="dn">Dziś</span><span class="h"></span><span class="s">Na dziś nic więcej</span></div>`; lastDay = "Dziś"; }
-  for (const e of upcoming) {
-    const dn = dayName(dayOf(e));
-    const first = dn !== lastDay;
-    lastDay = dn;
-    const cls = !e.allDay && e.start <= now ? "now" : "";
-    const when = e.allDay ? `<span class="allday">cały dzień</span>` : e.start < start ? "do " + fmt(e.end) : fmt(e.start);
-    const tip = e.allDay ? e.summary : `${fmt(e.start)}–${fmt(e.end)} ${e.summary}` + (e.location ? ` · ${e.location}` : "");
-    html += `<a class="ev ${cls}${first ? " first" : ""}" href="${SPARKY_URL}/kalendarz" title="${esc(tip)}"><span class="dn">${first ? esc(dn) : ""}</span><span class="h">${e.allDay ? when : esc(when)}</span><span class="s">${esc(e.summary)}</span></a>`;
+  let html = "";
+  for (const d of days.slice(sel)) {
+    if (!d.list.length && d.i !== sel) continue;
+    html += `<div class="day">${esc(title(d))}</div>`;
+    if (!d.list.length) { html += `<div class="empty">Wolny dzień.</div>`; continue; }
+    let busyUntil = null;
+    for (const e of d.list) {
+      // wolne okna (od godziny) tylko w wybranym dniu, żeby reszta listy była spokojna
+      const free = d.i === sel && !e.allDay && busyUntil ? Math.floor((e.start - busyUntil) / 3600000) : 0;
+      if (free >= 1) html += `<div class="gap">wolne ${free} h</div>`;
+      if (!e.allDay && (!busyUntil || e.end > busyUntil)) busyUntil = e.end;
+      const cls = e.end <= now ? " past" : !e.allDay && e.start <= now ? " now" : "";
+      const tip = e.allDay ? e.summary : `${fmt(e.start)}–${fmt(e.end)} ${e.summary}` + (e.location ? ` · ${e.location}` : "");
+      html += `<a class="ev${cls}" style="--c:${e.color}" href="${SPARKY_URL}/kalendarz" title="${esc(tip)}"><span class="h">${e.allDay ? "cały" : e.start < d.from ? "→" + fmt(e.end) : fmt(e.start)}</span><span class="bar-c"></span><span class="s">${esc(e.summary)}</span></a>`;
+    }
   }
   body.innerHTML = html;
-}
 
-// Pasek dnia 6:00–24:00: bloki dzisiejszych wydarzeń i znacznik „teraz”; wolne okna widać od razu.
-const BAR_FROM = 6, BAR_TO = 24;
-function renderDayBar(todayEvents, start, now) {
-  const bar = $("dayBar");
-  const span = (BAR_TO - BAR_FROM) * 3600000, t0 = start.getTime() + BAR_FROM * 3600000;
-  const pos = (d) => Math.min(100, Math.max(0, ((d - t0) / span) * 100));
-  const fmt = (d) => d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
-  let html = `<div class="db-track"><div class="db-past" style="width:${pos(now)}%"></div>`;
-  for (const e of todayEvents) {
-    const l = pos(e.start), w = Math.max(0.8, pos(e.end) - l);
-    if (w <= 0 || l >= 100) continue;
-    const cls = e.end <= now ? "past" : e.start <= now ? "now" : "";
-    html += `<span class="db-ev ${cls}" style="left:${l}%;width:${w}%" title="${esc(fmt(e.start) + "–" + fmt(e.end) + " " + e.summary)}"></span>`;
-  }
-  if (now.getHours() >= BAR_FROM) html += `<span class="db-now" style="left:${pos(now)}%"></span>`;
-  html += `</div><div class="db-ticks">` + [6, 9, 12, 15, 18, 21, 24].map((h) =>
-    `<span style="left:${((h - BAR_FROM) / (BAR_TO - BAR_FROM)) * 100}%">${h}</span>`).join("") + `</div>`;
-  bar.innerHTML = html;
+  const next = events.find((e) => !e.allDay && e.start > now && e.start < dayStart(1));
+  const mins = next ? Math.round((next.start - now) / 60000) : null;
+  const left = days[0].list.filter((e) => e.end > now).length;
+  const mAgo = Math.round((Date.now() - calSnap.at) / 60000);
+  $("agendaMeta").textContent = (next ? `za ${mins < 60 ? mins + " min" : Math.floor(mins / 60) + " h " + (mins % 60) + " min"}` : left ? `${left} dziś` : "dziś pusto") +
+    (mAgo >= 10 ? ` · sprzed ${mAgo < 60 ? mAgo + " min" : Math.round(mAgo / 60) + " godz."}` : "");
 }
+$("weekStrip").addEventListener("click", (e) => {
+  const b = e.target.closest(".wd");
+  if (!b) return;
+  selectedDay = Number(b.dataset.day);
+  renderAgenda();
+  $("agendaBody").scrollTop = 0;
+});
 
 function loadAgenda() {
   if (typeof chrome === "undefined" || !chrome.storage) { renderAgenda(); return; }
@@ -912,9 +919,10 @@ function loadAgenda() {
 
 // ---------- VPS (Centrum sterowania na sparky-vps:8765, przez Tailscale) ----------
 const gb = (b) => (b / 1073741824).toFixed(1);
-function bar(label, pct, right) {
+function bar(label, pct, detail) {
   const cls = pct > 90 ? "bad" : pct > 75 ? "warn" : "";
-  return `<div class="vps-row"><div class="lab"><span>${label}</span><span>${right}</span></div><div class="bar"><i class="${cls}" style="width:${Math.min(100, Math.max(0, pct))}%"></i></div></div>`;
+  const width = Math.min(100, Math.max(0, pct));
+  return `<div title="${esc(detail)}"><div class="lab"><span>${label}</span><b>${Math.round(pct)}%</b></div><div class="bar"><i class="${cls}" style="width:${width}%"></i></div></div>`;
 }
 async function loadVps() {
   const body = $("vpsBody");
@@ -926,14 +934,15 @@ async function loadVps() {
     const mp = (100 * m.used) / m.total;
     const disk = L.disks.filter((d) => d.mount === "/")[0] || L.disks[0];
     $("vpsMeta").innerHTML = `<span class="dot"></span>${esc(L.hostname)}`;
-    body.innerHTML =
-      bar("CPU", L.cpu ?? 0, (L.cpu ?? 0).toFixed(0) + "%") +
+    const load = `load ${L.load.map((x) => x.toFixed(2)).join(" · ")} · ${String(L.uptime).replace("up ", "")}`;
+    body.innerHTML = `<div class="vps">` +
+      bar("CPU", L.cpu ?? 0, load) +
       bar("RAM", mp, `${gb(m.used)} / ${gb(m.total)} GB`) +
       (disk ? bar("Dysk", (100 * disk.used) / disk.size, `${gb(disk.used)} / ${gb(disk.size)} GB`) : "") +
-      `<div class="vps-foot">load ${L.load.map((x) => x.toFixed(2)).join(" · ")} · ${esc(String(L.uptime).replace("up ", ""))}</div>`;
+      `</div>`;
   } catch {
     $("vpsMeta").innerHTML = `<span class="dot off"></span>offline`;
-    body.innerHTML = `<div class="empty">Centrum sterowania nie odpowiada.<br>Sprawdź, czy Tailscale jest połączony i czy na VPS-ie działa <code>vps-control-center</code>.</div>`;
+    body.innerHTML = `<div class="empty">Nie odpowiada. Sprawdź Tailscale.</div>`;
   }
 }
 

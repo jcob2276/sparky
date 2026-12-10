@@ -15,8 +15,10 @@
     <header class="hero">
       <div id="greeting" class="greeting"></div>
       <div id="clock" class="clock">--:--</div>
-      <div id="date" class="date"></div>
-      <div id="weather" class="weather"></div>
+      <div class="sub">
+        <div id="date" class="date"></div>
+        <div id="weather" class="weather"></div>
+      </div>
     </header>
 
     <form id="search" class="search" action="https://www.google.com/search" method="get">
@@ -25,33 +27,33 @@
     </form>
 
     <section class="cards">
-      <article class="card" id="cardWins">
-        <div class="card-head"><a class="head-link" href="https://mysparky-os.vercel.app/dzis">🏆 <span id="focusLabel">Pięć zwycięstw</span></a><small id="focusMeta"></small></div>
-        <div id="focusList" class="card-body focus-list"></div>
-        <div id="focusHint" class="focus-hint"></div>
-        <a class="card-foot" href="https://mysparky-os.vercel.app/dzis">Plan dnia w Sparky →</a>
-      </article>
+      <div class="col">
+        <article class="card" id="cardWins">
+          <div class="card-head"><a class="head-link" href="https://mysparky-os.vercel.app/dzis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 5M16 6h4a3 3 0 0 1-4 5M12 14v4M8 20h8"/></svg><span id="focusLabel">Pięć zwycięstw</span></a><small id="focusMeta"></small></div>
+          <div id="focusSegs" class="segs" aria-hidden="true"></div>
+          <div id="focusList" class="card-body focus-list"></div>
+          <div id="focusHint" class="focus-hint"></div>
+        </article>
+
+        <article class="card" id="cardVps">
+          <div class="card-head"><a class="head-link" href="http://sparky-vps:8765"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5v.01M8 16.5v.01"/></svg>VPS</a><small id="vpsMeta"></small></div>
+          <div id="vpsBody" class="card-body"></div>
+        </article>
+      </div>
 
       <article class="card" id="cardTasks">
-        <div class="card-head"><a class="head-link" href="https://mysparky-os.vercel.app/todo">✅ Do zrobienia</a><small id="tasksMeta"></small></div>
+        <div class="card-head"><a class="head-link" href="https://mysparky-os.vercel.app/todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m9 12 2 2 4-4"/></svg>Do zrobienia</a><small id="tasksMeta"></small></div>
         <div id="tasksBody" class="card-body"></div>
         <form id="taskAdd" class="task-add" autocomplete="off">
-          <input id="taskInput" placeholder="Dodaj zadanie… (np. raport pt 15:00)" maxlength="300" title="Termin: dziś, jutro, pt, za 3 dni, 31 maja, 12.12 · godzina: 15:00 · ! = ważne · p1–p4 = priorytet · #praca #studia #zdrowie = kategoria, sekcja lub tag" aria-label="Dodaj zadanie">
+          <input id="taskInput" placeholder="Dodaj zadanie… (np. raport pt 15:00)" maxlength="300" title="Termin: dziś, jutro, pt, za 3 dni, 31 maja, 12.12 · godzina: 15:00 · ! = ważne · p1–p4 = priorytet · #praca @studia #zdrowie (# lub @) = kategoria, sekcja lub tag" aria-label="Dodaj zadanie">
           <div id="taskPreview" class="qa-preview" hidden></div>
         </form>
       </article>
 
       <article class="card" id="cardAgenda">
-        <div class="card-head"><a class="head-link" href="https://mysparky-os.vercel.app/kalendarz">📅 Kalendarz</a><small id="agendaMeta"></small></div>
-        <div id="dayBar" class="daybar" aria-hidden="true"></div>
+        <div class="card-head"><a class="head-link" href="https://mysparky-os.vercel.app/kalendarz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Kalendarz</a><small id="agendaMeta"></small></div>
+        <div id="weekStrip" class="week"></div>
         <div id="agendaBody" class="card-body"></div>
-        <a class="card-foot" href="https://mysparky-os.vercel.app/kalendarz">Kalendarz w Sparky →</a>
-      </article>
-
-      <article class="card" id="cardVps">
-        <div class="card-head"><a class="head-link" href="http://sparky-vps:8765">🖥️ VPS</a><small id="vpsMeta"></small></div>
-        <div id="vpsBody" class="card-body"></div>
-        <a class="card-foot" href="http://sparky-vps:8765">Centrum sterowania →</a>
       </article>
     </section>
 
