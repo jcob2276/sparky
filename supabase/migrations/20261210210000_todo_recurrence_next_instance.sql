@@ -34,12 +34,22 @@ AS $$
 DECLARE
   next_due date;
   shift interval;
+  today date := (now() AT TIME ZONE 'Europe/Warsaw')::date;
+  steps int := 1;
 BEGIN
   IF OLD.status = 'done' OR NEW.status <> 'done' OR NEW.recurrence IS NULL OR NEW.due_date IS NULL THEN
     RETURN NEW;
   END IF;
 
   next_due := public.todo_next_due(NEW.due_date, NEW.recurrence);
+  -- mocno zaległe: następne wystąpienie to najbliższe z harmonogramu po dzisiaj, nie kolejne zaległe
+  WHILE next_due <= today LOOP
+    steps := steps + 1;
+    next_due := CASE WHEN NEW.recurrence = 'monthly'
+      -- miesiące liczone od pierwotnego terminu, żeby 31. nie zjechał na stałe na 28.
+      THEN (NEW.due_date + make_interval(months => steps))::date
+      ELSE public.todo_next_due(next_due, NEW.recurrence) END;
+  END LOOP;
   shift := make_interval(days => next_due - NEW.due_date);
 
   BEGIN
@@ -77,7 +87,7 @@ BEGIN
   WHERE user_id = NEW.user_id
     AND id <> NEW.id
     AND recurrence_origin_id = COALESCE(NEW.recurrence_origin_id, NEW.id)
-    AND due_date = public.todo_next_due(OLD.due_date, OLD.recurrence)
+    AND due_date > OLD.due_date
     AND status = 'open'
     AND updated_at = created_at;
   RETURN NEW;

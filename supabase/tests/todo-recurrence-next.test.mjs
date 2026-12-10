@@ -38,9 +38,9 @@ const open = async (db, title) => (await db.query(
 test('every recurrence creates the next instance, also inside a section', async () => {
   const db = await setup();
   try {
-    const cases = [['d', 'daily', '2026-12-11', '2026-12-12'], ['wd-fri', 'weekdays', '2026-12-11', '2026-12-14'],
-      ['wd-sat', 'weekdays', '2026-12-12', '2026-12-14'], ['wd-mon', 'weekdays', '2026-12-14', '2026-12-15'],
-      ['w', 'weekly', '2026-12-11', '2026-12-18'], ['b', 'biweekly', '2026-12-11', '2026-12-25'], ['m', 'monthly', '2027-01-31', '2027-02-28']];
+    const cases = [['d', 'daily', '2030-01-04', '2030-01-05'], ['wd-fri', 'weekdays', '2030-01-04', '2030-01-07'],
+      ['wd-sat', 'weekdays', '2030-01-05', '2030-01-07'], ['wd-mon', 'weekdays', '2030-01-07', '2030-01-08'],
+      ['w', 'weekly', '2030-01-04', '2030-01-11'], ['b', 'biweekly', '2030-01-04', '2030-01-18'], ['m', 'monthly', '2030-01-31', '2030-02-28']];
     for (const [title, recurrence, due, next] of cases) {
       await add(db, title, due, recurrence);
       await setStatus(db, title, 'open', 'done');
@@ -52,21 +52,21 @@ test('every recurrence creates the next instance, also inside a section', async 
 test('the wall-clock hour survives the DST change', async () => {
   const db = await setup();
   try {
-    await add(db, 't', '2027-03-27', 'daily', { time: '2027-03-27T15:00:00+01:00' });
+    await add(db, 't', '2030-03-30', 'daily', { time: '2030-03-30T15:00:00+01:00' });
     await setStatus(db, 't', 'open', 'done');
-    assert.equal((await open(db, 't'))[0].scheduled_time.toISOString(), '2027-03-28T13:00:00.000Z');
+    assert.equal((await open(db, 't'))[0].scheduled_time.toISOString(), '2030-03-31T13:00:00.000Z');
   } finally { await db.close(); }
 });
 
 test('undo removes the untouched next instance and keeps an edited one', async () => {
   const db = await setup();
   try {
-    await add(db, 'u', '2026-12-11', 'weekly');
+    await add(db, 'u', '2030-01-04', 'weekly');
     await setStatus(db, 'u', 'open', 'done');
     await setStatus(db, 'u', 'done', 'open');
-    assert.deepEqual((await open(db, 'u')).map((r) => r.due), ['2026-12-11']);
+    assert.deepEqual((await open(db, 'u')).map((r) => r.due), ['2030-01-04']);
 
-    await add(db, 'e', '2026-12-11', 'weekly', { section: null });
+    await add(db, 'e', '2030-01-04', 'weekly', { section: null });
     await setStatus(db, 'e', 'open', 'done');
     await db.exec('select pg_sleep(0.02)'); // człowiek edytuje później niż w tej samej milisekundzie
     await db.exec("update public.todo_items set notes='x' where title='e' and status='open'");
@@ -74,12 +74,12 @@ test('undo removes the untouched next instance and keeps an edited one', async (
     assert.equal((await open(db, 'e')).length, 2);
 
     // w sekcji dwa otwarte o tym samym tytule nie mogą istnieć: cofnięcie jest odrzucane, edycja zostaje
-    await add(db, 's', '2026-12-11', 'weekly');
+    await add(db, 's', '2030-01-04', 'weekly');
     await setStatus(db, 's', 'open', 'done');
     await db.exec('select pg_sleep(0.02)'); // człowiek edytuje później niż w tej samej milisekundzie
     await db.exec("update public.todo_items set notes='x' where title='s' and status='open'");
     await assert.rejects(() => setStatus(db, 's', 'done', 'open'), { code: '23505' });
-    assert.deepEqual((await open(db, 's')).map((r) => r.due), ['2026-12-18']);
+    assert.deepEqual((await open(db, 's')).map((r) => r.due), ['2030-01-11']);
   } finally { await db.close(); }
 });
 
@@ -91,5 +91,24 @@ test('a title is unique only among open tasks', async () => {
     await setStatus(db, 'again', 'open', 'done');
     await add(db, 'again', null, null);
     await assert.rejects(() => setStatus(db, 'again', 'done', 'open'), { code: '23505' });
+  } finally { await db.close(); }
+});
+
+test('a long overdue task jumps to the next date after today, and undo removes it', async () => {
+  const db = await setup();
+  try {
+    const today = (await db.query("select (now() at time zone 'Europe/Warsaw')::date::text t")).rows[0].t;
+    for (const recurrence of ['daily', 'weekdays', 'weekly', 'biweekly', 'monthly']) {
+      await add(db, recurrence, '2025-01-31', recurrence);
+      await setStatus(db, recurrence, 'open', 'done');
+      const [next] = await open(db, recurrence);
+      assert.ok(next.due > today, `${recurrence}: ${next.due}`);
+      if (recurrence === 'monthly') {
+        const end = (await db.query("select (date_trunc('month', $1::date) + interval '1 month - 1 day')::date::text e", [next.due])).rows[0].e;
+        assert.equal(next.due, end, 'the last day of the month is kept');
+      }
+      await setStatus(db, recurrence, 'done', 'open');
+      assert.deepEqual((await open(db, recurrence)).map((r) => r.due), ['2025-01-31']);
+    }
   } finally { await db.close(); }
 });
