@@ -470,12 +470,19 @@ const groupOf = (t, today) => {
   return (new Date(t.due) - new Date(today)) / 86400000 <= 14 ? "soon" : "later";
 };
 
+let taskFilter = "";                       // id sekcji; "" = wszystkie
+const openFolds = new Set();               // rozwinięte „Później” / „Zrobione dziś”
+const SHORT_SECTIONS = { "stan konta": "Konto", "stan ciała": "Ciało", "stan ducha": "Duch" };
+const shortSection = (name) => SHORT_SECTIONS[name.toLowerCase()] || name;
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymdOf(d); };
+
 function renderTasks(snap) {
   if (snap !== undefined) lastTaskSnap = snap;
   snap = lastTaskSnap;
-  const body = $("tasksBody");
+  const body = $("tasksBody"), chips = $("taskChips");
   if (body.querySelector(".task.editing")) return; // nie wyrywamy pola spod rąk; odświeży się po zapisie lub Esc
   if (!snap) {
+    chips.innerHTML = "";
     body.innerHTML = `<div class="empty">Łączę się z zadaniami Sparky…<br><small id="syncDiag"></small></div>`;
     if (typeof chrome !== "undefined" && chrome.storage) {
       chrome.storage.local.get("sparkySyncStatus").then((r) => {
@@ -485,45 +492,204 @@ function renderTasks(snap) {
     }
     return;
   }
-  const s = buildState(snap.tasks.filter((t) => !hiddenTasks.has(t.id)));
-  const pending = addingTasks.filter((p) => !snap.tasks.some((t) => t.title === p.title));
+  const open = snap.tasks.filter((t) => !hiddenTasks.has(t.id));
+  const sections = snap.sections || [];
+  if (taskFilter && !sections.some((x) => x.id === taskFilter)) taskFilter = "";
+  const chip = (id, label, n) => `<button type="button" class="chip${taskFilter === id ? " on" : ""}" data-filter="${esc(id)}" aria-pressed="${taskFilter === id}">${esc(label)}${n ? ` <b>${n}</b>` : ""}</button>`;
+  chips.innerHTML = sections.length ? chip("", "Wszystkie", 0) + sections.map((x) => chip(x.id, shortSection(x.name), open.filter((t) => t.section_id === x.id).length)).join("") : "";
+
+  const filterName = taskFilter ? sections.find((x) => x.id === taskFilter).name : "";
+  const pending = addingTasks.filter((p) => !snap.tasks.some((t) => t.title === p.title) && (!filterName || p.section === filterName));
   const mins = Math.round((Date.now() - snap.at) / 60000);
   const ago = mins < 2 ? "" : mins < 60 ? ` · ${mins} min temu` : ` · ${Math.round(mins / 60)} godz. temu`;
-  $("tasksMeta").innerHTML = `${s.counts.open + pending.length} otw.` + (s.counts.overdue ? ` · <span class="late">${s.counts.overdue} zaległych</span>` : "") + ago;
-  body.innerHTML = "";
-  if (!s.tasks.length && !pending.length) { body.innerHTML = `<div class="empty">Pusto. Nic nie czeka 🎉</div>`; return; }
-  pending.forEach((p) => body.appendChild(taskRow({ title: p.title, important: p.important, due: p.due, time: p.time }, s.today, true)));
+  $("tasksMeta").textContent = `${open.length + pending.length} otwartych` + ago;
+
+  const s = buildState(taskFilter ? open.filter((t) => t.section_id === taskFilter) : open);
   const raw = new Map(snap.tasks.map((t) => [t.id, t]));
-  const groups = new Set(s.tasks.map((t) => groupOf(t, s.today)));
+  const full = (t) => { const r = raw.get(t.id); return { ...t, raw: r, linked: Boolean(r.project_id), recurring: Boolean(r.recurrence), section: taskFilter ? "" : (sections.find((x) => x.id === r.section_id) || {}).name }; };
+  body.innerHTML = "";
+  pending.forEach((p) => body.appendChild(taskRow({ title: p.title, important: p.important, due: p.due, time: p.time }, s.today, true)));
+
+  // „Teraz”: jedno zadanie na wierzchu. Zaległe i dzisiejsze przed resztą, wśród nich najpierw ważne.
+  const urgency = (t) => (t.due && t.due <= s.today ? 0 : t.due ? 2 : 3) - (t.due && t.due <= s.today && t.important ? 1 : 0);
+  const now = [...s.tasks].sort((a, b) => urgency(a) - urgency(b))[0];
+  if (now) body.appendChild(nowCard(full(now), s.today));
+  const rest = s.tasks.filter((t) => t !== now);
+  if (!s.tasks.length && !pending.length) body.insertAdjacentHTML("beforeend", `<div class="empty">Pusto. Nic nie czeka.</div>`);
+
+  const addGroup = (label, list, cls, action) => {
+    const head = document.createElement("div");
+    head.className = "day " + cls;
+    head.textContent = label;
+    if (action) head.appendChild(action);
+    body.appendChild(head);
+    list.forEach((t) => body.appendChild(taskRow(full(t), s.today, false)));
+  };
   for (const [g, label] of GROUPS) {
-    const list = s.tasks.filter((t) => groupOf(t, s.today) === g);
-    if (!list.length) continue;
-    if (groups.size > 1) body.insertAdjacentHTML("beforeend", `<div class="day${g === "over" ? " over" : ""}">${label}</div>`);
-    list.forEach((t) => body.appendChild(taskRow({ ...t, raw: raw.get(t.id), linked: Boolean(raw.get(t.id).project_id), recurring: Boolean(raw.get(t.id).recurrence) }, s.today, false)));
+    const list = rest.filter((t) => groupOf(t, s.today) === g);
+    if (!list.length || g === "later") continue;
+    let all = null;
+    if (g === "over") {
+      all = actionButton("wszystkie na dziś", "Przenieś wszystkie zaległe na dziś", () => reschedule(list.map(full), s.today));
+    }
+    addGroup(g === "over" ? `${label} ${list.length}` : label, list, g === "over" ? "over" : "", all);
   }
+
+  const fold = (key, label, count, fill) => {
+    if (!count) return;
+    const isOpen = openFolds.has(key);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "fold";
+    btn.setAttribute("aria-expanded", isOpen);
+    btn.textContent = `${isOpen ? "▾" : "▸"} ${label} ${count}`;
+    btn.onclick = () => { if (isOpen) openFolds.delete(key); else openFolds.add(key); renderTasks(); };
+    body.appendChild(btn);
+    if (isOpen) fill();
+  };
+  const later = rest.filter((t) => groupOf(t, s.today) === "later");
+  fold("later", "Później", later.length, () => later.forEach((t) => body.appendChild(taskRow(full(t), s.today, false))));
+  const done = (snap.done || []).filter((t) => (!taskFilter || t.section_id === taskFilter) && !open.some((o) => o.id === t.id));
+  fold("done", "Zrobione dziś", done.length, () => done.forEach((t) => body.appendChild(doneRow(t))));
+}
+$("taskChips").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  taskFilter = b.dataset.filter;
+  renderTasks();
+});
+
+function actionButton(label, title, onClick, cls = "act") {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = cls;
+  b.textContent = label;
+  b.title = title;
+  b.setAttribute("aria-label", title);
+  b.onclick = onClick;
+  return b;
+}
+
+// Przełożenie jednym kliknięciem (godzina zostaje). Każda zmiana terminu trafia do historii przełożeń w bazie.
+async function reschedule(list, due) {
+  const moved = list.filter((t) => t.raw && t.raw.due_date !== due);
+  if (!moved.length) return;
+  const before = moved.map((t) => ({ t, due: t.raw.due_date || null, time: hhmm(t.raw.scheduled_time) }));
+  const apply = (item, to) => {
+    const time = to && item.time ? item.time + ":00" : null;
+    item.t.raw.due_date = to;
+    item.t.raw.scheduled_time = time;
+    return sparkyAction({ kind: "todoUpdate", todoId: item.t.id, due: to, time });
+  };
+  const jobs = before.map((x) => apply(x, due).then((r) => { if (!r.ok) { x.t.raw.due_date = x.due; x.t.raw.scheduled_time = x.time; } return r; }));
+  renderTasks();
+  const failed = (await Promise.all(jobs)).find((r) => !r.ok);
+  if (failed) { renderTasks(); toast("Nie udało się przełożyć: " + failed.error); return; }
+  const label = due === todayKey() ? "na dziś" : due === addDays(1) ? "na jutro" : "na " + dueLabel({ due }, todayKey());
+  toast(moved.length === 1 ? `Przełożone ${label}: ${moved[0].title}` : `Przełożone ${label}: ${moved.length}`, "Cofnij", async () => {
+    const res = await Promise.all(before.map((x) => apply(x, x.due)));
+    renderTasks();
+    if (res.some((r) => !r.ok)) toast("Nie udało się cofnąć przełożenia");
+  });
+}
+
+// ukryte pole daty: przycisk otwiera natywny kalendarz
+function dateButton(t, label, title) {
+  const wrap = document.createElement("span");
+  wrap.className = "pickwrap";
+  const input = document.createElement("input");
+  input.type = "date";
+  input.className = "pick";
+  input.tabIndex = -1;
+  input.setAttribute("aria-hidden", "true");
+  input.value = t.raw.due_date || "";
+  input.onchange = () => { if (input.value) reschedule([t], input.value); };
+  wrap.append(input, actionButton(label, title, () => { if (input.showPicker) input.showPicker(); else input.focus(); }));
+  return wrap;
+}
+
+const complete = (t, row) => (t.linked ? window.open(SPARKY_URL + "/todo", "_blank") : completeTask(t, row));
+function bindTitle(t, row) {
+  const title = row.querySelector(".t");
+  title.textContent = t.title;
+  title.title = t.raw ? "Kliknij, żeby edytować: " + t.title : t.title;
+  if (!t.raw) return;
+  const open = () => editTask(t, row);
+  title.addEventListener("click", open);
+  title.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+}
+
+// licznik 25 minut przy zadaniu „Teraz”; stan w localStorage, więc przeżywa kolejne nowe karty
+const FOCUS_MS = 25 * 60 * 1000;
+const focusTimer = () => JSON.parse(localStorage.getItem("focusTimer") || "null");
+function timerLabel(id) {
+  const f = focusTimer();
+  if (!f || f.id !== id) return "25 min";
+  const left = Math.max(0, Math.round((f.until - Date.now()) / 1000));
+  return left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} · stop` : "Czas minął";
+}
+setInterval(() => {
+  const el = document.querySelector("[data-timer]");
+  if (el) el.textContent = timerLabel(el.dataset.timer);
+}, 1000);
+
+function nowCard(t, today) {
+  const box = document.createElement("div");
+  box.className = "task now" + (t.due && t.due < today ? " over" : "") + (t.important ? " star" : "");
+  box.innerHTML = `<div class="now-head"><span>Teraz</span><span class="d"></span></div><span class="t" tabindex="0" role="button"></span><div class="now-actions"></div>`;
+  bindTitle(t, box);
+  box.querySelector(".d").textContent = [t.section && shortSection(t.section), dueLabel(t, today)].filter(Boolean).join(" · ");
+  const bar = box.querySelector(".now-actions");
+  const timer = actionButton(timerLabel(t.id), "Licznik 25 minut", () => {
+    const f = focusTimer();
+    if (f && f.id === t.id) localStorage.removeItem("focusTimer");
+    else localStorage.setItem("focusTimer", JSON.stringify({ id: t.id, until: Date.now() + FOCUS_MS }));
+    timer.textContent = timerLabel(t.id);
+  }, "btn");
+  timer.dataset.timer = t.id;
+  bar.append(
+    actionButton("Zrobione", "Oznacz jako zrobione: " + t.title, () => complete(t, box), "btn primary"),
+    timer,
+    actionButton("Jutro", "Przełóż na jutro", () => reschedule([t], addDays(1)), "btn"),
+    dateButton(t, "Termin", "Wybierz termin"),
+    actionButton("✕", "Odpuść zadanie (z cofnięciem)", () => dropTask(t), "btn"),
+  );
+  return box;
 }
 
 function taskRow(t, today, saving) {
   const row = document.createElement("div");
   row.className = "task" + (t.due && t.due < today ? " over" : "") + (t.important ? " star" : "") + (saving ? " saving" : "");
-  row.innerHTML = `<button class="chk" type="button"></button><span class="t" tabindex="0" role="button"></span><span class="d"></span>` +
-    (t.raw ? `<button class="drop" type="button" title="Odpuść (z cofnięciem)" aria-label="Odpuść zadanie">✕</button>` : "");
+  row.innerHTML = `<button class="chk" type="button"></button><span class="t" tabindex="0" role="button"></span><span class="tag"></span><span class="d"></span><span class="acts"></span>`;
   const chk = row.querySelector(".chk");
   chk.disabled = saving;
   chk.title = t.linked ? "Zadanie powiązane z projektem: odhacz w Sparky, żeby policzyło się KPI" : "Zrobione";
   chk.setAttribute("aria-label", "Oznacz jako zrobione: " + t.title);
-  chk.onclick = () => (t.linked ? window.open(SPARKY_URL + "/todo", "_blank") : completeTask(t, row));
-  const title = row.querySelector(".t");
-  title.textContent = t.title;
-  title.title = saving ? t.title : "Kliknij, żeby edytować: " + t.title;
-  if (t.raw) {
-    const open = () => editTask(t, row);
-    title.addEventListener("click", open);
-    title.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
-    row.querySelector(".d").addEventListener("click", open);
-    row.querySelector(".drop").onclick = () => dropTask(t);
-  }
+  chk.onclick = () => complete(t, row);
+  bindTitle(t, row);
+  row.querySelector(".tag").textContent = t.section ? shortSection(t.section) : "";
   row.querySelector(".d").textContent = (t.recurring ? "↻ " : "") + dueLabel(t, today);
+  if (!t.raw) return row;
+  const acts = row.querySelector(".acts");
+  if (t.due !== today) acts.append(actionButton("dziś", "Przełóż na dziś", () => reschedule([t], today)));
+  if (t.due !== addDays(1)) acts.append(actionButton("jutro", "Przełóż na jutro", () => reschedule([t], addDays(1))));
+  acts.append(dateButton(t, t.due ? "data" : "daj termin", "Wybierz termin"), actionButton("✕", "Odpuść zadanie (z cofnięciem)", () => dropTask(t)));
+  if (!t.due) row.classList.add("undated");
+  return row;
+}
+
+function doneRow(t) {
+  const row = document.createElement("div");
+  row.className = "task is-done";
+  row.innerHTML = `<button class="chk" type="button" title="Cofnij"></button><span class="t"></span>`;
+  row.querySelector(".t").textContent = t.title;
+  const chk = row.querySelector(".chk");
+  chk.setAttribute("aria-label", "Cofnij: " + t.title);
+  chk.onclick = async () => {
+    row.classList.add("saving");
+    const r = await sparkyAction({ kind: "todoStatus", todoId: t.id, done: false });
+    if (!r.ok) { row.classList.remove("saving"); toast("Nie udało się cofnąć: " + r.error); }
+  };
   return row;
 }
 
@@ -763,6 +929,9 @@ $("taskAdd").addEventListener("submit", (e) => {
   const input = $("taskInput");
   const q = parseQuickTask(input.value);
   if (!q.title) return;
+  // przy włączonym filtrze nowe zadanie ląduje w wybranej sekcji
+  const filtered = ((lastTaskSnap && lastTaskSnap.sections) || []).find((x) => x.id === taskFilter);
+  if (filtered && !q.section) q.section = filtered.name;
   input.value = "";
   $("taskPreview").hidden = true;
   addQuickTask(q, input);

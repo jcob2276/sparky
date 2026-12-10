@@ -96,15 +96,41 @@ main { flex: 1 0 auto; width: 100%; max-width: 1360px; margin: 0 auto; padding: 
 .task.star .chk { border-color: var(--warn); }
 
 /* zadania */
+.chips { display: flex; gap: 5px; flex: none; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+.chips:empty { display: none; }
+.chip { flex: none; padding: 3px 10px; border-radius: 99px; font-size: 11.5px; white-space: nowrap; background: rgba(255,255,255,.07); color: var(--muted); transition: background-color .15s ease, color .15s ease, transform .12s var(--ease-out); }
+.chip b { font-weight: 600; margin-left: 2px; }
+.chip.on { background: var(--text); color: #14151c; }
+.chip:active, .btn:active, .act:active { transform: scale(.96); }
 .task { display: flex; align-items: center; gap: 9px; padding: 4px; border-radius: 9px; max-height: 40px; transition: background-color .15s ease, opacity .2s ease, max-height .22s var(--ease-out), padding .22s var(--ease-out); }
 .task .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; border-radius: 5px; }
+.task .tag { flex: none; font-size: 11px; color: #9ecbff; }
 .task .d { flex: none; font-size: 11.5px; color: var(--muted); }
 .task.over .d { color: var(--bad); }
-.task.is-done .t { color: var(--faint); text-decoration: line-through; }
+.task.is-done .t { color: var(--faint); text-decoration: line-through; cursor: default; }
 .task.leaving { opacity: 0; max-height: 0; padding-block: 0; overflow: hidden; }
-.task .drop { width: 0; height: 18px; flex: none; opacity: 0; overflow: hidden; border-radius: 5px; font-size: 11px; color: var(--muted); }
-.task:focus-within .drop { width: 18px; opacity: 1; }
-.task .drop:active { transform: scale(.92); }
+.acts { display: flex; gap: 4px; flex: none; width: 0; opacity: 0; overflow: hidden; }
+.task:focus-within .acts { width: auto; opacity: 1; overflow: visible; }
+.task:focus-within .tag { display: none; }
+.act { padding: 1px 7px; border-radius: 6px; font-size: 11px; white-space: nowrap; background: rgba(255,255,255,.12); transition: background-color .15s ease, transform .12s var(--ease-out); }
+.task.undated .acts { width: auto; opacity: 1; overflow: visible; }
+.task.undated .acts > button { display: none; }
+.task.undated:focus-within .acts > button { display: inline-block; }
+.pickwrap { position: relative; display: inline-flex; }
+.pick { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; color-scheme: dark; }
+.day .act { float: right; font-weight: 400; color: var(--text); }
+.fold { display: block; margin: 8px 2px 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
+
+/* „Teraz” */
+.task.now { flex-direction: column; align-items: stretch; gap: 6px; max-height: none; margin-bottom: 4px; padding: 9px 11px; border-radius: 13px; background: rgba(169,155,255,.15); border: 1px solid rgba(169,155,255,.4); }
+.task.now.leaving { max-height: 0; margin: 0; border-width: 0; }
+.now-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #c9c0ff; }
+.task.now .t { flex: none; font-size: clamp(14px, 2vh, 17px); font-weight: 600; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.task.now.is-done .t { text-decoration: line-through; }
+.now-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.btn { padding: 4px 10px; border-radius: 8px; font-size: 12px; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.12); transition: background-color .15s ease, transform .12s var(--ease-out); }
+.now-actions .pickwrap .act { padding: 4px 10px; border-radius: 8px; font-size: 12px; }
+.btn.primary { background: var(--good); color: #05301a; font-weight: 600; }
 .task-add { flex: none; padding-top: 8px; }
 .task-add input { width: 100%; padding: 7px 11px; border-radius: 10px; outline: none; background: rgba(255,255,255,.07); border: 1px solid transparent; transition: border-color .15s ease, background-color .15s ease; }
 .task-add input:focus { border-color: rgba(169,155,255,.55); background: rgba(255,255,255,.11); }
@@ -180,15 +206,19 @@ kbd { display: inline-block; min-width: 16px; margin: 0 3px 0 8px; padding: 0 4p
   .task:hover, .ev:hover, .wd:hover:not(.sel), .link:hover { background: var(--hover); }
   .f-item:not(.is-done):hover { background: rgba(255,255,255,.1); }
   .chk:hover { border-color: var(--good); }
-  .task:hover .drop { width: 18px; opacity: 1; }
-  .task .drop:hover { background: rgba(255,255,255,.14); color: var(--text); }
+  .task:hover .acts { width: auto; opacity: 1; overflow: visible; }
+  .task:hover .tag { display: none; }
+  .task.undated:hover .acts > button { display: inline-block; }
+  .task.now:hover { background: rgba(169,155,255,.19); }
+  .act:hover, .btn:not(.primary):hover, .chip:not(.on):hover { background: rgba(255,255,255,.22); }
+  .fold:hover { color: var(--text); }
   .link:hover .link-tools { opacity: 1; transform: none; pointer-events: auto; }
   .link-tools .del:hover { background: #ef4444; }
   .link-tools .ed:hover { background: #7c3aed; }
   .pal-item:not(.hint):hover, .tools button:hover { background: rgba(255,255,255,.12); }
   .foot:hover .credit, .tools:hover .keys { opacity: 1; }
 }
-@media (hover: none) { .task .drop { width: 18px; opacity: .5; } .link-tools { opacity: 1; transform: none; pointer-events: auto; } .credit, .keys { opacity: 1; } }
+@media (hover: none) { .acts { width: auto; opacity: 1; overflow: visible; } .link-tools { opacity: 1; transform: none; pointer-events: auto; } .credit, .keys { opacity: 1; } }
 
 /* toast */
 .toast { position: fixed; left: 0; right: 0; bottom: 22px; z-index: 40; margin: 0 auto; width: fit-content; max-width: min(520px, calc(100vw - 32px)); display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 14px; background: #1b1b24; border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0,0,0,.45); opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .3s ease, transform .4s var(--ease-out); }
@@ -224,3 +254,16 @@ dialog .row button.primary { background: #6d4ee0; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   .photo.on { animation: none; }
 }
+
+/* niskie albo wąskie okno: ciaśniejsza karta zadań, przyciski „Teraz” w jednym rzędzie */
+@media (max-width: 1100px), (max-height: 700px) {
+  .chips { gap: 3px; margin-bottom: 6px; }
+  .chip { padding: 2px 7px; font-size: 11px; }
+  .task.now { gap: 4px; padding: 7px 9px; }
+  .now-actions { gap: 3px; flex-wrap: nowrap; }
+  .now-actions .btn, .now-actions .pickwrap .act { padding: 3px 7px; font-size: 11px; white-space: nowrap; }
+}
+
+/* przy przyciskach znika termin, żeby tytuł został czytelny */
+.task:not(.now):focus-within .d { display: none; }
+@media (hover: hover) { .task:not(.now):hover .d { display: none; } }
