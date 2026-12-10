@@ -111,11 +111,17 @@
   }
 
   // Zadanie: compare-and-set jak setTodoStatus w Sparky (kolejne wystąpienie cykliczne tworzy trigger w bazie).
+  // przywrócenie zadania, gdy w sekcji jest już otwarte o tym samym tytule
+  function reopenError(e) {
+    if (/todo_items_user_id_section_id_title_key/.test(e.message)) throw new Error("jest już otwarte zadanie o tym tytule");
+    throw e;
+  }
+
   async function todoStatus(s, a) {
     if (!a.todoId) throw new Error("brak id zadania");
     const id = "todo_items?id=eq." + encodeURIComponent(a.todoId);
     const body = a.done ? { status: "done", completed_at: new Date().toISOString() } : { status: "open", completed_at: null };
-    await patch(s, id + (a.done ? "&status=neq.done" : "&status=eq.done"), body);
+    await patch(s, id + (a.done ? "&status=neq.done" : "&status=eq.done"), body).catch(reopenError);
   }
 
   const cleanTags = (v) => (Array.isArray(v) ? v : []).map((x) => String(x).trim().toLowerCase().slice(0, 40)).filter(Boolean).slice(0, 8);
@@ -193,7 +199,7 @@
   async function todoDrop(s, a) {
     if (!a.todoId) throw new Error("brak id zadania");
     const id = "todo_items?id=eq." + encodeURIComponent(a.todoId);
-    await patch(s, id + (a.undo ? "&status=eq.dropped" : "&status=eq.open"), { status: a.undo ? "open" : "dropped" });
+    await patch(s, id + (a.undo ? "&status=eq.dropped" : "&status=eq.open"), { status: a.undo ? "open" : "dropped" }).catch(reopenError);
   }
 
   // przełożenie wielu zadań naraz: jedna akcja, jedna synchronizacja na końcu
