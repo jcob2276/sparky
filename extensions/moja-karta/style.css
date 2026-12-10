@@ -29,7 +29,9 @@ main { flex: 1 0 auto; width: 100%; max-width: 1360px; margin: 0 auto; padding: 
 
 /* nagłówek */
 .hero { text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.5), 0 2px 28px rgba(0,0,0,.55); }
-.greeting { font-size: clamp(13px, 2vh, 18px); color: rgba(255,255,255,.78); }
+.brief { max-width: min(720px, calc(100% - 390px)); margin: 0 auto; font-size: clamp(13px, 2vh, 18px); line-height: 1.4; color: rgba(255,255,255,.92); text-wrap: balance; }
+.brief .btn { margin-left: 8px; font-size: 12px; padding: 1px 10px; vertical-align: 1px; white-space: nowrap; text-shadow: none; }
+@media (max-width: 760px) { .brief { max-width: 100%; } }
 .clock { font-size: clamp(50px, 10.5vh, 112px); font-weight: 300; line-height: 1.02; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 .sub { display: flex; justify-content: center; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: clamp(13px, 1.8vh, 16px); color: rgba(255,255,255,.86); }
 .date::first-letter { text-transform: uppercase; }
@@ -281,3 +283,6 @@ dialog .row button.primary { background: #6d4ee0; }
 .ring small { font-size: 10.5px; color: rgba(255,255,255,.75); }
 .rings em { align-self: center; font-style: normal; font-size: 10.5px; color: var(--muted); }
 @media (max-width: 760px) { .rings { position: static; transform: none; justify-content: center; margin-top: 4px; } }
+
+/* niski ekran: odprawa nie może zabrać miejsca piątemu zwycięstwu */
+@media (max-height: 700px) { .clock { font-size: 44px; } .brief { line-height: 1.25; } .f-item { min-height: 22px; } .focus-list { gap: 3px; } }

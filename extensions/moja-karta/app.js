@@ -15,9 +15,6 @@ function tick() {
   const now = new Date(), h = now.getHours();
   $("clock").textContent = now.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
   $("date").textContent = now.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
-  const n = cfg.name;
-  $("greeting").textContent =
-    h < 5 ? `Nie śpisz jeszcze, ${n}? 🌙` : h < 12 ? `Dzień dobry, ${n} ☀️` : h < 18 ? `Cześć, ${n} 👋` : `Dobry wieczór, ${n} ✨`;
 }
 tick();
 setInterval(tick, 1000);
@@ -410,6 +407,7 @@ async function toggleWin(w, row) {
 }
 
 function renderFocus() {
+  renderBrief();
   const list = $("focusList"), hint = $("focusHint");
   const todayWins = lastWins && lastWins.date === todayKey() ? lastWins.wins : [];
   list.innerHTML = "";
@@ -481,12 +479,20 @@ const SHORT_SECTIONS = { "stan konta": "Konto", "stan ciała": "Ciało", "stan d
 const shortSection = (name) => SHORT_SECTIONS[name.toLowerCase()] || name;
 const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymdOf(d); };
 
+// „Teraz”: zadanie z włączonym licznikiem, a bez niego zaległe i dzisiejsze przed resztą, najpierw ważne.
+const urgency = (t, today) => (t.due && t.due <= today ? 0 : t.due ? 2 : 3) - (t.due && t.due <= today && t.important ? 1 : 0);
+function pickNow(tasks, today) {
+  const timer = focusTimer();
+  return (timer && tasks.find((t) => t.id === timer.id)) || [...tasks].sort((a, b) => urgency(a, today) - urgency(b, today))[0];
+}
+
 function renderTasks(snap) {
   if (snap !== undefined) lastTaskSnap = snap;
   snap = lastTaskSnap;
   const body = $("tasksBody"), chips = $("taskChips");
   if (pickerOpen || body.querySelector(".task.editing")) return; // nie wyrywamy pola spod rąk; odświeży się po zamknięciu
   renderedDay = todayKey();
+  renderBrief();
   // przebudowa listy nie może przewijać jej na górę ani gubić fokusu klawiatury
   const scroll = body.scrollTop, focused = body.contains(document.activeElement) ? document.activeElement : null;
   const focusKey = focused && focused.closest("[data-id]") ? { id: focused.closest("[data-id]").dataset.id, label: focused.getAttribute("aria-label") } : null;
@@ -522,11 +528,9 @@ function renderTasks(snap) {
   if (mins >= 5) staleNote(body);
   pending.forEach((p) => body.appendChild(taskRow({ title: p.title, important: p.important, due: p.due, time: p.time }, s.today, true)));
 
-  // „Teraz”: zadanie z włączonym licznikiem, a bez niego zaległe i dzisiejsze przed resztą, najpierw ważne.
-  const urgency = (t) => (t.due && t.due <= s.today ? 0 : t.due ? 2 : 3) - (t.due && t.due <= s.today && t.important ? 1 : 0);
   const timer = focusTimer();
-  const now = (timer && s.tasks.find((t) => t.id === timer.id)) || [...s.tasks].sort((a, b) => urgency(a) - urgency(b))[0];
-  if (now) body.appendChild(nowCard(full(now), s.today, Boolean(timer && timer.id === now.id) || urgency(now) < 2));
+  const now = pickNow(s.tasks, s.today);
+  if (now) body.appendChild(nowCard(full(now), s.today, Boolean(timer && timer.id === now.id) || urgency(now, s.today) < 2));
   const rest = s.tasks.filter((t) => t !== now);
   const overdue = s.tasks.filter((t) => t.due && t.due < s.today);
   if (!s.tasks.length && !pending.length) body.insertAdjacentHTML("beforeend", `<div class="empty">${taskFilter ? "Nic w tej sekcji." : "Pusto. Nic nie czeka."}</div>`);
@@ -1104,6 +1108,7 @@ const DAY_FROM = 6, DAY_TO = 24;
 const EVENT_COLORS = { praca: "#8ab4ff", cialo_trening: "#7ee2a0", duch_refleksja: "#9ecbff", finanse: "#ffc861", relacje_rodzina: "#c9a7ff", odpoczynek_regeneracja: "#ff9db0" };
 let selectedDay = null;
 function renderAgenda() {
+  renderBrief();
   const body = $("agendaBody"), strip = $("weekStrip");
   if (!calSnap) {
     strip.innerHTML = "";
@@ -1308,6 +1313,8 @@ function ring(label, value, share, text) {
     `</svg><b>${esc(text)}</b><small>${label}</small></span>`;
 }
 function renderRings(snap) {
+  ouraDay = (snap && snap.day) || null;
+  renderBrief();
   const el = $("rings"), d = snap && snap.day;
   el.hidden = !d;
   if (!d) return;
@@ -1326,6 +1333,110 @@ if (typeof chrome !== "undefined" && chrome.storage) {
   chrome.storage.onChanged.addListener((ch) => { if (ch.sparkyOura) renderRings(ch.sparkyOura.newValue); });
 }
 
+// ---------- odprawa: jedno–dwa zdania o tym, co teraz (zwykłe reguły, bez AI) ----------
+let ouraDay = null, briefKey = "";
+const short = (x, max = 42) => (x.length > max ? x.slice(0, max - 1).trimEnd() + "…" : x);
+const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
+const clockTime = (d) => d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+
+function briefTask(today) {
+  if (!lastTaskSnap) return null;
+  const open = lastTaskSnap.tasks.map((t) => (overrides.has(t.id) ? { ...t, ...overrides.get(t.id) } : t)).filter((t) => !hiddenTasks.has(t.id));
+  const t = pickNow(buildState(open).tasks, today);
+  if (!t) return null;
+  const raw = open.find((x) => x.id === t.id);
+  return { ...t, raw, linked: Boolean(raw.project_id), recurring: Boolean(raw.recurrence) };
+}
+
+function briefing(now) {
+  const today = todayKey(), hour = now.getHours();
+  const night = hour < 5, evening = hour >= 20;
+  const timed = calSnap ? calSnap.events.filter((e) => !e.is_all_day && e.end_time)
+    .map((e) => ({ name: short(e.summary || "Wydarzenie", 36), start: new Date(e.start_time), end: new Date(e.end_time) }))
+    .sort((a, b) => a.start - b.start) : [];
+  const onDay = (i) => timed.filter((e) => ymdOf(e.start) === addDays(i));
+  const current = timed.find((e) => e.start <= now && e.end > now);
+  const next = onDay(0).find((e) => e.start > now);
+  const task = briefTask(today);
+  const wins = lastWins && lastWins.date === today ? lastWins.wins : [];
+  const won = wins.filter((w) => w.done).length;
+  const name = task ? `„${short(task.title)}”` : "";
+  const timer = focusTimer();
+  const parts = [];
+  const actions = [];
+  const startButton = () => actions.push({ label: "25 min", title: "Włącz licznik 25 minut: " + task.title, run: () => {
+    localStorage.setItem("focusTimer", JSON.stringify({ id: task.id, until: Date.now() + FOCUS_MS }));
+    renderTasks();
+  } });
+  const tomorrowButton = () => {
+    if (task.due && task.due <= today) actions.push({ label: "Jutro", title: "Przełóż na jutro: " + task.title, run: () => reschedule([task], addDays(1)) });
+  };
+
+  if (task && timer && timer.id === task.id && timer.until > now.getTime()) {
+    parts.push(`Skupienie: ${name}, jeszcze ${Math.ceil((timer.until - now) / 60000)} min.`);
+    if (next && next.start < timer.until) parts.push(`Uwaga, ${clockTime(next.start)} „${next.name}”.`);
+    actions.push({ label: task.linked ? "Otwórz w Sparky" : "Zrobione", title: "Zrobione: " + task.title, run: () => complete(task, document.createElement("div")) });
+  } else if (current) {
+    parts.push(`Trwa „${current.name}” do ${clockTime(current.end)}.`);
+    if (task) parts.push(`Potem ${name}.`);
+  } else if (next && next.start - now <= 30 * 60000) {
+    parts.push(`Za ${Math.max(1, Math.round((next.start - now) / 60000))} min: „${next.name}”.`);
+  } else if (night) {
+    parts.push("Pora spać.");
+    if (next) parts.push(`Start o ${clockTime(next.start)}: „${next.name}”.`);
+  } else if (evening) {
+    if (wins.length) parts.push(won === wins.length ? "Dzień wygrany." : `${won} z ${wins.length} zwycięstw.`);
+    if (next) parts.push(`Jeszcze dziś ${clockTime(next.start)} „${next.name}”.`);
+    const tomorrow = onDay(1);
+    if (tomorrow.length) parts.push(`Jutro start o ${clockTime(tomorrow[0].start)}, ${tomorrow.length} ${plural(tomorrow.length, "wydarzenie", "wydarzenia", "wydarzeń")}.`);
+    else if (calSnap) parts.push("Jutro nic o konkretnej godzinie.");
+    if (task && task.due && task.due <= today) {
+      parts.push(`${name} zrób dziś albo przełóż.`);
+      startButton();
+      tomorrowButton();
+    }
+  } else {
+    const o = ouraDay && ouraDay.date === today ? ouraDay : null;
+    if (o && hour < 14 && ((o.sleep_score != null && o.sleep_score < 65) || (o.readiness_score != null && o.readiness_score < 70))) {
+      parts.push(`Dziś lżej (${[o.sleep_score != null && `sen ${o.sleep_score}`, o.readiness_score != null && `gotowość ${o.readiness_score}`].filter(Boolean).join(", ")}).`);
+    }
+    if (next) {
+      const hours = Math.floor((next.start - now) / 3600000);
+      parts.push(hours >= 1 ? `Do ${clockTime(next.start)} masz ${hours} h wolne.` : `O ${clockTime(next.start)} „${next.name}”.`);
+    }
+    if (task) {
+      parts.push(task.due && task.due < today ? `Zaległe ${name}, zacznij od tego.` : task.due === today ? `Zacznij od ${name}.` : `Nic nie goni, możesz wziąć ${name}.`);
+      startButton();
+      tomorrowButton();
+    } else if (lastTaskSnap) {
+      parts.push("Zadania czyste.");
+      if (wins.length && won < wins.length) parts.push(`Do wygranego dnia brakuje ${wins.length - won} z ${wins.length}.`);
+    }
+  }
+  return { text: parts.join(" "), actions };
+}
+
+// zanim cokolwiek się zsynchronizuje (albo nie ma nic do powiedzenia), zostaje zwykłe powitanie
+function greeting(h) {
+  const n = cfg.name;
+  return h < 5 ? `Nie śpisz jeszcze, ${n}? 🌙` : h < 12 ? `Dzień dobry, ${n} ☀️` : h < 18 ? `Cześć, ${n} 👋` : `Dobry wieczór, ${n} ✨`;
+}
+
+function renderBrief() {
+  const el = $("brief"), now = new Date();
+  const b = lastTaskSnap || calSnap ? briefing(now) : { text: "", actions: [] };
+  const text = b.text || greeting(now.getHours());
+  const key = text + "|" + b.actions.map((x) => x.title).join("|");
+  // ten sam tekst i przyciski: nie przebudowujemy, żeby nie gubić fokusu
+  if (key === briefKey) return;
+  briefKey = key;
+  el.textContent = "";
+  const line = document.createElement("span");
+  line.textContent = text;
+  el.append(line, ...b.actions.map((x) => actionButton(x.label, x.title, x.run, "btn")));
+}
+setInterval(renderBrief, 15000);
+
 // ---------- ustawienia ----------
 const fields = { cName: "name", cPhotoMode: "photoMode", cPhotos: "photos" };
 function openCfg() {
@@ -1342,6 +1453,7 @@ $("cfgDlg").addEventListener("close", (e) => {
 });
 
 // ---------- start i odświeżanie ----------
+renderBrief();
 loadTasks();
 loadAgenda();
 ensureFresh();
