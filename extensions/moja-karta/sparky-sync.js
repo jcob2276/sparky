@@ -55,7 +55,7 @@
       const from = warsawMidnightISO();
       const to = new Date(Date.parse(from) + CAL_DAYS * 86400000).toISOString();
       let calErr = null;
-      const [tasks, winRows, events, sections, done] = await Promise.all([
+      const [tasks, winRows, events, sections, done, oura] = await Promise.all([
         get(s, "todo_items?select=id,title,due_date,priority,is_important,scheduled_time,project_id,recurrence,category,section_id,tags" +
           "&status=eq.open&parent_task_id=is.null&order=due_date.asc.nullslast,sort_order.asc&limit=200"),
         get(s, "daily_wins?select=id,date,daily_win_tasks(id,slot,title,done,completed_at,category,project_id,target_value,checkpoint_id)&date=eq." + today + "&limit=1"),
@@ -69,6 +69,8 @@
         // „Zrobione dziś” na nowej karcie (od północy w Warszawie)
         get(s, "todo_items?select=id,title,section_id&status=eq.done&parent_task_id=is.null&completed_at=gte." +
           encodeURIComponent(warsawISO(today, "00:00")) + "&order=completed_at.desc&limit=30").catch(() => []),
+        // ringi Oury obok zegara: ostatni zapisany dzień
+        get(s, "oura_daily_summary?select=date,sleep_score,readiness_score,steps,total_sleep_hours,hrv_avg,rhr_avg&order=date.desc&limit=1").catch(() => null),
       ]);
       const row = winRows[0];
       const wins = ((row && row.daily_win_tasks) || []).filter((t) => (t.title || "").trim()).sort((a, b) => a.slot - b.slot);
@@ -76,6 +78,7 @@
       await chrome.storage.local.set({
         sparkyTasks: { at, tasks, sections, done },
         sparkyWins: { at, date: today, dayId: row ? row.id : null, wins },
+        ...(oura ? { sparkyOura: { at, day: oura[0] || null } } : {}),
         ...(events ? { sparkyCalendar: { at, from, events } } : {}),
       });
       report("ok, " + tasks.length + " zadań, " + wins.length + " zwycięstw, " +

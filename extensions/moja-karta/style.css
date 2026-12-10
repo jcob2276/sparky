@@ -268,3 +268,16 @@ dialog .row button.primary { background: #6d4ee0; }
 /* przy przyciskach znika termin, żeby tytuł został czytelny */
 .task:not(.now):focus-within .d { display: none; }
 @media (hover: hover) { .task:not(.now):hover .d { display: none; } }
+
+/* ringi Oury: po prawej od zegara, bez zabierania wysokości kartom */
+.hero { position: relative; width: 100%; }
+.rings { position: absolute; right: 0; top: 50%; transform: translateY(-62%); display: flex; align-items: flex-start; gap: 10px; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.ring { position: relative; display: flex; flex-direction: column; align-items: center; width: 52px; --c: rgba(255,255,255,.3); }
+.ring.good { --c: var(--good); } .ring.ok { --c: var(--accent); } .ring.low { --c: var(--warn); }
+.ring svg { width: 46px; height: 46px; transform: rotate(-90deg); }
+.ring circle { fill: rgba(14,15,20,.4); stroke: rgba(255,255,255,.16); stroke-width: 4; }
+.ring circle.arc { fill: none; stroke: var(--c); stroke-linecap: round; }
+.ring b { position: absolute; top: 15px; font-size: 12.5px; font-weight: 600; line-height: 16px; font-variant-numeric: tabular-nums; }
+.ring small { font-size: 10.5px; color: rgba(255,255,255,.75); }
+.rings em { align-self: center; font-style: normal; font-size: 10.5px; color: var(--muted); }
+@media (max-width: 760px) { .rings { position: static; transform: none; justify-content: center; margin-top: 4px; } }

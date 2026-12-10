@@ -986,7 +986,11 @@ function parseQuickTask(text) {
     } else if (!category && !partOfSentence(title) && (m = title.match(/\s+[#@]?(\S+)$/)) && SPHERES.some(([re]) => re.test(m[1]))) {
       category = SPHERES.find(([re]) => re.test(m[1]))[1];
     } else break;
-    title = title.slice(0, m.index).trim();
+    const rest = title.slice(0, m.index).trim();
+    // „przemyśl finanse”: samo słowo ustawia kategorię, ale nie zostawiamy tytułu z jednego urwanego słowa
+    const bare = SPHERES.some(([re]) => re.test(m[1] || "")) && !/[#@]\S+$/.test(title);
+    if (bare && !/\s/.test(rest)) break;
+    title = rest;
   }
   if (due) title = title.replace(/\s+(na|do)$/i, ""); // „raport na pt” -> „raport”
   if (time && !due) due = plus(0);
@@ -1292,6 +1296,34 @@ async function loadWeather() {
   } catch {
     el.textContent = "";
   }
+}
+
+// ---------- Oura: trzy małe ringi obok zegara ----------
+const STEP_GOAL = 10000;
+function ring(label, value, share, text) {
+  const R = 19, C = 2 * Math.PI * R;
+  const level = value == null ? "" : share >= 0.85 ? "good" : share >= 0.7 ? "ok" : "low";
+  return `<span class="ring ${level}"><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="${R}"/>` +
+    (value == null ? "" : `<circle class="arc" cx="23" cy="23" r="${R}" stroke-dasharray="${(Math.min(1, share) * C).toFixed(1)} ${C.toFixed(1)}"/>`) +
+    `</svg><b>${esc(text)}</b><small>${label}</small></span>`;
+}
+function renderRings(snap) {
+  const el = $("rings"), d = snap && snap.day;
+  el.hidden = !d;
+  if (!d) return;
+  const score = (label, v) => ring(label, v, (v || 0) / 100, v == null ? "–" : String(v));
+  const steps = d.steps == null ? "–" : d.steps < 1000 ? String(d.steps) : (d.steps / 1000).toFixed(1).replace(".", ",") + "k";
+  // stary dzień (pierścień nie zsynchronizowany) opisujemy datą, żeby nie udawał dzisiejszego
+  const when = d.date === todayKey() ? "" : `${+d.date.slice(8)}.${d.date.slice(5, 7)}`;
+  el.innerHTML = score("sen", d.sleep_score) + score("gotowość", d.readiness_score) + ring("kroki", d.steps, (d.steps || 0) / STEP_GOAL, steps) +
+    (when ? `<em>${when}</em>` : "");
+  const hours = d.total_sleep_hours == null ? null : `${Math.floor(Math.round(d.total_sleep_hours * 60) / 60)} h ${Math.round(d.total_sleep_hours * 60) % 60} min snu`;
+  el.title = ["Oura " + (when || "dziś"), hours, d.hrv_avg != null && `HRV ${Math.round(d.hrv_avg)}`, d.rhr_avg != null && `tętno spocz. ${Math.round(d.rhr_avg)}`].filter(Boolean).join(" · ");
+  el.setAttribute("aria-label", `${el.title}: sen ${d.sleep_score ?? "brak"}, gotowość ${d.readiness_score ?? "brak"}, kroki ${d.steps ?? "brak"}`);
+}
+if (typeof chrome !== "undefined" && chrome.storage) {
+  chrome.storage.local.get("sparkyOura").then((r) => renderRings(r.sparkyOura));
+  chrome.storage.onChanged.addListener((ch) => { if (ch.sparkyOura) renderRings(ch.sparkyOura.newValue); });
 }
 
 // ---------- ustawienia ----------
