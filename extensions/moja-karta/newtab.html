@@ -13,11 +13,16 @@
 
   <main>
     <header class="hero">
-      <div id="greeting" class="greeting"></div>
+      <div id="brief" class="brief" aria-live="polite"></div>
       <div id="clock" class="clock">--:--</div>
       <div class="sub">
         <div id="date" class="date"></div>
         <div id="weather" class="weather"></div>
+      </div>
+      <div id="compass" class="compass">
+        <button type="button" id="compassBtn" class="compass-btn" aria-expanded="false" aria-controls="compassList"></button>
+        <p id="compassHint" class="compass-hint"></p>
+        <div id="compassList" class="compass-list" hidden></div>
       </div>
       <a id="rings" class="rings" href="https://mysparky-os.vercel.app/dzis" hidden></a>
     </header>
