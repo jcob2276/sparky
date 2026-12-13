@@ -4,18 +4,19 @@ import { DashboardDzisView, type DashboardDzisViewProps } from './DashboardDzisV
 import { parseTodayLayout } from '../../lib/todayLayout';
 
 // The children own unrelated network queries; this test covers the real section renderer.
-vi.mock('../lifestyle/PowerList', () => ({ default: () => <p>Daily tasks</p> }));
-vi.mock('../biometrics/DailyStrainCard', () => ({ default: () => <p>Recovery</p> }));
 vi.mock('../terminy/UrgentObligationsBanner', () => ({ UrgentObligationsBanner: () => <p>Urgent obligations</p> }));
 vi.mock('../terminy/UpcomingObligationsStrip', () => ({ UpcomingObligationsStrip: () => null }));
 vi.mock('./bodyMeasure/BodyMeasureBanner', () => ({ default: () => <p>Measurement reminder</p> }));
-vi.mock('./DashboardGreeting', () => ({ DashboardGreeting: () => <p>Today</p> }));
-vi.mock('./DailySnapshotCard', () => ({ default: () => <p>Daily snapshot</p> }));
-vi.mock('./nutrition/FoodQuickCapture', () => ({ default: () => <p>Food log</p> }));
-vi.mock('./ThreeSpheresGoalsCard', () => ({ ThreeSpheresGoalsCard: () => <p>Goals</p> }));
-vi.mock('./TodayRunwayCard', () => ({ default: () => <p>Agenda</p> }));
+vi.mock('../biometrics/DailyStrainCard', () => ({ default: () => <p>Recovery</p> }));
+vi.mock('./today/TodayHero', () => ({ default: () => <p>Brief</p> }));
+vi.mock('./today/DayTasks', () => ({ default: () => <p>Daily tasks</p> }));
+vi.mock('./today/FoodCard', () => ({ default: () => <p>Food log</p> }));
+vi.mock('./today/SalesQuickAdd', () => ({ default: () => <p>Sales</p> }));
+vi.mock('./today/NextEvents', () => ({ default: () => <p>Next events</p> }));
+vi.mock('./today/EveningPanel', () => ({ default: () => <p>Evening panel</p>, EveningHeadline: () => <p>Evening headline</p> }));
+vi.mock('./today/DirectionCard', () => ({ default: () => <p>Direction</p> }));
+vi.mock('./today/TodoCard', () => ({ default: () => <p>Todo list</p> }));
 vi.mock('./slide/RealitySlideCard', () => ({ default: () => <p>Slide</p> }));
-vi.mock('./VisionHeroCard', () => ({ default: () => <p>Vision</p> }));
 
 const props: DashboardDzisViewProps = {
   userId: 'owner', layout: parseTodayLayout(null), layoutLoading: false, layoutError: false,
@@ -24,22 +25,45 @@ const props: DashboardDzisViewProps = {
   nutritionKey: 0, workoutKey: 0, onFoodSaved: () => {}, onOpenTerminy: () => {},
   weeklyReviewDue: false, onOpenWeeklyReview: () => {},
 };
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-it('renders the saved order and omits hidden cards without losing fixed reminders', () => {
+it('keeps the saved order of the other cards and the fixed reminders', () => {
   const layout = parseTodayLayout(null);
   layout.sections = [
-    { id: 'agenda', visible: true },
+    { id: 'slide', visible: true },
     { id: 'recovery', visible: true },
-    ...layout.sections.filter(section => section.id !== 'agenda' && section.id !== 'recovery')
+    ...layout.sections.filter(section => section.id !== 'slide' && section.id !== 'recovery')
       .map(section => ({ ...section, visible: false })),
   ];
   const { container } = render(<DashboardDzisView {...props} layout={layout} />);
   expect([...container.querySelectorAll('[data-today-section]')].map(node => node.getAttribute('data-today-section')))
-    .toEqual(['agenda', 'recovery']);
-  expect(screen.queryByText('Food log')).not.toBeInTheDocument();
+    .toEqual(['recovery', 'slide']);
+  expect(screen.getByText('Direction')).toBeInTheDocument();
+  expect(screen.getByText('Daily tasks')).toBeInTheDocument();
+  expect(screen.getByText('Food log')).toBeInTheDocument();
   expect(screen.getByText('Urgent obligations')).toBeInTheDocument();
   expect(screen.getByText('Measurement reminder')).toBeInTheDocument();
+});
+
+const at = (utc: string) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(utc)); };
+
+it('shows the day before 20:00 Warsaw time, with food and sales', () => {
+  at('2026-12-13T11:00:00Z');
+  render(<DashboardDzisView {...props} />);
+  expect(screen.getByRole('heading', { name: 'Dziś' })).toBeInTheDocument();
+  expect(screen.getByText('Food log')).toBeInTheDocument();
+  expect(screen.getByText('Sales')).toBeInTheDocument();
+  expect(screen.getAllByText('Daily tasks')).toHaveLength(1);
+});
+
+it('turns into the evening on its own, keeping food and one task list', () => {
+  at('2026-12-13T20:00:00Z');
+  render(<DashboardDzisView {...props} />);
+  expect(screen.getByRole('heading', { name: 'Wieczór' })).toBeInTheDocument();
+  expect(screen.getByText('Evening panel')).toBeInTheDocument();
+  expect(screen.getByText('Food log')).toBeInTheDocument();
+  expect(screen.queryByText('Sales')).not.toBeInTheDocument();
+  expect(screen.getAllByText('Daily tasks')).toHaveLength(1);
 });
 
 it('keeps a path back to editing after all cards are hidden and blocks overwrite after a failed read', () => {
@@ -47,8 +71,7 @@ it('keeps a path back to editing after all cards are hidden and blocks overwrite
   layout.sections.forEach(section => { section.visible = false; });
   const { rerender } = render(<DashboardDzisView {...props} layout={layout} />);
   expect(screen.getByRole('button', { name: 'Edytuj układ Dziś' })).toBeEnabled();
-  expect(screen.getByText(/Wszystkie sekcje są ukryte/)).toBeInTheDocument();
-  rerender(<DashboardDzisView {...props} layoutError />);
+    rerender(<DashboardDzisView {...props} layoutError />);
   expect(screen.getByRole('button', { name: 'Edytuj układ Dziś' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Ponów odczyt układu' })).toBeEnabled();
 });

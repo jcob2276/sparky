@@ -20,6 +20,7 @@ import { detectVideoCallUrl } from './calendarHelpers';
 import { LIFE_SPHERES } from '../../lib/projects/lifeSpheres';
 import { Pressable } from '../ui/ControlPrimitives';
 import { shiftDateStr } from '../../lib/date';
+import { fadeOutMenu, markChosenMenuItem } from '../../lib/macMenu';
 
 export interface CalendarContextMenuState {
   x: number;
@@ -54,7 +55,7 @@ function MenuItem({
       type="button"
       role="menuitem"
       onClick={onClick}
-      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg active:scale-[0.97] transition-[transform,background-color,color] duration-150 ease-out cursor-pointer ${
+      className={`mac-menu-row w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg active:scale-[0.97] transition-[transform,background-color,color] duration-150 ease-out cursor-pointer ${
         danger
           ? 'hover:bg-danger/15 text-danger'
           : 'hover:bg-surface-solid text-text-primary'
@@ -169,7 +170,10 @@ export function CalendarContextMenu({
       x: Math.max(8, Math.min(menu.x, window.innerWidth - el.offsetWidth - 8)),
       y: Math.max(8, Math.min(menu.y, window.innerHeight - menuH - 8)),
     });
-    return () => setAdjusted(null);
+    return () => {
+      setAdjusted(null);
+      fadeOutMenu(el);
+    };
   }, [menu]);
 
   if (!menu) return null;
@@ -188,7 +192,8 @@ export function CalendarContextMenu({
       role="menu"
       aria-label={`Akcje dla: ${event.summary || 'Wydarzenie'}`}
       style={{ top: pos.y, left: pos.x }}
-      className="fixed z-[var(--z-emergency)] w-56 rounded-lg border border-border-custom/50 bg-background/95 p-1.5 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 select-none text-xs font-semibold text-text-primary"
+      className="fixed z-[var(--z-emergency)] w-56 rounded-lg border border-border-custom/50 bg-background/95 p-1.5 shadow-2xl backdrop-blur-xl select-none text-xs font-semibold text-text-primary"
+      onClickCapture={markChosenMenuItem}
       onClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
     >

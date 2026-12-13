@@ -2,6 +2,7 @@ import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { recordViewEvent } from '../../../lib/dashboardApi';
 import { getTodayWarsaw, getWarsawHour } from '../../../lib/date';
+import { summariesPaused } from '../../../lib/devPause';
 import { fetchLastFoodLogDate } from '../../../lib/behavior/behaviorLogClient';
 import { STORAGE_KEYS } from '../../../lib/constants';
 import { fetchLatestTaskReviewDate } from '../../../lib/todo/todo';
@@ -56,7 +57,7 @@ export function useDashboardShutdownSuggestion(
   setShowShutdown: Dispatch<SetStateAction<boolean>>,
 ) {
   useEffect(() => {
-    if (!todayWin) return;
+    if (!todayWin || summariesPaused) return;
     if (todayWin.day_note?.trim()) return;
     const today = getTodayWarsaw();
     try {

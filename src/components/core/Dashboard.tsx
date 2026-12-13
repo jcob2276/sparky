@@ -19,6 +19,8 @@ import { dashboardKeys } from '../../lib/queryKeys';
 import { ErrorBoundary } from './ErrorBoundary';
 import { DashboardHeader } from './DashboardHeader';
 import { DashboardNavBar } from './DashboardNavBar';
+import { ScreenActionsContext } from './screen/screenActions';
+import { summariesPaused } from '../../lib/devPause';
 import { DashboardModals } from './DashboardModals';
 import { DashboardFastCaptureMenu } from './DashboardFastCapture';
 import VisionHeroCard from './VisionHeroCard';
@@ -70,7 +72,7 @@ function DashboardContent() {
   const userId = session.user.id;
   useDashboardPrefetch(userId);
 
-  const showLock = !s.todayWin;
+  const showLock = !s.todayWin && !summariesPaused;
   const tabContent = useRef<HTMLElement>(null);
   const previousView = useRef(s.view);
   useLayoutEffect(() => {
@@ -149,6 +151,7 @@ function DashboardContent() {
 
   return (
     <DashboardContext.Provider value={s}>
+    <ScreenActionsContext.Provider value={{ onSearch: () => s.setShowSearch(true), theme: s.theme, onToggleTheme: s.toggleTheme }}>
       <div className="min-h-screen bg-background text-text-primary selection:bg-primary/10 font-sans transition-colors duration-[var(--motion-slow)]">
         <div className="mx-auto flex min-h-screen w-full max-w-md flex-col overflow-x-hidden border-x border-border-custom bg-background shadow-sm md:max-w-none md:border-0 md:shadow-none" style={{ paddingBottom: showLock ? 'var(--dashboard-padding-locked)' : 'var(--dashboard-padding-navigation)' }}>
           <DashboardHeader
@@ -169,6 +172,7 @@ function DashboardContent() {
             onNavigate={s.navigateTo}
             fastCaptureActive={s.showFastCapture}
             onFastCaptureToggle={() => s.setShowFastCapture(open => !open)}
+            screensHaveOwnHeader={!showLock && ['dzis', 'tydzien', 'historia'].includes(s.view)}
           />
 
           <main
@@ -274,6 +278,7 @@ function DashboardContent() {
 
         <Suspense fallback={null}>{showSearch && <SearchModal onClose={() => s.setShowSearch(false)} />}</Suspense>
       </div>
+    </ScreenActionsContext.Provider>
     </DashboardContext.Provider>
   );
 }

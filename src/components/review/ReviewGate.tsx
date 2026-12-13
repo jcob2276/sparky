@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUserId } from '../../store/useStore';
 import { useWarsawDayChange } from '../../hooks/useWarsawDayChange';
 import { getTodayWarsaw } from '../../lib/date';
+import { summariesPaused } from '../../lib/devPause';
 import { notify } from '../../lib/notify';
 import { buildWeekReport, useWeekFacts } from '../../lib/goal/weekFacts';
 import { closeReview, fetchDueReviews, fetchReviewContext, type ReviewAnswers } from '../../lib/goal/reviewCycle.data';
@@ -78,7 +79,7 @@ export default function ReviewGate() {
 
   const queue = query.data ?? [];
   const due = queue[0];
-  if (!userId || !due) return null;
+  if (!userId || !due || summariesPaused) return null;
 
   return (
     <FullscreenExperience label={due.label} className="overflow-y-auto bg-background">

@@ -2,7 +2,7 @@ import GeneralView from '../general/GeneralView';
 import MarathonPanel from '../fitness/MarathonPanel';
 import DesktopTreningSection from '../fitness/DesktopTreningSection';
 import DesktopSaunaSection from '../fitness/DesktopSaunaSection';
-import DesktopPhoneTile from '../fitness/DesktopPhoneTile';
+import DesktopDeviceUsage from '../fitness/DesktopDeviceUsage';
 import LeniePanelMini from '../health/LeniePanelMini';
 import DesktopKartotekaSection from '../health/DesktopKartotekaSection';
 import DesktopOuraSleepCard from '../health/DesktopOuraSleepCard';
@@ -108,7 +108,7 @@ export default function DesktopTabContent({
 
   const habitsEl = (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <DesktopPhoneTile phoneUsage={phoneUsage} />
+      <DesktopDeviceUsage userId={userId} phoneUsage={phoneUsage} />
       <LeniePanelMini logs={lenieLogs} phoneUsage={phoneUsage} oura={oura} />
     </div>
   );

@@ -33,11 +33,11 @@ export function DashboardNavBar({
 }: DashboardNavBarProps) {
   const haptics = useHaptics();
 
-  const totalItems = navItems.length + (onFastCaptureToggle ? 1 : 0);
+  const totalItems = navItems.length;
   const activeNavIndex = navItems.findIndex((item) => item.id === view);
   const isFastCaptureActive = Boolean(fastCaptureActive && onFastCaptureToggle);
-  const pillIndex = isFastCaptureActive ? navItems.length : Math.max(0, activeNavIndex);
-  const pillVisible = activeNavIndex >= 0 || isFastCaptureActive;
+  const pillIndex = Math.max(0, activeNavIndex);
+  const pillVisible = activeNavIndex >= 0 && !isFastCaptureActive;
 
   function selectTab(id: string) {
     if (view !== id || isFastCaptureActive) haptics.selection();
@@ -49,14 +49,13 @@ export function DashboardNavBar({
   const navContent = (
     <nav
       aria-label="Główna nawigacja"
-      data-material="floating"
       inert={hidden}
-      {...glassGesture}
-      className={`ui-floating-nav fixed inset-x-0 z-[var(--z-modal)] mx-auto flex w-[94%] max-w-[380px] items-center justify-between p-1.5 transition-opacity duration-[var(--motion-fast)] ease-[var(--ease-out)] md:hidden ${
+      className={`fixed inset-x-0 z-[var(--z-modal)] mx-auto flex w-[94%] max-w-[380px] items-center gap-2 transition-opacity duration-[var(--motion-fast)] ease-[var(--ease-out)] md:hidden ${
         hidden ? 'pointer-events-none opacity-0' : 'pointer-events-auto opacity-100'
       }`}
       style={{ bottom: 'max(14px, env(safe-area-inset-bottom))' }}
     >
+      <div data-material="floating" {...glassGesture} className="ui-floating-nav flex flex-1 items-center justify-between p-1.5">
       <span
         aria-hidden="true"
         className={`ui-nav-pill pointer-events-none absolute inset-y-1.5 left-1.5 rounded-full ${
@@ -101,6 +100,8 @@ export function DashboardNavBar({
         );
       })}
 
+      </div>
+
       {onFastCaptureToggle && (
         <Button
           variant="ghost"
@@ -111,21 +112,9 @@ export function DashboardNavBar({
             haptics.selection();
             onFastCaptureToggle();
           }}
-          className="relative z-10 flex flex-1 flex-col items-center justify-center rounded-full py-1 px-0 min-w-[44px] h-auto transition-[transform,color] duration-[var(--motion-fast)] ease-[var(--ease-out)] active:scale-90 hover:bg-transparent"
+          className="ui-nav-plus h-auto min-w-0 px-0"
         >
-          <div
-            className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-all duration-[var(--motion-fast)] ease-[var(--ease-out)] shadow-sm ${
-              fastCaptureActive
-                ? 'bg-text-primary text-surface rotate-45 scale-105 shadow-md'
-                : 'bg-text-primary/10 hover:bg-text-primary/15 text-text-primary border border-border/80'
-            }`}
-          >
-            <Plus
-              size={20}
-              strokeWidth={2.4}
-              className="transition-transform duration-[var(--motion-fast)] ease-[var(--ease-out)]"
-            />
-          </div>
+          <Plus size={26} strokeWidth={2.2} className={`transition-transform duration-[var(--motion-fast)] ${fastCaptureActive ? 'rotate-45' : ''}`} />
         </Button>
       )}
     </nav>

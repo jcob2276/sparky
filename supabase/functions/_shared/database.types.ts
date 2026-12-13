@@ -5222,6 +5222,36 @@ export type Database = {
           },
         ]
       }
+      device_usage_daily: {
+        Row: {
+          apps: Json
+          date: string
+          device: string
+          late_night_minutes: number
+          total_minutes: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          apps?: Json
+          date: string
+          device: string
+          late_night_minutes?: number
+          total_minutes: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          apps?: Json
+          date?: string
+          device?: string
+          late_night_minutes?: number
+          total_minutes?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       phone_usage_daily: {
         Row: {
           ai_minutes: number | null

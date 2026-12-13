@@ -28,12 +28,6 @@ export interface ChronicleSummaryData {
   notes: string[];
 }
 
-export const GOAL_LABELS: Record<ChronicleGoal, string> = {
-  cialo: 'Ciało',
-  duch: 'Duch',
-  konto: 'Konto',
-};
-
 const nf = (value: number, digits: number) =>
   value.toLocaleString('pl-PL', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 

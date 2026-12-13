@@ -18,7 +18,8 @@ describe('DashboardNavBar Functional iOS contract', () => {
       />,
     );
 
-    const navigation = screen.getByRole('navigation', { name: 'Główna nawigacja' });
+    // Szklana pigułka z zakładkami; przycisk plus stoi obok niej.
+    const navigation = screen.getByRole('navigation', { name: 'Główna nawigacja' }).firstElementChild as HTMLElement;
     expect(navigation).toHaveAttribute('data-material', 'floating');
     expect(navigation).toHaveClass('ui-floating-nav');
     expect(screen.getByRole('button', { name: 'Dzisiaj' })).toHaveAttribute(
@@ -45,7 +46,7 @@ describe('DashboardNavBar Functional iOS contract', () => {
       />,
     );
 
-    const navigation = screen.getByRole('navigation');
+    const navigation = screen.getByRole('navigation').firstElementChild as HTMLElement;
     const [today, week, chronicle, plus] = screen.getAllByRole('button');
     vi.spyOn(navigation, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 320, 56));
     [today, week, chronicle].forEach((tab, index) => {
@@ -89,8 +90,9 @@ describe('DashboardNavBar Functional iOS contract', () => {
     start();
     fireEvent.pointerMove(today, { ...pointer, clientX: 282 });
     fireEvent.pointerUp(today, { ...pointer, clientX: 282 });
-    fireEvent.click(plus, { detail: 1 });
     expect(navigateTo).toHaveBeenCalledExactlyOnceWith('historia');
+    // Plus stoi poza przeciąganą pigułką, więc gest po zakładkach go nie dotyka.
+    expect(navigation).not.toContainElement(plus);
     expect(onFastCaptureToggle).not.toHaveBeenCalled();
 
     fireEvent.pointerDown(plus, { ...pointer, clientX: 282 });
