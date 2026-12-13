@@ -2,10 +2,12 @@ import {
   Dumbbell,
   HeartPulse,
   Brain,
+  LayoutDashboard,
+  MonitorSmartphone,
 } from 'lucide-react';
 import { Pressable } from '../../ui/ControlPrimitives';
 
-export type DesktopTabType = 'training' | 'health' | 'intel';
+export type DesktopTabType = 'overview' | 'training' | 'health' | 'screens' | 'intel';
 
 interface Props {
   activeTab: DesktopTabType;
@@ -13,8 +15,10 @@ interface Props {
 }
 
 const TABS: { id: DesktopTabType; label: string; icon: typeof Dumbbell }[] = [
+  { id: 'overview', label: 'Przegląd', icon: LayoutDashboard },
   { id: 'training', label: 'Trening', icon: Dumbbell },
   { id: 'health', label: 'Zdrowie', icon: HeartPulse },
+  { id: 'screens', label: 'Ekrany', icon: MonitorSmartphone },
   { id: 'intel', label: 'Pamięć', icon: Brain },
 ];
 

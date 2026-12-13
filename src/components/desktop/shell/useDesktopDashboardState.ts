@@ -34,7 +34,7 @@ export function useDesktopDashboardState({
 
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab') as DesktopTabType | null;
-  const activeTab: DesktopTabType = urlTab && ['training', 'health', 'intel'].includes(urlTab) ? urlTab : 'training';
+  const activeTab: DesktopTabType = urlTab && ['overview', 'training', 'health', 'screens', 'intel'].includes(urlTab) ? urlTab : 'overview';
   const setActiveTab = useCallback((tab: DesktopTabType) => {
     if (tab === activeTab) return;
     setSearchParams((current) => {

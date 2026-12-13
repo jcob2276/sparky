@@ -8,6 +8,8 @@ import {
   TrendingUp,
   Eye,
   GraduationCap,
+  LayoutDashboard,
+  MonitorSmartphone,
 } from 'lucide-react';
 
 interface Props {
@@ -17,8 +19,10 @@ interface Props {
 }
 
 const TABS: { id: DesktopTabType; label: string; icon: typeof Dumbbell }[] = [
+  { id: 'overview', label: 'Przegląd', icon: LayoutDashboard },
   { id: 'training', label: 'Trening', icon: Dumbbell },
   { id: 'health', label: 'Zdrowie', icon: HeartPulse },
+  { id: 'screens', label: 'Ekrany', icon: MonitorSmartphone },
   { id: 'intel', label: 'Pamięć', icon: Brain },
 ];
 

@@ -108,7 +108,7 @@ export default function LeniePanelMini({ logs, phoneUsage, oura }: LeniePanelMin
             ))}
           </div>
 
-          <div className="min-w-0 basis-full sm:flex-1 sm:basis-0 sm:border-l sm:border-border-custom/40 sm:pl-5">
+          <div className="min-w-0 basis-full">
             {insight ? (
               <p className="text-xs text-text-secondary leading-relaxed">{insight}</p>
             ) : (

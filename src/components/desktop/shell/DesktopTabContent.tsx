@@ -1,3 +1,7 @@
+import DesktopOverview from '../overview/DesktopOverview';
+import { ScreenWeekCard, TopAppsCards } from '../overview/ScreenCards';
+import { BedtimeCard } from '../overview/SleepCards';
+import { MusclesCard } from '../overview/BodyCards';
 import GeneralView from '../general/GeneralView';
 import MarathonPanel from '../fitness/MarathonPanel';
 import DesktopTreningSection from '../fitness/DesktopTreningSection';
@@ -98,7 +102,12 @@ export default function DesktopTabContent({
     />
   );
 
-  const treningEl = <DesktopTreningSection strava={strava} />;
+  const treningEl = (
+    <>
+      <MusclesCard sessions={sessions} />
+      <DesktopTreningSection strava={strava} />
+    </>
+  );
 
   const kartotekaEl = <DesktopKartotekaSection userId={userId} />;
 
@@ -117,6 +126,7 @@ export default function DesktopTabContent({
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {userId && <DesktopOuraSleepCard userId={userId} />}
       <DesktopOpticsCard onOpenOptics={onOpenOptics} />
+      <BedtimeCard userId={userId ?? ''} />
     </div>
   );
 
@@ -126,6 +136,17 @@ export default function DesktopTabContent({
     </div>
   );
 
+  if (activeTab === 'overview') {
+    return <DesktopOverview userId={userId ?? ''} data={data} />;
+  }
+  if (activeTab === 'screens') {
+    return (
+      <div className="space-y-4">
+        <ScreenWeekCard userId={userId ?? ''} />
+        <TopAppsCards userId={userId ?? ''} />
+      </div>
+    );
+  }
   if (activeTab === 'training') {
     return renderTrainingTab(treningEl, runningEl, saunaEl);
   }
