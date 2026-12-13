@@ -2,6 +2,8 @@ import DesktopOverview from '../overview/DesktopOverview';
 import { ScreenWeekCard, TopAppsCards } from '../overview/ScreenCards';
 import { BedtimeCard } from '../overview/SleepCards';
 import { MusclesCard } from '../overview/BodyCards';
+import DesktopMemory from '../general/DesktopMemory';
+import { TrainingGoalCards } from '../overview/GoalCards';
 import GeneralView from '../general/GeneralView';
 import MarathonPanel from '../fitness/MarathonPanel';
 import DesktopTreningSection from '../fitness/DesktopTreningSection';
@@ -104,6 +106,7 @@ export default function DesktopTabContent({
 
   const treningEl = (
     <>
+      <TrainingGoalCards strava={strava} sessions={sessions} />
       <MusclesCard sessions={sessions} />
       <DesktopTreningSection strava={strava} />
     </>
@@ -154,7 +157,7 @@ export default function DesktopTabContent({
     return renderHealthTab(kartotekaEl, healthCards, habitsEl);
   }
   if (activeTab === 'intel') {
-    return renderIntelTab(intelCards, userId, oura, matrixEl);
+    return <DesktopMemory userId={userId ?? ''}>{renderIntelTab(intelCards, userId, oura, matrixEl)}</DesktopMemory>;
   }
 
   return renderTrainingTab(treningEl, runningEl, saunaEl);

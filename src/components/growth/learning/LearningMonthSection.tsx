@@ -48,25 +48,19 @@ export default function LearningMonthSection({
             {activeCount} z {MAX_ACTIVE_PER_MONTH} miejsc zajętych
           </p>
         </div>
-        {(loading || assignments.length > 0) && <Button onClick={onAdd} disabled={full || loading} size="sm" icon={<Plus size={14} />} title={full ? 'Limit pozycji na miesiąc' : undefined}>
+        <Button onClick={onAdd} disabled={full || loading} size="sm" icon={<Plus size={14} />} title={full ? 'Limit pozycji na miesiąc' : undefined}>
           Dodaj
-        </Button>}
+        </Button>
       </div>
 
       {error && <DataStateNotice tone="warning" title="Nie udało się wczytać planu nauki" detail={error.message} />}
 
       {loading ? (
         <Skeleton className="h-40 w-full rounded-lg" />
-      ) : assignments.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border-custom/60 p-6 text-center space-y-3">
-          <p className="text-sm font-bold text-text-primary">Nic nie jest zaplanowane na ten miesiąc.</p>
-          <p className="text-xs text-text-muted">
-            Wybierz książkę, kurs lub link z Pocketa.
-          </p>
-          <Button onClick={onAdd} size="sm" icon={<Plus size={14} />}>Wybierz materiał</Button>
-        </div>
       ) : (
-        <ul className="space-y-3">
+        <>
+        {assignments.length === 0 && <p className="text-sm text-text-muted">Nic nie jest zaplanowane na ten miesiąc. Wybierz książkę, kurs lub link z Pocketa.</p>}
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {assignments.map((assignment) => (
             <LearningAssignmentCard
               key={assignment.id}
@@ -79,7 +73,14 @@ export default function LearningMonthSection({
               onDrop={() => onDrop(assignment)}
             />
           ))}
+          {Array.from({ length: Math.max(0, MAX_ACTIVE_PER_MONTH - activeCount) }, (_, index) => (
+            <li key={`empty-${index}`} className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border-custom p-4 text-center">
+              <p className="text-sm text-text-muted">Wolne miejsce</p>
+              <Button onClick={onAdd} size="sm" variant="secondary" icon={<Plus size={14} />}>Wybierz materiał</Button>
+            </li>
+          ))}
         </ul>
+        </>
       )}
     </section>
   );

@@ -8,6 +8,7 @@ import { insertEndmyopiaMeasurement } from '../../lib/endmyopiaApi';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import VisionJournal from './VisionJournal';
+import VisionSummary from './VisionSummary';
 import { useHaptics } from '../../hooks/useHaptics';
 import { useUserId } from '../../store/useStore';
 import { STORAGE_KEYS } from '../../lib/constants';
@@ -227,6 +228,7 @@ export default function EndMyopiaCalculator() {
           </header>
 
           <main className="flex-1 flex flex-col items-center px-4 pt-10 pb-32 gap-6">
+            <VisionSummary />
 
             {/* Calibration */}
             {phase === 'calibrate' && (

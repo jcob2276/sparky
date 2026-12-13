@@ -22,8 +22,10 @@ describe('LearningMonthSection', () => {
     const onAdd = vi.fn();
     render(<LearningMonthSection {...base} onAdd={onAdd} />);
     expect(screen.getByText('Ten miesiąc (październik)')).toBeInTheDocument();
-    expect(screen.getByText('Nic nie jest zaplanowane na ten miesiąc.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Wybierz materiał/ }));
+    expect(screen.getByText(/Nic nie jest zaplanowane na ten miesiąc/)).toBeInTheDocument();
+    const slots = screen.getAllByRole('button', { name: /Wybierz materiał/ });
+    expect(slots).toHaveLength(3);
+    fireEvent.click(slots[0]);
     expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
