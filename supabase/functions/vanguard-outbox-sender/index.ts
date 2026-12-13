@@ -10,6 +10,7 @@
 import { serveJson } from "../_shared/http.ts";
 import { logCriticalError } from "../_shared/errorLogging.ts";
 import { callTelegramMethod, sanitizeOutboundText } from "../_shared/telegram.ts";
+import { chunkText } from "../_shared/infra/telegram/chunk.ts";
 // Force upload of domain package for shared dependencies
 import type {} from "@vanguard/domain";
 
@@ -72,19 +73,27 @@ Deno.serve(serveJson(async (req, ctx) => {
       body.text = sanitizeOutboundText(body.text);
     }
 
-    let responseData = await callTelegramMethod(token, method, body);
+    // Telegram odrzuca wiadomości dłuższe niż 4096 znaków; klawiatura idzie z ostatnią częścią.
+    const chunks = method === "sendMessage" && typeof body.text === "string" ? chunkText(body.text) : null;
+    const bodies = chunks
+      ? chunks.map((text, i) => ({ ...body, text, reply_markup: i === chunks.length - 1 ? body.reply_markup : undefined }))
+      : [body];
 
-    // Same fallback as the direct-send path (_utils/helpers.ts): if parse_mode was set and
-    // Telegram rejected it (e.g. unclosed Markdown entities from an LLM-generated recap),
-    // retry once as plain text instead of leaving the whole message stuck in 'failed'.
-    if (!responseData.ok && body.parse_mode) {
-      console.warn(`[outbox-sender] send with parse_mode failed, retrying as plain text: ${responseData.description}`);
-      const { parse_mode: _parseMode, ...bodyWithoutParseMode } = body;
-      responseData = await callTelegramMethod(token, method, bodyWithoutParseMode);
-    }
+    for (const part of bodies) {
+      let responseData = await callTelegramMethod(token, method, part);
 
-    if (!responseData.ok) {
-      throw new Error(`Telegram API failed: ${responseData.description || "unknown error"}`);
+      // Same fallback as the direct-send path (_utils/helpers.ts): if parse_mode was set and
+      // Telegram rejected it (e.g. unclosed Markdown entities from an LLM-generated recap),
+      // retry once as plain text instead of leaving the whole message stuck in 'failed'.
+      if (!responseData.ok && part.parse_mode) {
+        console.warn(`[outbox-sender] send with parse_mode failed, retrying as plain text: ${responseData.description}`);
+        const { parse_mode: _parseMode, ...bodyWithoutParseMode } = part;
+        responseData = await callTelegramMethod(token, method, bodyWithoutParseMode);
+      }
+
+      if (!responseData.ok) {
+        throw new Error(`Telegram API failed: ${responseData.description || "unknown error"}`);
+      }
     }
 
     // 3. Mark status as 'sent'
