@@ -33,3 +33,17 @@ export async function fetchOracleRecommendations(userId: string): Promise<Oracle
   }
   return data as OracleRecommendation[];
 }
+
+/** Odpowiedź na propozycję. Przyjętą oceni nocny job po swoim oknie; odrzucona od razu znika z otwartych. */
+export async function decideRecommendation(id: string, decision: 'accepted' | 'rejected'): Promise<void> {
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from('oracle_recommendations')
+    .update({
+      decision_status: decision,
+      decision_at: now,
+      ...(decision === 'rejected' ? { status: 'evaluated', outcome: 'inconclusive', evaluated_at: now } : {}),
+    })
+    .eq('id', id);
+  if (error) throw error;
+}

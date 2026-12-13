@@ -205,7 +205,12 @@ REGENERACJA — ostatnie 7 dni:\n${recoveryText || 'Brak danych Oura.'}`
     }
 
     // Save suggested recommendations
-    const recommendations = result.recommendations || []
+    // Bez limitu propozycje bez odpowiedzi zbierały się setkami: trzy otwarte to komplet.
+    const { count: openCount, error: openErr } = await supabase.from('oracle_recommendations')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user_id).eq('status', 'pending').eq('decision_status', 'proposed')
+    if (openErr) console.warn('[analyst] open recommendations count failed:', openErr.message)
+    const recommendations = (result.recommendations || []).slice(0, Math.max(0, 3 - (openCount ?? 0)))
     for (const rec of recommendations) {
       const metric = rec.related_metric;
       if (!['sleep_hours', 'readiness_score', 'execution_score'].includes(metric)) {

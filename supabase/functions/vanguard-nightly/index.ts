@@ -3,7 +3,7 @@
  * @trigger pg_cron `0 20 * * *` UTC (lub manualny HTTP POST / `?action=` z resolveUserScope)
  * @role Nightly Job Orchestrator: koordynuje wszystkie nocne agregacje, strain, korelacje, prognozy.
  * @reads daily_strain, oura_daily_summary, daily_nutrition, exercise_logs, behavior_log, vanguard_predictions, oracle_recommendations, vanguard_behavioral_patterns, pattern_events, workout_sessions, strava_activities_clean, vanguard_telegram_inbox
- * @writes vanguard_daily_aggregates, daily_strain, audit_events, world_state, vanguard_pipeline_runs, vanguard_predictions, oracle_recommendations, vanguard_behavioral_patterns, pattern_events, vanguard_entity_links
+ * @writes vanguard_daily_aggregates, daily_strain, audit_events, world_state, vanguard_pipeline_runs, vanguard_predictions, oracle_recommendations, vanguard_behavioral_patterns, pattern_events, vanguard_entity_links, marathons, supplements
  * @calls —
  * @consumer Zaktualizowany stan świata i korelacje w aplikacji i Wyroczni
  * @status active
@@ -22,6 +22,7 @@ import { runComputeCorrelations } from '../_shared/nightly/correlations.ts';
 import { fetchWorldState, saveWorldState } from '../_shared/worldState.ts';
 import { resolvePastPredictions, generateTomorrowPredictions } from '../_shared/nightly/predictions.ts';
 import { resolveOracleRecommendations } from '../_shared/nightly/recommendations.ts';
+import { closeExpired } from '../_shared/nightly/closeExpired.ts';
 import { runRescoreWorkoutSessions, runRescoreWorkoutSessionsInternal } from '../_shared/nightly/rescore.ts';
 import { runGraphInvariantCheck } from '../_shared/nightly/graphInvariants.ts';
 import { embedMissingStreamRows } from '../_shared/nightly/streamEmbeddings.ts';
@@ -179,6 +180,11 @@ Deno.serve(serveJson(async (req, ctx) => {
     // 2.7 resolve oracle recommendations
     await runLedgerStep(supabase, userId, runId, 'resolve-oracle-recommendations', true, async () => {
       await resolveOracleRecommendations(supabase, userId, todayStr);
+    });
+
+    // 2.8 close what is past its date and nobody closes by hand
+    await runLedgerStep(supabase, userId, runId, 'close-expired', true, async () => {
+      await closeExpired(supabase, userId, todayStr);
     });
 
     // 2.9 rescore-workout-sessions (before daily strain calculation)
