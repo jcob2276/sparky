@@ -15,6 +15,7 @@ import {
   formatFrictionSummary,
   formatBiometricsSummary,
   describeSynthesisGaps,
+  extractSynthesisText,
 } from "./synthesisFormatting.ts";
 
 export async function runWeeklySynthesis(req: Request): Promise<unknown> {
@@ -178,6 +179,8 @@ export async function runWeeklySynthesis(req: Request): Promise<unknown> {
       ...LLM_TASKS.synthesis,
       temperature: 0.3,
       maxTokens: 2500,
+      // Myślenie modelu zjadało cały limit: odpowiedź była pusta, a na Telegram szły robocze notatki.
+      thinking: 'disabled',
       messages: [
         {
           role: 'system',
@@ -256,7 +259,7 @@ ${gaps.note || 'brak istotnych luk'}`
       ],
     });
 
-    const synthesisText = chatResult.content?.trim() || chatResult.reasoning_content?.trim() || '';
+    const synthesisText = extractSynthesisText(chatResult);
     if (!synthesisText) throw new Error('LLM returned empty synthesis');
 
     // --- Send to Telegram ---

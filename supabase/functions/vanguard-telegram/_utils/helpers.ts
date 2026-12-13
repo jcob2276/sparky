@@ -3,6 +3,7 @@
  */
 
 import { sendMessageParsed, sendChatAction } from "../../_shared/telegram.ts";
+import { chunkText } from "../../_shared/infra/telegram/chunk.ts";
 
 export function inferVaultCategory(text: string): string {
   const head = text.slice(0, 700).toLowerCase();
@@ -20,23 +21,6 @@ export function inferVaultCategory(text: string): string {
   if (/wizj|marz|cel|przyszlosc|przyszłość|chce byc|chcę być/.test(head)) return "future_vision";
   if (/szkol|studia|nauka|egzamin|poraż|poraz|sukces/.test(head)) return "school_history";
   return "telegram_vault";
-}
-
-const TG_LIMIT = 4000; // leave 96 chars margin below Telegram's 4096
-
-function chunkText(text: string): string[] {
-  if (text.length <= TG_LIMIT) return [text];
-  const chunks: string[] = [];
-  let remaining = text;
-  while (remaining.length > TG_LIMIT) {
-    // prefer splitting at a newline boundary within the limit
-    let cutAt = remaining.lastIndexOf('\n', TG_LIMIT);
-    if (cutAt < TG_LIMIT * 0.5) cutAt = TG_LIMIT; // no good newline, hard cut
-    chunks.push(remaining.slice(0, cutAt).trimEnd());
-    remaining = remaining.slice(cutAt).trimStart();
-  }
-  if (remaining) chunks.push(remaining);
-  return chunks;
 }
 
 export function cleanLanguageGlitches(text: string): string {

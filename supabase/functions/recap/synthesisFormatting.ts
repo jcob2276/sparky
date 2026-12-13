@@ -113,3 +113,8 @@ export function describeSynthesisGaps(coverage: SynthesisCoverage): { empty: boo
     note: `${gaps.join("\n")}\nBrak wpisu to też dane: nazwij w WZORZEC TYGODNIA, w które dni nic nie zapisano i czy pokrywa się to z tarciami albo biometrią. Nie dopowiadaj treści, której nie ma.`,
   };
 }
+
+/** Tylko gotowa odpowiedź; `reasoning_content` to robocze notatki modelu i nie wolno ich wysyłać. */
+export function extractSynthesisText(result: { content?: string; reasoning_content?: string }): string {
+  return result.content?.trim() ?? "";
+}
