@@ -1,11 +1,22 @@
 import type { ReactNode } from 'react';
 import { getTodayWarsaw, daysBetweenDateStr } from '../../../lib/date';
+import { notify } from '../../../lib/notify';
+import { decideRecommendation } from '../../../lib/recommendationsApi';
+import Button from '../../ui/Button';
 import { OverviewCard } from '../overview/OverviewCard';
 import { useGeneralViewData } from './hooks/useGeneralViewData';
 
 /** Pamięć po ludzku: co zrobić i co się powtarza. Reszta (źródła, macierz, archiwum) pod spodem, zwinięta. */
 export default function DesktopMemory({ userId, children }: { userId: string; children: ReactNode }) {
-  const { patterns, recommendations, loading, isError } = useGeneralViewData({ userId });
+  const { patterns, recommendations, loading, isError, refetch } = useGeneralViewData({ userId });
+  const decide = async (id: string, decision: 'accepted' | 'rejected') => {
+    try {
+      await decideRecommendation(id, decision);
+      await refetch();
+    } catch {
+      notify('Nie udało się zapisać odpowiedzi.', 'error');
+    }
+  };
   const today = getTodayWarsaw();
   const seen = new Set<string>();
   const open = recommendations.filter((rec) => {
@@ -24,9 +35,16 @@ export default function DesktopMemory({ userId, children }: { userId: string; ch
             const day = Math.max(0, daysBetweenDateStr(rec.created_at.slice(0, 10), today));
             const left = rec.evaluation_window_days - day;
             return (
-              <OverviewCard key={rec.id} title="Do zrobienia" hint={left > 0 ? `zostało ${left} dni` : 'do oceny'}>
+              <OverviewCard key={rec.id} title={rec.decision_status === 'accepted' ? 'Robisz to' : 'Propozycja'} hint={left > 0 ? `zostało ${left} dni` : 'do oceny'}>
                 <p className="text-sm leading-relaxed text-text-primary">{rec.recommendation_text}</p>
-                <progress className="usage-bar" value={Math.min(day, rec.evaluation_window_days)} max={rec.evaluation_window_days} aria-label="Upływ czasu" />
+                {rec.decision_status === 'accepted' ? (
+                  <progress className="usage-bar" value={Math.min(day, rec.evaluation_window_days)} max={rec.evaluation_window_days} aria-label="Upływ czasu" />
+                ) : (
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => void decide(rec.id, 'accepted')}>Biorę to</Button>
+                    <Button size="sm" variant="secondary" onClick={() => void decide(rec.id, 'rejected')}>Odpuść</Button>
+                  </div>
+                )}
               </OverviewCard>
             );
           })}
