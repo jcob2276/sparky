@@ -76,7 +76,6 @@ export function formatWeekdayWarsaw(date: Date | string): string {
 }
 
 import { addWeeks, format, startOfWeek, subWeeks } from 'date-fns';
-import { pl } from 'date-fns/locale';
 import { getTodayWarsaw, shiftDateStr } from '@vanguard/domain';
 
 export { getTodayWarsaw, shiftDateStr };
@@ -90,14 +89,6 @@ export function shiftWeekStart(weekStart: string, deltaWeeks: number): string {
   const d = new Date(`${weekStart.slice(0, 10)}T12:00:00Z`);
   const next = deltaWeeks >= 0 ? addWeeks(d, deltaWeeks) : subWeeks(d, Math.abs(deltaWeeks));
   return format(startOfWeek(next, { weekStartsOn: 1 }), 'yyyy-MM-dd');
-}
-
-export function formatWeekRange(weekStart: string): string {
-  const start = new Date(`${weekStart.slice(0, 10)}T12:00:00Z`);
-  const end = new Date(shiftDateStr(weekStart, 6) + 'T12:00:00Z');
-  const a = format(start, 'd MMM', { locale: pl });
-  const b = format(end, 'd MMM', { locale: pl });
-  return `${a} – ${b}`;
 }
 
 export function isCurrentWeek(weekStart: string): boolean {
@@ -120,3 +111,23 @@ export const MONTH_NAMES_PL = [
   'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień',
 ] as const;
 export const MONTH_TITLES_PL = MONTH_NAMES_PL.map((name) => name[0].toUpperCase() + name.slice(1));
+
+/** Nagłówek ekranu: „niedziela, 13 grudnia”. */
+export function formatDayHeading(date: Date): string {
+  return date.toLocaleDateString('pl-PL', { timeZone: TIMEZONE, weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+/** Nagłówek Tygodnia: „7 – 13 grudnia”, z dwoma miesiącami tylko na przełomie. */
+export function formatWeekSpan(weekStart: string): string {
+  const day = (offset: number) => new Date(Date.parse(`${weekStart}T12:00:00Z`) + offset * 86_400_000);
+  const full = (date: Date) => date.toLocaleDateString('pl-PL', { timeZone: TIMEZONE, day: 'numeric', month: 'long' });
+  const from = day(0);
+  const to = day(6);
+  return from.getUTCMonth() === to.getUTCMonth() ? `${from.getUTCDate()} – ${full(to)}` : `${full(from)} – ${full(to)}`;
+}
+
+/** Nagłówek Kroniki: „Grudzień 2026”. */
+export function formatMonthHeading(date: Date): string {
+  const label = date.toLocaleDateString('pl-PL', { timeZone: TIMEZONE, month: 'long', year: 'numeric' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}

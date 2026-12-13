@@ -57,7 +57,8 @@ export function computeNaturalEffect(
   }
 
   let formattedDelta = '';
-  if (yMetric.includes('sleep_h') || yMetric === 'sleep_h' || yMetric === 'deep_sleep_h' || yMetric === 'rem_sleep_h') {
+  // Dokładne nazwy: `sleep_hrv` też zawiera „sleep_h”, a to milisekundy, nie godziny.
+  if (yMetric === 'sleep_h' || yMetric === 'deep_sleep_h' || yMetric === 'rem_sleep_h') {
     const mins = Math.round(delta * 60);
     formattedDelta = `${mins > 0 ? '+' : ''}${mins} min`;
   } else if (yMetric.includes('score') || yMetric === 'readiness' || yMetric === 'recovery') {

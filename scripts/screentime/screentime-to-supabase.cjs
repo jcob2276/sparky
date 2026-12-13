@@ -4,6 +4,7 @@
  * Eksporter: https://github.com/nichtlegacy/screentime (`uv tool install`, lokalna baza SQLite).
  * Ten skrypt czyta z niego sesje iPhone'a (`screentime dump`), liczy dzienne podsumowania
  * w tym samym kształcie co Android/ActivityWatch i robi upsert do `phone_usage_daily`.
+ * Do `device_usage_daily` wysyła osobno iPhone'a i Maca, z listą wszystkich aplikacji.
  *
  * USAGE:
  *   node scripts/screentime/screentime-to-supabase.cjs                 # podgląd, nic nie zapisuje
@@ -12,6 +13,9 @@
  *   --device "NAZWA"    urządzenie z `screentime status` (domyślnie iPhone z najnowszymi danymi)
  *   --sync              przed odczytem uruchom `screentime sync` (wymaga Full Disk Access)
  *   --overwrite         pozwól nadpisać dni, które mają już ≥ 30 min (np. dane z Androida)
+ *
+ * Dni zapisane przez ten skrypt są zapamiętywane w `.screentime-written.json` obok niego,
+ * więc kolejne uruchomienie może je uzupełnić (iCloud dosyła dane z opóźnieniem).
  *
  * Kategorie i okno „late night” (23:00–04:00 Warsaw) są takie jak w aw-phone-import.cjs.
  * Odblokowania (`unlocks`) nie są zapisywane: Screen Time ich nie udostępnia.
@@ -71,6 +75,37 @@ const fmt = new Intl.DateTimeFormat('en-CA', {
 function warsaw(ms) {
   const p = Object.fromEntries(fmt.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, secOfDay: (+p.hour) * 3600 + (+p.minute) * 60 + (+p.second) };
+}
+
+/** Nazwa urządzenia tego typu z najnowszymi danymi albo null. */
+function latestDevice(platform) {
+  const devices = JSON.parse(screentime(['status'])).devices.filter((d) => d.platform === platform && d.events > 0);
+  devices.sort((a, b) => String(b.last_event_at).localeCompare(String(a.last_event_at)));
+  return devices[0]?.name ?? null;
+}
+
+function loadDays(device, from) {
+  const sessions = JSON.parse(screentime(['dump', '--format', 'json', '--from', from, '--device', device]));
+  const days = {};
+  sessions.filter((s) => s.category !== 'System' && s.bundle_id !== 'com.apple.loginwindow').forEach((s) => addSession(days, s));
+  return days;
+}
+
+/** Wiersze `device_usage_daily`: pełna lista aplikacji z co najmniej minutą. */
+function toDeviceRows(days, userId, from, device) {
+  return Object.entries(days).filter(([date]) => date >= from).map(([date, d]) => ({
+    user_id: userId, date, device,
+    total_minutes: Math.round(d.total / 60), late_night_minutes: Math.round(d.late / 60),
+    apps: Object.values(d.apps).sort((a, b) => b.sec - a.sec).map((a) => ({ app: a.app, pkg: a.pkg, min: Math.round(a.sec / 60) })).filter((a) => a.min > 0),
+    updated_at: new Date().toISOString(),
+  }));
+}
+
+async function sendDeviceRows(url, key, rows) {
+  const res = await request('POST', `${url}/rest/v1/device_usage_daily?on_conflict=user_id,date,device`, key, rows, { Prefer: 'resolution=merge-duplicates' });
+  if (res.status === 404) return console.log('Tabeli device_usage_daily jeszcze nie ma — pomijam urządzenia.');
+  if (res.status >= 300) throw new Error(`Supabase device_usage_daily ${res.status}: ${res.body.slice(0, 200)}`);
+  console.log(`Urządzenia: zapisano ${rows.length} wierszy.`);
 }
 
 function categorize(session) {
@@ -154,26 +189,36 @@ async function main() {
   if (flag('--sync')) screentime(['sync']);
   const device = pickIphone();
   const from = option('--from') || new Date(Date.now() - 7 * 864e5).toLocaleDateString('en-CA', { timeZone: TZ });
-  const sessions = JSON.parse(screentime(['dump', '--format', 'json', '--from', from, '--device', device]));
-  const days = {};
-  sessions.filter((s) => s.category !== 'System').forEach((s) => addSession(days, s));
+  const days = loadDays(device, from);
   const rows = toRows(days, userId, from);
+  const mac = latestDevice('mac');
+  const deviceRows = [
+    ...toDeviceRows(days, userId, from, 'iphone'),
+    ...(mac ? toDeviceRows(loadDays(mac, from), userId, from, 'mac') : []),
+  ];
 
   const existing = await request('GET', `${url}/rest/v1/phone_usage_daily?select=date,total_minutes&user_id=eq.${userId}&date=gte.${from}`, key);
   const have = Object.fromEntries(JSON.parse(existing.body).map((r) => [r.date, r.total_minutes || 0]));
-  const blocked = (r) => !flag('--overwrite') && (have[r.date] || 0) >= 30;
+  const stateFile = path.join(__dirname, '.screentime-written.json');
+  const written = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : {};
+  const blocked = (r) => !flag('--overwrite') && (have[r.date] || 0) >= 30 && have[r.date] !== written[r.date];
 
   console.log(`\nScreen Time → phone_usage_daily · ${device} · od ${from} · ${flag('--apply') ? 'ZAPIS' : 'PODGLĄD'}\n`);
   for (const r of rows) {
     const note = blocked(r) ? `  ⚠ pomijam: dzień ma już ${have[r.date]} min (użyj --overwrite)` : have[r.date] !== undefined ? `  (zastąpi ${have[r.date]} min)` : '';
     console.log(`  ${r.date}  ${String(r.total_minutes).padStart(4)} min  noc ${String(r.late_night_minutes).padStart(3)}  soc ${r.social_minutes}  msg ${r.messaging_minutes}  ent ${r.entertainment_minutes}  ai ${r.ai_minutes}  top: ${r.top_apps[0]?.app}${note}`);
   }
+  const perDevice = deviceRows.reduce((acc, r) => ({ ...acc, [r.device]: (acc[r.device] || 0) + r.total_minutes }), {});
+  console.log(`\nUrządzenia (suma od ${from}): ${Object.entries(perDevice).map(([d, m]) => `${d} ${Math.floor(m / 60)}h ${m % 60}m`).join(', ')}`);
   if (!flag('--apply')) return console.log('\nPodgląd. Dodaj --apply, żeby zapisać.');
 
   const toWrite = rows.filter((r) => !blocked(r));
   const res = toWrite.length ? await request('POST', `${url}/rest/v1/phone_usage_daily?on_conflict=user_id,date`, key, toWrite, { Prefer: 'resolution=merge-duplicates' }) : { status: 204, body: '' };
   if (res.status >= 300) throw new Error(`Supabase ${res.status}: ${res.body.slice(0, 200)}`);
+  toWrite.forEach((r) => { written[r.date] = r.total_minutes; });
+  fs.writeFileSync(stateFile, JSON.stringify(written));
   console.log(`\nZapisano ${toWrite.length}/${rows.length} dni.`);
+  await sendDeviceRows(url, key, deviceRows);
 }
 
 main().catch((e) => { console.error('Błąd:', e.message); process.exit(1); });

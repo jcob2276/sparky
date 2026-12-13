@@ -42,6 +42,8 @@ interface DashboardHeaderProps {
   onNavigate?: (id: string) => void;
   fastCaptureActive?: boolean;
   onFastCaptureToggle?: () => void;
+  /** Na telefonie ekrany Dziś, Tydzień i Kronika mają własny nagłówek. */
+  screensHaveOwnHeader?: boolean;
 }
 
 export function DashboardHeader({
@@ -62,6 +64,7 @@ export function DashboardHeader({
   onNavigate,
   fastCaptureActive,
   onFastCaptureToggle,
+  screensHaveOwnHeader = false,
 }: DashboardHeaderProps) {
   const { medium, selection } = useHaptics();
 
@@ -77,7 +80,7 @@ export function DashboardHeader({
   };
 
   return (
-    <header className="sticky top-0 z-[var(--z-sticky)] pt-safe-top min-h-14 pb-2 pt-[calc(0.5rem+var(--safe-top))] flex items-center justify-between gap-4 ui-app-header px-4 sm:px-5 md:px-8 xl:px-10">
+    <header className={`${screensHaveOwnHeader ? 'app-header--screens' : ''} sticky top-0 z-[var(--z-sticky)] pt-safe-top min-h-14 pb-2 pt-[calc(0.5rem+var(--safe-top))] flex items-center justify-between gap-4 ui-app-header px-4 sm:px-5 md:px-8 xl:px-10`}>
       <div className="min-w-0 shrink-0 select-none">
         <div
           role="button"

@@ -7,16 +7,9 @@ const min = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '
 
 /** Eksperyment na sobie: 14 dni bez jedzenia po 21:00 i co to zrobiło z głębokim snem. */
 export default function LateMealExperimentCard({ api }: { api: LateMealExperimentApi }) {
-  const { experiment, start, stop } = api;
-  if (!experiment) {
-    return (
-      <section className="flex items-center gap-2 border-t border-border-custom/40 pt-2.5" aria-label="Eksperyment">
-        <FlaskConical size={13} className="shrink-0 text-primary" aria-hidden="true" />
-        <span className="min-w-0 flex-1 text-xs text-text-secondary">Sprawdź, czy 14 dni bez jedzenia po 21:00 poprawi głęboki sen.</span>
-        <Pressable variant="ghost" onClick={() => void start()} className="shrink-0 text-xs font-semibold text-primary">Zacznij</Pressable>
-      </section>
-    );
-  }
+  const { experiment, stop } = api;
+  // Bez propozycji startu: karta pojawia się tylko przy eksperymencie, który już trwa.
+  if (!experiment) return null;
   const s = experiment.status;
   const done = s.dayNumber >= s.totalDays;
   const result = s.diffMin == null

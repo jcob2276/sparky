@@ -36,7 +36,7 @@ const WEEKDAY_FULL: Record<string, string> = {
   nd: 'niedziela', pn: 'poniedziałek', wt: 'wtorek', śr: 'środa', cz: 'czwartek', pt: 'piątek', sb: 'sobota',
 };
 
-export function categoryLabel(category: string | null): string {
+function categoryLabel(category: string | null): string {
   if (!category) return 'Inne';
   return CATEGORY_LABEL[category] ?? category.charAt(0).toUpperCase() + category.slice(1);
 }

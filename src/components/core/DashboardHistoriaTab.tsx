@@ -13,11 +13,15 @@ import ChroniclePeriodPicker from './chronicle/ChroniclePeriodPicker';
 import { periodLabel } from '../../lib/chronicle/periods';
 import { subscribeChronicleIntent, takeChronicleIntent } from '../../lib/chronicle/chronicleIntent';
 import ChronicleSummary from './chronicle/ChronicleSummary';
-import ChronicleWeekStrip from './chronicle/ChronicleWeekStrip';
 import { useChronicle } from './chronicle/useChronicle';
 import { useChronicleSelection } from './chronicle/useChronicleSelection';
 import type { ChroniclePeriod } from '../../lib/chronicle/periods';
 import type { ChronicleGoal } from '../../lib/chronicle/summaryTypes';
+import ScreenHeader from './screen/ScreenHeader';
+import ChronicleCards from './chronicle-day/ChronicleCards';
+import { useScreenActions } from './screen/screenActions';
+import { Pressable } from '../ui/ControlPrimitives';
+import { formatMonthHeading } from '../../lib/date';
 
 function ViewFallback() {
   return (
@@ -33,6 +37,7 @@ export const DashboardHistoriaTab = memo(function DashboardHistoriaTab() {
   const [isExportOpen, setIsExportOpen] = useState(false);
   const selection = useChronicleSelection();
   const chronicle = useChronicle(goal, period, selection.offset, selection.compareOffset);
+  const actions = useScreenActions();
   const { apply } = selection;
 
   // Skrót z innej zakładki (np. Tydzień): ustaw cel, okres i porównanie, także gdy zamiar przyszedł przed zamontowaniem.
@@ -52,17 +57,30 @@ export const DashboardHistoriaTab = memo(function DashboardHistoriaTab() {
 
   const periodTitle = chronicle.window.title;
 
-  return (
-    <div className="min-h-full bg-background px-3.5 py-4 pb-36 sm:px-5 md:px-8 md:pb-10 xl:px-10">
-      <div className="mx-auto max-w-xl space-y-4 md:max-w-[var(--content-wide)]">
-        
-        {/* Pasek dni tygodnia */}
-        <ChronicleWeekStrip userId={session.user.id} />
+  const month = formatMonthHeading(new Date());
 
+  return (
+    <div className="day-screen motion-screen">
+      <div className="motion-stack day-stack">
+        <ScreenHeader date={month} title="Kronika" />
+
+        {actions && (
+          <Pressable className="day-field day-muted" onClick={actions.onSearch}>Szukaj: trening, Wigilia, strach…</Pressable>
+        )}
+
+        <div className="day-segment" role="group" aria-label="Sfera">
+          {GOALS.map((item) => (
+            <Pressable key={item.id} aria-pressed={goal === item.id} onClick={() => setGoal(item.id)}>{item.label}</Pressable>
+          ))}
+        </div>
+
+        <ChronicleCards userId={session.user.id} goal={goal} />
+
+        <details className="day-more">
+          <summary>Więcej: porównania, pomiary, treningi, eksport</summary>
+          <div>
         {/* Kontrolki celu, okresu i eksportu */}
         <ChronicleControls
-          goal={goal}
-          onGoal={setGoal}
           period={period}
           onPeriod={(next) => { setPeriod(next); selection.reset(); }}
           onExport={() => setIsExportOpen(true)}
@@ -110,7 +128,7 @@ export const DashboardHistoriaTab = memo(function DashboardHistoriaTab() {
 
         {/* Tryb 1: Podsumowanie, Oś Czasu i Analiza AI */}
         {viewMode === 'summary' && (
-          <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-6">
+          <div key={`${goal}-${period}`} className="motion-stack flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-6">
             {period !== 'sprint' && (
               <div className="md:col-span-2">
                 <ChroniclePeriodPicker
@@ -157,7 +175,15 @@ export const DashboardHistoriaTab = memo(function DashboardHistoriaTab() {
           </div>
         )}
 
+          </div>
+        </details>
       </div>
     </div>
   );
 });
+
+const GOALS: Array<{ id: ChronicleGoal; label: string }> = [
+  { id: 'cialo', label: 'Ciało' },
+  { id: 'duch', label: 'Duch' },
+  { id: 'konto', label: 'Konto' },
+];

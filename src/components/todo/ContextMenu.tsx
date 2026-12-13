@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Pencil, Calendar, Copy, Trash2 } from 'lucide-react';
 import { Pressable, ControlSelect } from '../ui/ControlPrimitives';
 import { shiftDateStr } from '../../lib/date';
+import { fadeOutMenu, markChosenMenuItem } from '../../lib/macMenu';
 import type { TodoItemRow } from '../../lib/todo/todo';
 
 export interface ContextMenuProps {
@@ -25,8 +26,6 @@ export default function ContextMenu({ x, y, item, today, sections, onClose, onDe
   // The parent passes a fresh onClose every render; keep the effect (focus + listeners) mounted once per position.
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; });
-  // Keyboard openings stay instant; pointer openings communicate the trigger's location.
-  const [pointerOpening] = useState(() => !document.activeElement?.matches(':focus-visible'));
   const width = Math.min(288, window.innerWidth - 16);
   const left = Math.max(8, Math.min(x, window.innerWidth - width - 8));
   const top = Math.max(8, Math.min(y, window.innerHeight - 430));
@@ -37,7 +36,6 @@ export default function ContextMenu({ x, y, item, today, sections, onClose, onDe
     if (panel) {
       const fittedTop = Math.max(8, Math.min(y, window.innerHeight - panel.offsetHeight - 8));
       panel.style.top = `${fittedTop}px`;
-      panel.style.transformOrigin = `${Math.max(0, x - left)}px ${Math.max(0, y - fittedTop)}px`;
     }
     panel?.querySelector<HTMLButtonElement>('button')?.focus();
     const closeOutside = (event: PointerEvent) => {
@@ -73,17 +71,18 @@ export default function ContextMenu({ x, y, item, today, sections, onClose, onDe
     return () => {
       document.removeEventListener('pointerdown', closeOutside);
       document.removeEventListener('keydown', navigate, true);
+      if (panel) fadeOutMenu(panel);
       if (document.activeElement === document.body || panel?.contains(document.activeElement)) trigger?.focus();
     };
   }, [x, y, left]);
 
   const act = (action: () => void) => { action(); onClose(); };
-  const rowClass = 'todo-instant flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium hover:bg-surface-2 focus-visible:shadow-focus';
+  const rowClass = 'mac-menu-row todo-instant flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-medium hover:bg-surface-2 focus-visible:shadow-focus';
   const selectClass = 'todo-instant mt-1 h-11 w-full rounded-lg border border-border-custom bg-surface-solid px-3 text-sm text-text-primary focus-visible:shadow-focus';
 
   return createPortal(
-    <div ref={ref} role="dialog" aria-label={`Opcje zadania: ${item.title}`} data-motion={pointerOpening ? 'pointer' : 'keyboard'}
-      style={{ left, top, width, transformOrigin: `${Math.max(0, x - left)}px ${Math.max(0, y - top)}px` }}
+    <div ref={ref} role="dialog" aria-label={`Opcje zadania: ${item.title}`} onClickCapture={markChosenMenuItem}
+      style={{ left, top, width }}
       className="todo-action-menu fixed overflow-y-auto overscroll-contain rounded-lg border border-border-custom bg-surface p-2 shadow-xl text-sm text-text-primary">
       <Pressable onClick={() => act(onEditStart)} className={rowClass}><Pencil size={17} aria-hidden="true" />Edytuj zadanie</Pressable>
       <div className="my-2 border-t border-border-custom" />

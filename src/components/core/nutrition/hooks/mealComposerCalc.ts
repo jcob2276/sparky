@@ -15,9 +15,14 @@ export function computeComposerTotals(ctx: NutritionDayContext | undefined, entr
     ? Math.round(entries.reduce((s, e) => s + (e.protein ?? 0), 0) * 10) / 10
     : (ctx?.protein ?? 0);
 
+  const liveFat = entries ? Math.round(entries.reduce((s, e) => s + (e.fat ?? 0), 0)) : (ctx?.fat ?? 0);
+  const liveCarbs = entries ? Math.round(entries.reduce((s, e) => s + (e.carbs ?? 0), 0)) : (ctx?.carbs ?? 0);
+
   return {
     calories: liveCalories,
     protein: liveProtein,
+    fat: liveFat,
+    carbs: liveCarbs,
     targetKcal: ctx?.targetKcal ?? null,
     targetProtein: ctx?.targetProtein ?? null,
     targetFat: ctx?.targetFat ?? null,

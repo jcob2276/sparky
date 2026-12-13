@@ -79,17 +79,13 @@ describe('ChronicleSummary', () => {
 });
 
 describe('ChronicleControls', () => {
-  it('przełącza cel i okres oraz zostawia eksport na miejscu', () => {
-    const onGoal = vi.fn();
+  it('przełącza okres i zostawia eksport na miejscu', () => {
     const onPeriod = vi.fn();
     const onExport = vi.fn();
-    render(<ChronicleControls goal="cialo" onGoal={onGoal} period="week" onPeriod={onPeriod} onExport={onExport} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Konto' }));
+    render(<ChronicleControls period="week" onPeriod={onPeriod} onExport={onExport} />);
     fireEvent.click(screen.getByRole('button', { name: 'Miesiąc' }));
     fireEvent.click(screen.getByRole('button', { name: /Eksport/ }));
-    expect(onGoal).toHaveBeenCalledWith('konto');
     expect(onPeriod).toHaveBeenCalledWith('month');
     expect(onExport).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('tab', { name: 'Ciało' })).toHaveAttribute('aria-selected', 'true');
   });
 });

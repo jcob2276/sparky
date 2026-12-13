@@ -34,6 +34,11 @@ Zasady: szkło tylko dla warstw pływających; przy `prefers-reduced-transparenc
 i animacje upraszczają się w samych klasach, komponent nic nie sprawdza. Pole wpisywane w wierszu nie ma ramki ani
 poświaty fokusu; zapis jest cichy, a komunikat pojawia się tylko przy wolnym lub nieudanym zapisie.
 
+## Szkło i ruch na głównych ekranach
+
+Liquid Glass ma tylko dolne menu (`.ui-floating-nav`, tokeny `--liquid-*`). Karty i tło zostają bez zmian.
+Na Dziś, Tydzień i Kronika `.motion-stack` wprowadza karty kolejno ze sprężyną; reduced motion to wyłącza.
+
 ## Tokeny według roli
 
 | Rola | Tokeny / klasy |
