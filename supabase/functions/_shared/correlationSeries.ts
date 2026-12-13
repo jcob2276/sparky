@@ -67,7 +67,8 @@ export function buildMetricSeries(input: SeriesBuildInput): Record<string, Serie
     push('sedentary_min', r.sedentary_minutes)
     if (r.bedtime_start) {
       const h = warsawHour(String(r.bedtime_start))
-      series.bedtime_hour.push({ day: date, value: h })
+      // Po północy liczymy dalej (00:30 to 24.5), żeby późniejsza godzina była większą liczbą.
+      series.bedtime_hour.push({ day: date, value: h < 12 ? h + 24 : h })
     }
   }
 
