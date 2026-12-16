@@ -9,7 +9,7 @@ vi.mock('../biometrics/DailyStrainCard', () => ({ default: () => <p>Recovery</p>
 vi.mock('../terminy/UrgentObligationsBanner', () => ({ UrgentObligationsBanner: () => <p>Urgent obligations</p> }));
 vi.mock('../terminy/UpcomingObligationsStrip', () => ({ UpcomingObligationsStrip: () => null }));
 vi.mock('./bodyMeasure/BodyMeasureBanner', () => ({ default: () => <p>Measurement reminder</p> }));
-vi.mock('./DashboardGreeting', () => ({ DashboardGreeting: () => <p>Today</p> }));
+vi.mock('./brief/TodayBrief', () => ({ default: () => <p>Today</p> }));
 vi.mock('./DailySnapshotCard', () => ({ default: () => <p>Daily snapshot</p> }));
 vi.mock('./nutrition/FoodQuickCapture', () => ({ default: () => <p>Food log</p> }));
 vi.mock('./ThreeSpheresGoalsCard', () => ({ ThreeSpheresGoalsCard: () => <p>Goals</p> }));

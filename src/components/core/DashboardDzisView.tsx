@@ -11,7 +11,7 @@ import Sheet from '../ui/Sheet';
 import Skeleton from '../ui/Skeleton';
 import BodyMeasureBanner from './bodyMeasure/BodyMeasureBanner';
 import DataStateNotice from './DataStateNotice';
-import { DashboardGreeting } from './DashboardGreeting';
+import TodayBrief from './brief/TodayBrief';
 import DailySnapshotCard from './DailySnapshotCard';
 import FoodQuickCapture from './nutrition/FoodQuickCapture';
 import { ThreeSpheresGoalsCard } from './ThreeSpheresGoalsCard';
@@ -87,7 +87,7 @@ export function DashboardDzisView(props: DashboardDzisViewProps) {
     <div className="min-h-full bg-background px-3.5 py-4 pb-36 sm:px-5 md:px-8 md:pb-8 xl:px-10">
       <div className="mx-auto w-full max-w-xl md:max-w-[var(--content-wide)]">
         <div className="mb-4 space-y-2">
-          <DashboardGreeting />
+          <TodayBrief userId={props.userId} todayWin={props.plan.todayWin} />
           <UrgentObligationsBanner userId={props.userId} onNavigateToTerminy={props.onOpenTerminy} />
           <UpcomingObligationsStrip userId={props.userId} onNavigateToTerminy={props.onOpenTerminy} />
         </div>
